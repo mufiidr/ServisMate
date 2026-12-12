@@ -1,0 +1,50 @@
+schema: spec-driven
+
+context: |
+  Language: id
+  All artifacts must be written in id (Bahasa Indonesia).
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  Project: ServisMate, rekan AI untuk pembukuan teknisi servis elektronik
+  (Lomba GDGoC IPB 2026, tema "Agentic Era: Human-AI Collaboration in the Digital Economy").
+  Inti: foto struk / ucapan → agen AI (Gemini function calling) mencatat transaksi dan
+  mencocokkannya ke pekerjaan servis → teknisi melihat untung bersih per pekerjaan.
+
+  WAJIB dibaca dan dipatuhi: openspec/constitution.md (prinsip produk, aturan otonomi
+  Yakin/Ragu/Berisiko, tech stack terkunci, keamanan, Definition of Done).
+  Konteks domain lengkap: docs/proposal/ServisMate-konteks-proyek.md dan
+  docs/proposal/ServisMate-Proposal-Teknis-V4.pdf (kode fitur KF-01..KF-21).
+  Urutan dan prioritas change: docs/roadmap.md.
+
+  Stack: Next.js App Router + TypeScript strict + Tailwind, Supabase (Postgres + Storage,
+  migrasi di repo, RLS aktif), Gemini Flash via @google/genai, Vercel Hobby, PWA.
+  Hanya layanan gratis. API key hanya di server. Uang = integer rupiah.
+  Persona pengguna: Mas Andi, teknisi di Bogor, memakai HP Android, mobile-first.
+
+rules:
+  proposal:
+    - Sebutkan kode fitur KF-xx dari proposal teknis yang dicakup change ini.
+    - Sebutkan tingkat prioritas (Wajib / Nilai plus / Bila sempat) sesuai docs/roadmap.md.
+    - Tulis apa yang di luar cakupan (out of scope).
+    - Jika change menyentuh agen AI, jelaskan cara aturan otonomi Yakin/Ragu/Berisiko berlaku.
+  specs:
+    - Setiap requirement memakai SHALL/MUST dan punya minimal satu Scenario WHEN/THEN yang bisa diuji.
+    - Teks UI di scenario ditulis persis dalam Bahasa Indonesia seperti yang akan tampil.
+    - Nominal di contoh memakai format Rp85.000.
+  design:
+    - Cantumkan perubahan skema Supabase sebagai migrasi, termasuk policy RLS.
+    - Setiap dependensi baru wajib disertai alasan, dan pastikan gratis.
+    - Untuk tool agen baru, tulis nama tool, parameter (JSON Schema), dan kapan agen boleh memanggilnya.
+  tasks:
+    - Pecah task menjadi potongan maksimal sekitar 2 jam kerja.
+    - Sertakan task test untuk logika bisnis dan task verifikasi di viewport HP.
+    - Task terakhir adalah checklist Definition of Done dari constitution.
+
+operations:
+  apply:
+    guidance:
+      - Patuhi openspec/constitution.md. Jika task bertentangan dengan constitution, berhenti dan tanyakan.
+      - Gunakan subagent di .claude/agents/ sesuai area (backend, frontend, ai-agent, qa).
+  archive:
+    guidance:
+      - Pastikan qa-reality-checker sudah memberi status READY sebelum archive.
