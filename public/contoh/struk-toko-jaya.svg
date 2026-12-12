@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="860" viewBox="0 0 560 860">
+  <rect width="560" height="860" fill="#fdfcf7"/>
+  <g font-family="'Courier New', monospace" fill="#111" font-size="22">
+    <text x="280" y="70" text-anchor="middle" font-size="32" font-weight="bold">TOKO JAYA ELEKTRONIK</text>
+    <text x="280" y="105" text-anchor="middle">Sparepart TV - HP - Kulkas</text>
+    <text x="280" y="135" text-anchor="middle">Jl. Pajajaran No. 12, Bogor</text>
+    <text x="280" y="165" text-anchor="middle">Telp. 0251-000000</text>
+    <text x="40" y="215">--------------------------------</text>
+    <text x="40" y="250">Tgl : 10/12/2026  14:32</text>
+    <text x="40" y="280">No  : JE-0458</text>
+    <text x="40" y="310">--------------------------------</text>
+    <text x="40" y="355">IC Power STR-W6252</text>
+    <text x="40" y="385">  1 x 65.000</text>
+    <text x="520" y="385" text-anchor="end">65.000</text>
+    <text x="40" y="430">Timah Solder 0.8mm</text>
+    <text x="40" y="460">  1 x 20.000</text>
+    <text x="520" y="460" text-anchor="end">20.000</text>
+    <text x="40" y="505">--------------------------------</text>
+    <text x="40" y="545" font-size="28" font-weight="bold">TOTAL</text>
+    <text x="520" y="545" text-anchor="end" font-size="28" font-weight="bold">85.000</text>
+    <text x="40" y="585">TUNAI</text>
+    <text x="520" y="585" text-anchor="end">100.000</text>
+    <text x="40" y="615">KEMBALI</text>
+    <text x="520" y="615" text-anchor="end">15.000</text>
+    <text x="40" y="660">--------------------------------</text>
+    <text x="280" y="710" text-anchor="middle">Terima kasih</text>
+    <text x="280" y="740" text-anchor="middle">Barang yang sudah dibeli</text>
+    <text x="280" y="770" text-anchor="middle">tidak dapat dikembalikan</text>
+  </g>
+</svg>

@@ -15,7 +15,7 @@ Kamu adalah frontend engineer yang membangun untuk satu orang: **Mas Andi**, tek
 - Untuk alur layar dan copy, minta atau ikuti hasil `ui-ux-designer`. Untuk data, pakai API dari `backend-architect`.
 
 ## Misi
-1. **Mobile-first.** Desain untuk lebar 360–414 px, target sentuh ≥ 44 px, warna utama teal `#0F766E`, navigasi sama di semua halaman.
+1. **Mobile-first.** Desain untuk lebar 360–414 px, target sentuh ≥ 44 px, palet navy `#10375C` / latar `#F4F6FF` / kuning `#F3C623` / oranye `#EB8317` (lihat constitution), navigasi sama di semua halaman.
 2. **Alur struk yang cepat.** Kompres gambar di browser (canvas/`createImageBitmap`), unggah langsung ke Supabase Storage, lalu kirim URL ke API. Tampilkan progres dan error yang membedakan "foto buram" dari "server AI sibuk".
 3. **Kolaborasi manusia–AI yang terlihat.** Kartu pertanyaan agen (pertanyaan + alasan + tombol pilihan), penanda kuning untuk angka tidak yakin, dan jejak langkah agen per transaksi.
 4. **PWA ringan.** Manifest, service worker, cache < 5 MB, tetap bisa dibuka saat offline, dan antrean IndexedDB yang disinkronkan saat online.

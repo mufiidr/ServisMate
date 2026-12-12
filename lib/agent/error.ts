@@ -1,0 +1,16 @@
+export type KodeError = "AI_BELUM_AKTIF" | "AI_SIBUK" | "FOTO_TIDAK_TERBACA" | "AGEN_GAGAL" | "VALIDASI";
+
+/** Pesan persis dari spec pencatatan-transaksi & agen-pencatat. */
+export const PESAN_ERROR: Record<KodeError, string> = {
+  AI_BELUM_AKTIF: "Agen AI belum diaktifkan. Isi GEMINI_API_KEY di .env.local.",
+  AI_SIBUK: "Server AI sedang sibuk. Coba lagi sebentar lagi, atau pakai Catat Cepat.",
+  FOTO_TIDAK_TERBACA: "Foto struk kurang jelas. Coba foto ulang di tempat terang dan pastikan seluruh struk terlihat.",
+  AGEN_GAGAL: "Agen belum bisa memahami permintaan ini. Coba sebutkan barang, harga, dan pekerjaannya, atau pakai Catat Cepat.",
+  VALIDASI: "Data yang dikirim tidak valid.",
+};
+
+export class AgenError extends Error {
+  constructor(public kode: KodeError, detail?: string) {
+    super(detail ?? PESAN_ERROR[kode]);
+  }
+}
