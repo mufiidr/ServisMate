@@ -87,7 +87,7 @@ async function IsiBeranda() {
 
 function Hero({ tanggal, belumDibayar, menungguBayar, aktif }: { tanggal: string; belumDibayar: number; menungguBayar: number; aktif: number }) {
   return (
-    <section className="pola-gelap -mx-4 -mt-4 rounded-b-[28px] px-5 pt-2 pb-5">
+    <section className="pola-gelap hiasan-sirkuit -mx-4 -mt-4 rounded-b-[28px] px-5 pt-2 pb-5">
       <p className="text-xs font-medium tracking-wide text-white/70">Ringkasan · {tanggal}</p>
       <div className="mt-3 flex items-end justify-between gap-4">
         <Link href="/pekerjaan" className="min-w-0">
@@ -115,7 +115,7 @@ function Hero({ tanggal, belumDibayar, menungguBayar, aktif }: { tanggal: string
 function KerangkaBeranda() {
   return (
     <>
-      <section className="pola-gelap -mx-4 -mt-4 space-y-3 rounded-b-[28px] px-5 pt-2 pb-5" aria-busy>
+      <section className="pola-gelap hiasan-sirkuit -mx-4 -mt-4 space-y-3 rounded-b-[28px] px-5 pt-2 pb-5" aria-busy>
         <div className="h-3 w-32 animate-pulse rounded bg-white/15" />
         <div className="h-10 w-48 animate-pulse rounded-lg bg-white/15" />
         <div className="grid grid-cols-2 gap-3 pt-2">

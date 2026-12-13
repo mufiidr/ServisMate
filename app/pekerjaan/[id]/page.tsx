@@ -26,7 +26,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <section className="pola-gelap -mx-4 -mt-4 rounded-b-[28px] px-5 pt-1 pb-5">
+      <section className="pola-gelap hiasan-sirkuit -mx-4 -mt-4 rounded-b-[28px] px-5 pt-1 pb-5">
         <Link href="/pekerjaan" className="inline-flex items-center gap-1 text-sm font-medium text-white/80 hover:text-white">
           <Ikon nama="kiri" className="h-4 w-4" /> Semua pekerjaan
         </Link>

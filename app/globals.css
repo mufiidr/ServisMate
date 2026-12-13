@@ -36,14 +36,26 @@ body {
   outline-color: var(--color-kuning);
 }
 
-/* Permukaan navy dengan pola sirkuit kuning (header, panel ringkasan). */
+/* Permukaan navy polos (header, panel, ikon). */
 @utility pola-gelap {
   background-color: var(--color-brand);
-  background-image:
-    radial-gradient(120% 80% at 100% 0%, rgb(243 198 35 / 0.12), transparent 60%),
-    url("/pola/sirkuit-gelap.svg");
-  background-size: auto, 160px 160px;
+  background-image: radial-gradient(120% 80% at 100% 0%, rgb(243 198 35 / 0.12), transparent 60%);
   color: white;
+}
+/* Aksen sirkuit hanya untuk panel navy besar: menempel di pojok kanan atas lalu memudar, area teks tetap bersih. */
+@utility hiasan-sirkuit {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: url("/pola/sirkuit-gelap.svg") right top / 160px 160px;
+    mask-image: radial-gradient(130% 110% at 100% 0%, black 15%, transparent 60%);
+  }
 }
 @utility kartu {
   @apply rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgb(16_55_92/0.06),0_4px_16px_-8px_rgb(16_55_92/0.12)] ring-1 ring-brand/10;
