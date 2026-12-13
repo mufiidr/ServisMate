@@ -20,7 +20,9 @@ export async function proxy(request: NextRequest) {
   });
 
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims?.sub) {
+  // Prefetch/RSC paralel berangkat sebelum cookie sesi tersimpan; kalau ikut membuat sesi, satu kunjungan jadi banyak akun.
+  const permintaanHalaman = !request.headers.has("rsc") && !request.headers.has("next-router-prefetch");
+  if (!data?.claims?.sub && permintaanHalaman) {
     const { error } = await supabase.auth.signInAnonymously();
     if (error) console.error("Gagal membuat sesi anonim:", error.message);
   }
