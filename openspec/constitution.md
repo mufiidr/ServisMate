@@ -63,7 +63,7 @@ Persona acuan: **Mas Andi**, 30 tahun, teknisi di Bogor, 3–5 pekerjaan per min
 
 - **Mobile-first**, dirancang untuk layar 360–414 px. Desktop hanya bonus.
 - Palet warna: navy `#10375C` (utama), latar `#F4F6FF`, kuning `#F3C623` (penanda Perlu Dicek), oranye `#EB8317` (aksen perhatian; jangan untuk latar teks putih).
-- Gaya visual: pola jalur sirkuit samar (`public/pola/`, utilitas `pola-gelap` untuk permukaan navy), Space Grotesk untuk judul & angka (`font-display`/`angka`), Inter untuk teks. Ikon hanya dari `components/ikon.tsx`, tanpa emoji di UI. Grafik maksimal 3–4 kategori, selalu dengan legenda berlabel + angka. Kontras teks minimal WCAG 2.1 AA.
+- Gaya visual: pola jalur sirkuit hanya di permukaan navy (utilitas `pola-gelap`, `public/pola/sirkuit-gelap.svg`); latar terang tetap polos, Space Grotesk untuk judul & angka (`font-display`/`angka`), Inter untuk teks. Ikon hanya dari `components/ikon.tsx`, tanpa emoji di UI. Grafik maksimal 3–4 kategori, selalu dengan legenda berlabel + angka. Kontras teks minimal WCAG 2.1 AA.
 - Target sentuh minimal 44×44 px. Setiap elemen interaktif bisa dipakai dengan keyboard dan punya label aksesibel.
 - Menu navigasi sama di semua halaman.
 - Setiap layar kosong menawarkan aksi berikutnya (mis. "Isi Data Contoh").

@@ -21,11 +21,9 @@
   color-scheme: light;
 }
 
-/* Latar: jalur papan sirkuit yang sangat samar, ciri meja kerja teknisi. */
+/* Latar terang polos: pola di area putih melelahkan mata; pola hanya di permukaan navy. */
 body {
   background-color: var(--color-latar);
-  background-image: url("/pola/sirkuit.svg");
-  background-size: 160px 160px;
   color: #0f172a;
 }
 
