@@ -6,7 +6,7 @@ Lomba GDGoC IPB University 2026, cabang Software Development, tema *Agentic Era:
 
 ## Status
 
-MVP lokal sudah jalan (change `bangun-mvp-servismate`, roadmap #1–#11). Agen AI butuh `GEMINI_API_KEY`; tanpa kunci, fitur lain tetap bisa dipakai.
+**Online:** https://servismate.vercel.app (Vercel + Supabase Cloud). MVP sudah jalan (change `bangun-mvp-servismate`, roadmap #1–#11). Agen AI butuh `GEMINI_API_KEY`; tanpa kunci, fitur lain tetap bisa dipakai.
 
 ## Menjalankan di lokal
 
@@ -28,6 +28,12 @@ Buka aplikasi, tekan **Isi Data Contoh** di Beranda, lalu coba **Foto Struk → 
 Reset database lokal: `npm run db:reset`. Pemeriksaan: `npm run lint`, `npm run typecheck`, `npm test`.
 
 > **Docker Desktop crash dengan error `dockerInference`?** Klik *Quit* (jangan *Reset to factory defaults*), lalu matikan *Settings → AI → Enable Docker Model Runner*.
+
+## Deploy
+
+- Database: `npx supabase db push --remote` mengirim migrasi baru ke Supabase Cloud. Login anonim harus aktif di *Authentication → Sign In / Providers*.
+- Aplikasi: Vercel (proyek `servismate`). Env diatur di dashboard Vercel; nilainya sama dengan `.env.example`, dengan URL dan kunci publik Supabase Cloud.
+- Supabase Free dijeda setelah 7 hari tanpa aktivitas: buka aplikasinya sebelum demo.
 
 ## Menjalankan versi produksi di Docker
 
