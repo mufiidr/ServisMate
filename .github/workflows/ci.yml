@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   periksa:
-    name: Lint, typecheck, test
+    name: Lint, typecheck, test, OpenSpec
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -28,3 +28,4 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - run: npx -y @fission-ai/openspec@1.16.0 validate --all --strict --no-interactive
