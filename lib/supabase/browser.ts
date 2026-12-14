@@ -1,4 +1,5 @@
 import { createBrowserClient } from "@supabase/ssr";
+<<<<<<< HEAD
 import {
   adalahUrlLokal,
   COOKIE_SESI_LOKAL,
@@ -87,4 +88,10 @@ export function supabaseBrowser() {
       },
     },
   } as unknown as ReturnType<typeof createBrowserClient>;
+=======
+import { KUNCI_PUBLIK, OPSI_COOKIE } from "./konfig";
+
+export function supabaseBrowser() {
+  return createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, KUNCI_PUBLIK, { cookieOptions: OPSI_COOKIE });
+>>>>>>> 8e5e9697814c991b961e7efe1bcb2b6e3d7d8393
 }

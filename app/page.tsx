@@ -3,7 +3,10 @@ import { Suspense } from "react";
 import { GrafikStatus } from "@/components/grafik-status";
 import { Ikon, type NamaIkon } from "@/components/ikon";
 import { KartuPertanyaan } from "@/components/kartu-pertanyaan";
+<<<<<<< HEAD
 import { PanelAnalisis } from "@/components/panel-analisis";
+=======
+>>>>>>> 8e5e9697814c991b961e7efe1bcb2b6e3d7d8393
 import { TombolIsiContoh } from "@/components/tombol-contoh";
 import { pertanyaanMenunggu, semuaPekerjaan, transaksiRingkas } from "@/lib/data";
 import { hitungPeringatan, namaPekerjaan } from "@/lib/domain/pekerjaan";
@@ -32,6 +35,7 @@ async function IsiBeranda() {
   const belumDibayar = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + j.tarif_jasa, 0);
   const peringatan = hitungPeringatan(belumLunas, transaksi, hari);
   const opsiPekerjaan = belumLunas.map((j) => ({ id: j.id, nama: namaPekerjaan(j) }));
+<<<<<<< HEAD
   const dataPekerjaanAnalisis = jobs.map((j) => ({
     id: j.id,
     pelanggan: j.pelanggan,
@@ -41,13 +45,18 @@ async function IsiBeranda() {
     tanggal_masuk: j.tanggal_masuk,
     tanggal_selesai: j.tanggal_selesai,
   }));
+=======
+>>>>>>> 8e5e9697814c991b961e7efe1bcb2b6e3d7d8393
 
   return (
     <>
       <Hero tanggal={tanggalId(hari)} belumDibayar={belumDibayar} menungguBayar={jumlah.selesai} aktif={jumlah.dikerjakan} />
 
+<<<<<<< HEAD
       <PanelAnalisis pekerjaan={dataPekerjaanAnalisis} transaksi={transaksi} />
 
+=======
+>>>>>>> 8e5e9697814c991b961e7efe1bcb2b6e3d7d8393
       {pertanyaan.length > 0 && (
         <section className="space-y-3">
           <h2 className="judul-bagian">Agen menunggu jawabanmu</h2>

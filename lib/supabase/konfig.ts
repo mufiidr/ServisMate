@@ -4,6 +4,7 @@
  */
 export const OPSI_COOKIE = { name: "sb-servismate-auth-token" };
 
+<<<<<<< HEAD
 export const COOKIE_SESI_LOKAL = "servismate-local-uid";
 export const USER_LOKAL_DEFAULT = "local-user-0000-0000-000000000001";
 
@@ -32,3 +33,9 @@ export function supabaseAktif(): boolean {
   if (!url || adalahUrlLokal(url)) return false;
   return g.__servismateSupabaseFailedUrl !== url;
 }
+=======
+export const KUNCI_PUBLIK = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
+
+/** URL Supabase untuk kode server. Di container: http://host.docker.internal:54321. */
+export const urlServer = () => process.env.SUPABASE_URL_INTERNAL || process.env.NEXT_PUBLIC_SUPABASE_URL!;
+>>>>>>> 8e5e9697814c991b961e7efe1bcb2b6e3d7d8393

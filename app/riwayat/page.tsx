@@ -1,9 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Ikon } from "@/components/ikon";
+<<<<<<< HEAD
 import { PanelAnalisis } from "@/components/panel-analisis";
 import { BarisTransaksi, Judul, Kosong, Memuat } from "@/components/umum";
 import { semuaPekerjaan, transaksi } from "@/lib/data";
+=======
+import { BarisTransaksi, Judul, Kosong, Memuat } from "@/components/umum";
+import { transaksi } from "@/lib/data";
+>>>>>>> 8e5e9697814c991b961e7efe1bcb2b6e3d7d8393
 import { hariIni } from "@/lib/domain/uang";
 
 export const metadata = { title: "Riwayat" };
@@ -31,7 +36,11 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
   const filter = typeof sp.filter === "string" ? sp.filter : "semua";
   const cari = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   // shortcut: filter & cari di memori atas 200 transaksi terbaru; pindahkan ke query bila riwayat > 200 baris.
+<<<<<<< HEAD
   const [semua, jobs] = await Promise.all([transaksi(), semuaPekerjaan()]);
+=======
+  const semua = await transaksi();
+>>>>>>> 8e5e9697814c991b961e7efe1bcb2b6e3d7d8393
   const hari = hariIni(); // setelah IO, agar tidak ikut prerender
   const daftar = semua.filter((t) => {
     if (filter === "dicek" && t.status !== "perlu_dicek") return false;
@@ -40,6 +49,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
     if (cari && !(t.toko ?? "").toLowerCase().includes(cari) && !t.transaction_items.some((i) => i.nama_item.toLowerCase().includes(cari))) return false;
     return true;
   });
+<<<<<<< HEAD
   const dataPekerjaanAnalisis = jobs.map((j) => ({
     id: j.id,
     pelanggan: j.pelanggan,
@@ -58,6 +68,8 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
     menunggu_konfirmasi: t.menunggu_konfirmasi,
     toko: t.toko,
   }));
+=======
+>>>>>>> 8e5e9697814c991b961e7efe1bcb2b6e3d7d8393
 
   return (
     <>
@@ -84,12 +96,15 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
           </Link>
         ))}
       </nav>
+<<<<<<< HEAD
       <PanelAnalisis
         key={`${filter}-${cari}-${daftar.length}`}
         pekerjaan={dataPekerjaanAnalisis}
         transaksi={dataTransaksiAnalisis}
         konteks={`Analisis ${daftar.length} transaksi aktif`}
       />
+=======
+>>>>>>> 8e5e9697814c991b961e7efe1bcb2b6e3d7d8393
       {daftar.length ? (
         <div className="space-y-3">
           {daftar.map((t) => (
