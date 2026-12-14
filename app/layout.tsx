@@ -1,0 +1,46 @@
+import type { Metadata, Viewport } from "next";
+import { Inter, Space_Grotesk } from "next/font/google";
+import Link from "next/link";
+import { Suspense } from "react";
+import { Logo } from "@/components/ikon";
+import { NavBawah, NavBawahAktif } from "@/components/nav-bawah";
+import { DaftarkanSW } from "@/components/daftarkan-sw";
+import "./globals.css";
+
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+const display = Space_Grotesk({ variable: "--font-space", subsets: ["latin"], weight: ["500", "600", "700"] });
+
+export const metadata: Metadata = {
+  title: { default: "ServisMate", template: "%s · ServisMate" },
+  description: "Rekan AI untuk pembukuan teknisi servis elektronik",
+  appleWebApp: { capable: true, title: "ServisMate", statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = { themeColor: "#10375c", width: "device-width", initialScale: 1 };
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="id" className={`${inter.variable} ${display.variable} h-full antialiased`}>
+      <body className="min-h-full font-sans">
+        <div className="mx-auto flex min-h-dvh max-w-md flex-col">
+          <header className="pola-gelap sticky top-0 z-10 px-4 pt-3 pb-3">
+            <Link href="/" className="flex w-fit items-center gap-2.5">
+              <Logo />
+              <span>
+                <span className="block font-display text-lg leading-none font-bold tracking-tight">
+                  Servis<span className="text-kuning">Mate</span>
+                </span>
+                <span className="mt-1 block text-[11px] leading-none text-white/70">Rekan AI pembukuan teknisi servis</span>
+              </span>
+            </Link>
+          </header>
+          <main className="flex-1 space-y-5 p-4 pb-28">{children}</main>
+          <Suspense fallback={<NavBawah />}>
+            <NavBawahAktif />
+          </Suspense>
+        </div>
+        <DaftarkanSW />
+      </body>
+    </html>
+  );
+}
