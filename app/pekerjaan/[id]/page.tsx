@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AksiPekerjaan } from "@/components/aksi-pekerjaan";
 import { Ikon } from "@/components/ikon";
 import { PanelGaransi } from "@/components/panel-garansi";
 import { PanelNotaWa } from "@/components/panel-nota-wa";
 import { TombolStatus } from "@/components/tombol-status";
 import { BarisTransaksi, Kosong, LencanaStatus, Memuat } from "@/components/umum";
-import { klaimGaransi, satuPekerjaan, transaksi } from "@/lib/data";
+import { kategoriKustom, klaimGaransi, satuPekerjaan, semuaPekerjaan, transaksi } from "@/lib/data";
 import { labelUntung, namaPekerjaan, pengeluaranPekerjaan, untungPekerjaan } from "@/lib/domain/pekerjaan";
 import { rupiah, tanggalId } from "@/lib/domain/uang";
 
@@ -21,8 +22,19 @@ export default function DetailPekerjaan({ params }: PageProps<"/pekerjaan/[id]">
 async function Isi({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [job, daftar, klaim] = await Promise.all([satuPekerjaan(id), transaksi({ jobId: id }), klaimGaransi(id)]);
+  const [job, daftar, klaim, semuaJobs, kustom] = await Promise.all([
+    satuPekerjaan(id),
+    transaksi({ jobId: id }),
+    klaimGaransi(id),
+    semuaPekerjaan(),
+    kategoriKustom(),
+  ]);
   if (!job) notFound();
+  const opsiPekerjaan = semuaJobs.map((j) => ({ id: j.id, nama: namaPekerjaan(j) }));
+  const kategoriTambahan = {
+    keluar: kustom.filter((k) => k.tipe === "keluar").map((k) => k.name),
+    masuk: kustom.filter((k) => k.tipe === "masuk").map((k) => k.name),
+  };
   const keluar = pengeluaranPekerjaan(job.id, daftar);
   const untung = untungPekerjaan(job, daftar);
   const itemSparepart = daftar
@@ -78,10 +90,28 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
         <div className="space-y-5 lg:col-span-7">
           <TombolStatus jobId={job.id} status={job.status} />
 
+          <section className="kartu space-y-2" aria-label="Kelola pekerjaan">
+            <p className="text-xs font-semibold text-slate-600">Kelola data pekerjaan</p>
+            <AksiPekerjaan
+              job={{
+                id: job.id,
+                pelanggan: job.pelanggan,
+                no_hp: job.no_hp,
+                perangkat: job.perangkat,
+                kerusakan: job.kerusakan,
+                tarif_jasa: job.tarif_jasa,
+                status: job.status,
+              }}
+              keDaftarSetelahHapus
+            />
+          </section>
+
           <section className="space-y-3">
             <h2 className="judul-bagian">Transaksi pekerjaan ini</h2>
             {daftar.length ? (
-              daftar.map((t) => <BarisTransaksi key={t.id} t={t} />)
+              daftar.map((t) => (
+                <BarisTransaksi key={t.id} t={t} pekerjaan={opsiPekerjaan} kategoriTambahan={kategoriTambahan} />
+              ))
             ) : (
               <Kosong ikon="struk" judul="Belum ada transaksi">
                 <p className="text-sm text-slate-600">Foto struk atau catat cepat, lalu kaitkan ke pekerjaan ini.</p>

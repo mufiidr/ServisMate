@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { AksiPekerjaan } from "@/components/aksi-pekerjaan";
 import { Ikon } from "@/components/ikon";
 import { Judul, Kosong, LencanaStatus, Memuat } from "@/components/umum";
 import { semuaPekerjaan, transaksiRingkas } from "@/lib/data";
@@ -41,8 +42,8 @@ async function Daftar() {
       {jobs.map((j) => {
         const untung = untungPekerjaan(j, transaksi);
         return (
-          <li key={j.id}>
-            <Link href={`/pekerjaan/${j.id}`} className="kartu block transition hover:ring-brand/25">
+          <li key={j.id} className="kartu flex flex-col justify-between gap-3 transition hover:ring-brand/25">
+            <Link href={`/pekerjaan/${j.id}`} className="block">
               <div className="flex items-start justify-between gap-2">
                 <p className="font-display font-bold text-slate-900">{namaPekerjaan(j)}</p>
                 <LencanaStatus status={j.status} />
@@ -55,6 +56,17 @@ async function Daftar() {
                 <span className={`angka font-bold ${untung < 0 ? "text-red-700" : "text-brand"}`}>{labelUntung(untung)}</span>
               </div>
             </Link>
+            <AksiPekerjaan
+              job={{
+                id: j.id,
+                pelanggan: j.pelanggan,
+                no_hp: j.no_hp,
+                perangkat: j.perangkat,
+                kerusakan: j.kerusakan,
+                tarif_jasa: j.tarif_jasa,
+                status: j.status,
+              }}
+            />
           </li>
         );
       })}

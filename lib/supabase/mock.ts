@@ -349,6 +349,9 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
       }
       if (this.tabel === "jobs" && dihapusIds.size > 0) {
         db.warranty_claims = db.warranty_claims.filter((w) => !dihapusIds.has(w.job_id));
+        for (const t of db.transactions) {
+          if (dihapusIds.has(t.job_id)) t.job_id = null;
+        }
       }
       return { data: null, error: null };
     }

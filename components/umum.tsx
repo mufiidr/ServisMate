@@ -1,3 +1,4 @@
+import { AksiTransaksi } from "@/components/aksi-transaksi";
 import { Ikon } from "@/components/ikon";
 import { LABEL_STATUS, type StatusPekerjaan } from "@/lib/domain/pekerjaan";
 import { rupiah, tanggalId } from "@/lib/domain/uang";
@@ -73,63 +74,90 @@ export function JejakAgen({ langkah }: { langkah: Langkah[] }) {
 
 const SUMBER: Record<Transaksi["input_method"], string> = { manual: "Catat Cepat", foto: "Foto struk", chat: "Chat/suara", sistem: "Otomatis" };
 
-export function BarisTransaksi({ t }: { t: Transaksi }) {
+export function BarisTransaksi({
+  t,
+  pekerjaan = [],
+  kategoriTambahan,
+}: {
+  t: Transaksi;
+  pekerjaan?: { id: string; nama: string }[];
+  kategoriTambahan?: { keluar: string[]; masuk: string[] };
+}) {
   const masuk = t.tipe === "masuk";
   return (
-    <details className="kartu group p-0">
-      <summary className="flex cursor-pointer list-none items-start gap-3 p-4 [&::-webkit-details-marker]:hidden">
-        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${masuk ? "bg-brand text-kuning" : "bg-brand-50 text-brand"}`}>
-          <Ikon nama={masuk ? "masuk" : t.input_method === "foto" ? "struk" : "keluar"} className="h-5 w-5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="leading-snug font-semibold break-words text-slate-900">{t.toko || t.transaction_items[0]?.nama_item || t.kategori}</p>
-          <p className="mt-0.5 text-xs text-slate-500">
-            {tanggalId(t.tanggal)} · {t.kategori} · {SUMBER[t.input_method]}
-          </p>
-          {t.jobs && (
-            <p className="mt-1 flex items-center gap-1 text-xs font-medium text-brand">
-              <Ikon nama="kunci" className="h-3.5 w-3.5" /> Servis {t.jobs.perangkat} {t.jobs.pelanggan}
+    <div className="kartu p-0">
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-start gap-3 p-4 [&::-webkit-details-marker]:hidden">
+          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${masuk ? "bg-brand text-kuning" : "bg-brand-50 text-brand"}`}>
+            <Ikon nama={masuk ? "masuk" : t.input_method === "foto" ? "struk" : "keluar"} className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="leading-snug font-semibold break-words text-slate-900">{t.toko || t.transaction_items[0]?.nama_item || t.kategori}</p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              {tanggalId(t.tanggal)} · {t.kategori} · {SUMBER[t.input_method]}
             </p>
+            {t.jobs && (
+              <p className="mt-1 flex items-center gap-1 text-xs font-medium text-brand">
+                <Ikon nama="kunci" className="h-3.5 w-3.5" /> Servis {t.jobs.perangkat} {t.jobs.pelanggan}
+              </p>
+            )}
+            {(t.status === "perlu_dicek" || t.menunggu_konfirmasi) && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {t.status === "perlu_dicek" && <span className="rounded-md bg-kuning px-2 py-0.5 text-[11px] font-bold text-brand">Perlu Dicek</span>}
+                {t.menunggu_konfirmasi && <span className="rounded-md bg-oranye px-2 py-0.5 text-[11px] font-bold text-brand">Menunggu jawaban</span>}
+              </div>
+            )}
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-2">
+            <p className={`angka font-bold ${masuk ? "text-brand" : "text-slate-900"}`}>
+              {masuk ? "+" : "−"}
+              {rupiah(t.total)}
+            </p>
+            <Ikon nama="bawah" className="h-4 w-4 text-slate-400 transition group-open:rotate-180" />
+          </div>
+        </summary>
+        <div className="border-t border-slate-100 px-4 pt-1 pb-4">
+          {t.transaction_items.length > 0 ? (
+            <ul className="divide-y divide-dashed divide-slate-200 text-sm">
+              {t.transaction_items.map((i) => (
+                <li key={i.id} className={`flex justify-between gap-2 py-2 ${i.is_uncertain ? "-mx-2 rounded-lg bg-kuning-50 px-2" : ""}`}>
+                  <span>
+                    {i.qty > 1 && <span className="text-slate-500">{i.qty}× </span>}
+                    {i.nama_item}
+                    {i.is_uncertain && (
+                      <span className="ml-2 inline-flex items-center gap-1 text-xs font-semibold text-oranye-tua">
+                        <Ikon nama="peringatan" className="h-3.5 w-3.5" /> Cek lagi
+                      </span>
+                    )}
+                  </span>
+                  <span className="angka text-slate-700">{rupiah(i.subtotal)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="pt-2 text-sm text-slate-500">Tidak ada rincian barang.</p>
           )}
-          {(t.status === "perlu_dicek" || t.menunggu_konfirmasi) && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {t.status === "perlu_dicek" && <span className="rounded-md bg-kuning px-2 py-0.5 text-[11px] font-bold text-brand">Perlu Dicek</span>}
-              {t.menunggu_konfirmasi && <span className="rounded-md bg-oranye px-2 py-0.5 text-[11px] font-bold text-brand">Menunggu jawaban</span>}
-            </div>
-          )}
+          <JejakAgen langkah={t.agent_steps} />
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          <p className={`angka font-bold ${masuk ? "text-brand" : "text-slate-900"}`}>
-            {masuk ? "+" : "−"}
-            {rupiah(t.total)}
-          </p>
-          <Ikon nama="bawah" className="h-4 w-4 text-slate-400 transition group-open:rotate-180" />
-        </div>
-      </summary>
-      <div className="border-t border-slate-100 px-4 pt-1 pb-4">
-        {t.transaction_items.length > 0 ? (
-          <ul className="divide-y divide-dashed divide-slate-200 text-sm">
-            {t.transaction_items.map((i) => (
-              <li key={i.id} className={`flex justify-between gap-2 py-2 ${i.is_uncertain ? "-mx-2 rounded-lg bg-kuning-50 px-2" : ""}`}>
-                <span>
-                  {i.qty > 1 && <span className="text-slate-500">{i.qty}× </span>}
-                  {i.nama_item}
-                  {i.is_uncertain && (
-                    <span className="ml-2 inline-flex items-center gap-1 text-xs font-semibold text-oranye-tua">
-                      <Ikon nama="peringatan" className="h-3.5 w-3.5" /> Cek lagi
-                    </span>
-                  )}
-                </span>
-                <span className="angka text-slate-700">{rupiah(i.subtotal)}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="pt-2 text-sm text-slate-500">Tidak ada rincian barang.</p>
-        )}
-        <JejakAgen langkah={t.agent_steps} />
+      </details>
+      <div className="border-t border-slate-100 px-4 py-2.5">
+        <AksiTransaksi
+          tx={{
+            id: t.id,
+            tipe: t.tipe,
+            total: t.total,
+            kategori: t.kategori,
+            toko: t.toko,
+            tanggal: t.tanggal,
+            job_id: t.job_id,
+            status: t.status,
+            catatan: t.catatan,
+          }}
+          pekerjaan={pekerjaan}
+          kategoriTambahan={kategoriTambahan}
+        />
       </div>
-    </details>
+    </div>
   );
 }
 

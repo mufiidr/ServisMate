@@ -4,7 +4,8 @@ import { Ikon } from "@/components/ikon";
 import { PanelAnalisis } from "@/components/panel-analisis";
 import { PanelEksporLaporan } from "@/components/panel-ekspor-laporan";
 import { BarisTransaksi, Judul, Kosong, Memuat } from "@/components/umum";
-import { semuaPekerjaan, transaksi } from "@/lib/data";
+import { kategoriKustom, semuaPekerjaan, transaksi } from "@/lib/data";
+import { namaPekerjaan } from "@/lib/domain/pekerjaan";
 import { hariIni } from "@/lib/domain/uang";
 
 export const metadata = { title: "Riwayat" };
@@ -32,7 +33,12 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
   const filter = typeof sp.filter === "string" ? sp.filter : "semua";
   const cari = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   // shortcut: filter & cari di memori atas 200 transaksi terbaru; pindahkan ke query bila riwayat > 200 baris.
-  const [semua, jobs] = await Promise.all([transaksi(), semuaPekerjaan()]);
+  const [semua, jobs, kustom] = await Promise.all([transaksi(), semuaPekerjaan(), kategoriKustom()]);
+  const opsiPekerjaan = jobs.map((j) => ({ id: j.id, nama: namaPekerjaan(j) }));
+  const kategoriTambahan = {
+    keluar: kustom.filter((k) => k.tipe === "keluar").map((k) => k.name),
+    masuk: kustom.filter((k) => k.tipe === "masuk").map((k) => k.name),
+  };
   const hari = hariIni(); // setelah IO, agar tidak ikut prerender
   const daftar = semua.filter((t) => {
     if (filter === "dicek" && t.status !== "perlu_dicek") return false;
@@ -105,7 +111,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
       {daftar.length ? (
         <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-4">
           {daftar.map((t) => (
-            <BarisTransaksi key={t.id} t={t} />
+            <BarisTransaksi key={t.id} t={t} pekerjaan={opsiPekerjaan} kategoriTambahan={kategoriTambahan} />
           ))}
         </div>
       ) : (

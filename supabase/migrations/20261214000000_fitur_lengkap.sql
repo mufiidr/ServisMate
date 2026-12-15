@@ -54,3 +54,8 @@ begin
     execute format('create policy "pemilik" on public.%I for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))', t);
   end loop;
 end $$;
+
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on
+  public.categories, public.stock_items, public.warranty_claims, public.weekly_summaries
+to authenticated;
