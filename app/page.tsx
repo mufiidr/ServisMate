@@ -161,18 +161,18 @@ async function IsiBeranda() {
 
 function Hero({ tanggal, belumDibayar, menungguBayar, aktif }: { tanggal: string; belumDibayar: number; menungguBayar: number; aktif: number }) {
   return (
-    <section className="pola-gelap hiasan-sirkuit -mx-4 -mt-4 rounded-b-[28px] px-5 pt-2 pb-5 lg:mx-0 lg:mt-0 lg:flex lg:items-center lg:justify-between lg:gap-8 lg:rounded-3xl lg:px-7 lg:py-6">
+    <section className="pola-gelap hiasan-sirkuit -mx-4 -mt-4 rounded-b-[28px] px-5 pt-2 pb-5 md:mx-0 md:mt-0 md:flex md:items-center md:justify-between md:gap-8 md:rounded-3xl md:px-7 md:py-6 lg:px-7">
       <div className="min-w-0">
         <p className="text-xs font-medium tracking-wide text-white/70">Ringkasan · {tanggal}</p>
-        <div className="mt-3 flex items-end justify-between gap-4 lg:mt-2 lg:justify-start lg:gap-6">
+        <div className="mt-3 flex items-end justify-between gap-4 md:mt-2 md:justify-start md:gap-6">
           <Link href="/pekerjaan" className="min-w-0">
             <p className="text-sm text-white/80">Belum dibayar pelanggan</p>
-            <p className="angka truncate text-[2.1rem] leading-tight font-bold lg:text-[2.4rem]">
+            <p className="angka truncate text-[2.1rem] leading-tight font-bold md:text-[2.4rem]">
               <AngkaBergulir nilai={belumDibayar} format="rupiah" />
             </p>
             <p className="text-xs text-kuning">{menungguBayar} pekerjaan menunggu pembayaran</p>
           </Link>
-          <Link href="/pekerjaan" className="shrink-0 rounded-2xl bg-white/10 px-4 py-2.5 text-center ring-1 ring-white/15 hover:bg-white/15">
+          <Link href="/pekerjaan" className="min-w-[7.5rem] shrink-0 rounded-2xl bg-white/10 px-4 py-2.5 text-center ring-1 ring-white/15 hover:bg-white/15">
             <p className="angka text-2xl font-bold">
               <AngkaBergulir nilai={aktif} format="angka" />
             </p>
@@ -181,7 +181,7 @@ function Hero({ tanggal, belumDibayar, menungguBayar, aktif }: { tanggal: string
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-3 lg:mt-0 lg:shrink-0">
+      <div className="mt-5 grid grid-cols-2 gap-3 md:mt-0 md:w-80 md:shrink-0">
         <Link href="/catat?tab=foto" className="tombol-aksen min-h-12 whitespace-nowrap">
           <Ikon nama="kamera" /> Foto Struk
         </Link>

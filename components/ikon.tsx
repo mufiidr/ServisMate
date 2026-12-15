@@ -46,10 +46,7 @@ export function Ikon({ nama, className = "h-5 w-5", tebal = 2 }: { nama: NamaIko
 }
 
 /** Logo: chip kuning dengan kunci pas, dipakai di header. */
-export function Logo() {
-  return (
-    <span className="grid h-9 w-9 place-items-center rounded-xl bg-kuning text-brand shadow-[0_4px_12px_-4px_rgb(243_198_35/0.8)]">
-      <Ikon nama="kunci" className="h-5 w-5" tebal={2.2} />
-    </span>
-  );
+export function Logo({ ukuran = "h-9 w-9" }: { ukuran?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element -- logo kecil statis dari public/
+  return <img src="/ikon/logo.png" alt="" aria-hidden className={`${ukuran} shrink-0 rounded-xl object-cover`} />;
 }
