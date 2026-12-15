@@ -206,6 +206,19 @@ export function dataContoh(hari: string) {
       input_method: "manual",
       langkah: [],
     },
+    {
+      // Utang toko (spec utang-toko): 15 hari, di luar dua minggu tren sparepart, memicu peringatan utang lama.
+      job: null,
+      tanggal: h(15),
+      toko: "Toko Elektronik Sinar",
+      total: 300000,
+      kategori: "Sparepart",
+      tipe: "keluar",
+      item: "Stok IC power dan trafo",
+      input_method: "manual",
+      tempo: true,
+      langkah: [],
+    },
   ] as const;
 
   const stok = [

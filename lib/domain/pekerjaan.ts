@@ -1,4 +1,5 @@
 import { rupiah, selisihHari, tambahHari, type MetodeBayar } from "./uang";
+import { peringatanUtang } from "./utang";
 
 export type StatusPekerjaan = "diterima" | "dikerjakan" | "menunggu_sparepart" | "selesai" | "dibayar" | "batal";
 
@@ -55,6 +56,9 @@ export type TransaksiRingkas = {
   job_id: string | null;
   menunggu_konfirmasi: boolean;
   metode?: MetodeBayar;
+  toko?: string | null;
+  tempo?: boolean;
+  tempo_lunas?: string | null;
 };
 
 /** Pengeluaran final yang dikaitkan ke pekerjaan; transaksi yang masih menunggu konfirmasi tidak dihitung. */
@@ -89,7 +93,7 @@ export function namaPekerjaan(job: Pick<Pekerjaan, "perangkat" | "pelanggan">): 
   return `Servis ${job.perangkat} ${job.pelanggan}`;
 }
 
-export type Peringatan = { jenis: "piutang" | "margin" | "tren"; pesan: string; jobId?: string };
+export type Peringatan = { jenis: "piutang" | "margin" | "tren" | "utang"; pesan: string; jobId?: string };
 
 /** Peringatan proaktif beranda (spec beranda-peringatan). */
 export function hitungPeringatan(jobs: Pekerjaan[], transaksi: TransaksiRingkas[], hariIni: string): Peringatan[] {
@@ -137,6 +141,8 @@ export function hitungPeringatan(jobs: Pekerjaan[], transaksi: TransaksiRingkas[
     const naik = Math.round(((ini - lalu) / lalu) * 100);
     if (naik >= 30) hasil.push({ jenis: "tren", pesan: `Pengeluaran sparepart minggu ini naik ${naik}%.` });
   }
+
+  for (const u of peringatanUtang(transaksi, hariIni)) hasil.push({ jenis: "utang", pesan: u.pesan });
 
   return hasil;
 }

@@ -5,6 +5,7 @@ import {
   sudahDibayar, tolakPembayaran, tolakTagihanBaru, totalTagihan, untungPekerjaan, type Pekerjaan, type TransaksiRingkas,
 } from "./pekerjaan";
 import { ringkasMetode, rupiah, tanggalId } from "./uang";
+import { peringatanUtang, tempoDariForm, totalUtang } from "./utang";
 
 const keluar = (total: number, job_id: string | null, tanggal = "2026-12-10", kategori = "Sparepart"): TransaksiRingkas => ({
   total, job_id, tanggal, kategori, tipe: "keluar", menunggu_konfirmasi: false,
@@ -203,5 +204,53 @@ describe("peringatan beranda", () => {
 
   it("tanpa data minggu lalu tidak ada tren", () => {
     expect(hitungPeringatan([], [keluar(140000, null, "2026-12-10")], "2026-12-12")).toHaveLength(0);
+  });
+});
+
+describe("utang ke toko", () => {
+  const tempo = (total: number, toko: string | null, tanggal: string, p: Partial<TransaksiRingkas> = {}): TransaksiRingkas => ({
+    ...keluar(total, null, tanggal), toko, tempo: true, tempo_lunas: null, ...p,
+  });
+
+  it("checkbox tempo diabaikan untuk pemasukan", () => {
+    expect(tempoDariForm("keluar", "on")).toBe(true);
+    expect(tempoDariForm("keluar", null)).toBe(false);
+    expect(tempoDariForm("masuk", "on")).toBe(false);
+  });
+
+  it("total utang aktif", () => {
+    const t = [
+      tempo(450000, "Toko Sinar", "2026-12-10"),
+      tempo(100000, "Toko Jaya", "2026-12-11"),
+      tempo(999000, "Toko Lama", "2026-11-01", { tempo_lunas: "2026-12-01" }),
+      keluar(85000, null),
+    ];
+    expect(totalUtang(t)).toBe(550000);
+  });
+
+  it("peringatan utang 14 hari per toko", () => {
+    const t = [tempo(300000, "Toko Sinar", "2026-12-01"), tempo(150000, "toko sinar ", "2026-12-12")];
+    expect(peringatanUtang(t, "2026-12-15")).toEqual([
+      { toko: "Toko Sinar", pesan: "Utang ke Toko Sinar Rp450.000, sudah 14 hari belum dibayar." },
+    ]);
+  });
+
+  it("utang baru dan utang lunas tidak diperingatkan", () => {
+    const t = [tempo(100000, "Toko Jaya", "2026-12-10"), tempo(500000, "Toko Lama", "2026-11-01", { tempo_lunas: "2026-12-01" })];
+    expect(peringatanUtang(t, "2026-12-15")).toEqual([]);
+  });
+
+  it("utang belum lunas tidak mengurangi uang per metode", () => {
+    const t = [tempo(450000, "Toko Sinar", "2026-12-10"), tempo(100000, "Toko Jaya", "2026-12-10", { tempo_lunas: "2026-12-12" })];
+    expect(ringkasMetode(t, "2026-12")).toEqual({ tunai: -100000, nonTunai: 0 });
+  });
+
+  it("peringatan utang masuk ke hitungPeringatan", () => {
+    expect(hitungPeringatan([], [tempo(300000, "Toko Sinar", "2026-12-01")], "2026-12-15").map((x) => x.jenis)).toEqual(["utang"]);
+  });
+
+  it("untung pekerjaan tetap memotong modal tempo", () => {
+    const job = { id: "k", tarif_jasa: 300000, harga_sparepart: 0 };
+    expect(labelUntung(untungPekerjaan(job, [{ ...tempo(120000, "Toko Sinar", "2026-12-10"), job_id: "k" }]))).toBe("Untung Rp180.000");
   });
 });

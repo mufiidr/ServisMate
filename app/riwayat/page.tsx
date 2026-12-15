@@ -7,6 +7,7 @@ import { BarisTransaksi, Judul, Kosong, Memuat } from "@/components/umum";
 import { kategoriKustom, semuaPekerjaan, transaksi } from "@/lib/data";
 import { namaPekerjaan, sisaTagihan } from "@/lib/domain/pekerjaan";
 import { hariIni, ringkasMetode, rupiah } from "@/lib/domain/uang";
+import { utangAktif } from "@/lib/domain/utang";
 
 export const metadata = { title: "Riwayat" };
 
@@ -15,6 +16,7 @@ const FILTER = [
   { kunci: "dicek", label: "Perlu Dicek" },
   { kunci: "hari", label: "Hari Ini" },
   { kunci: "bulan", label: "Bulan Ini" },
+  { kunci: "utang", label: "Utang Toko" },
 ] as const;
 
 export default function Riwayat({ searchParams }: PageProps<"/riwayat">) {
@@ -44,9 +46,12 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
     if (filter === "dicek" && t.status !== "perlu_dicek") return false;
     if (filter === "hari" && t.tanggal !== hari) return false;
     if (filter === "bulan" && t.tanggal.slice(0, 7) !== hari.slice(0, 7)) return false;
+    if (filter === "utang" && !utangAktif(t)) return false;
     if (cari && !(t.toko ?? "").toLowerCase().includes(cari) && !t.transaction_items.some((i) => i.nama_item.toLowerCase().includes(cari))) return false;
     return true;
   });
+  // Utang tertua di atas (spec riwayat: Filter utang toko); daftar sudah urut tanggal terbaru dulu.
+  if (filter === "utang") daftar.reverse();
   const dataPekerjaanAnalisis = jobs.map((j) => ({
     id: j.id,
     pelanggan: j.pelanggan,
@@ -132,7 +137,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
           ))}
         </div>
       ) : (
-        <Kosong ikon="daftar" judul="Belum ada transaksi di sini">
+        <Kosong ikon="daftar" judul={filter === "utang" ? "Tidak ada utang ke toko." : "Belum ada transaksi di sini"}>
           <Link href="/catat" className="tombol-utama w-full sm:w-auto">
             <Ikon nama="plus" /> Catat sekarang
           </Link>

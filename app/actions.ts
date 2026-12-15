@@ -11,6 +11,7 @@ import {
   totalTagihan, type StatusPekerjaan, type TransaksiRingkas,
 } from "@/lib/domain/pekerjaan";
 import { hariIni, KATEGORI_KELUAR, KATEGORI_MASUK, METODE_BAYAR, rupiah, tambahHari } from "@/lib/domain/uang";
+import { tempoDariForm } from "@/lib/domain/utang";
 import { denganPengguna } from "@/lib/supabase/server";
 
 export type HasilAksi = { ok: boolean; pesan: string } | null;
@@ -213,7 +214,8 @@ export async function catatCepat(_: HasilAksi, form: FormData): Promise<HasilAks
       .maybeSingle();
     if (!kustom) return { ok: false, pesan: "Pilih kategori yang tersedia" };
   }
-  const { error } = await supabase.from("transactions").insert({ ...hasil.data, input_method: "manual" });
+  const tempo = tempoDariForm(hasil.data.tipe, form.get("tempo"));
+  const { error } = await supabase.from("transactions").insert({ ...hasil.data, tempo, input_method: "manual" });
   if (error) return { ok: false, pesan: "Gagal menyimpan. Coba lagi." };
   revalidatePath("/", "layout");
   return { ok: true, pesan: "Tersimpan." };
@@ -320,6 +322,7 @@ async function masukkanContohKeDb() {
         job_id: t.job ? idJob[t.job] : null,
         input_method: t.input_method,
         metode: "metode" in t ? t.metode : "tunai",
+        tempo: "tempo" in t ? t.tempo : false,
       })
       .select("id")
       .single();
@@ -636,7 +639,10 @@ export async function ubahTransaksi(_: HasilAksi, form: FormData): Promise<Hasil
     status,
     catatan,
     metode,
+    tempo: tempoDariForm(tipe, form.get("tempo")),
   };
+  // Constraint transactions_tempo_lunas: tanggal lunas hanya untuk transaksi tempo.
+  if (!patch.tempo) patch.tempo_lunas = null;
   if (status === "ok") {
     patch.menunggu_konfirmasi = false;
   }
@@ -656,4 +662,26 @@ export async function hapusTransaksi(txId: string): Promise<HasilAksi> {
   if (error) return { ok: false, pesan: "Gagal menghapus transaksi." };
   revalidatePath("/", "layout");
   return { ok: true, pesan: "Transaksi dihapus." };
+}
+
+/** Tandai utang ke toko sudah dibayar (spec utang-toko: Lunasi utang toko). */
+export async function lunasiUtang(txId: string): Promise<HasilAksi> {
+  const id = z.uuid().safeParse(txId);
+  if (!id.success) return { ok: false, pesan: "Transaksi tidak valid." };
+  const { supabase } = await denganPengguna();
+  // Kunci: hanya tempo yang belum lunas, agar klik ganda tidak menimpa tanggal pelunasan.
+  const { data: diubah, error } = await supabase
+    .from("transactions")
+    .update({ tempo_lunas: hariIni() })
+    .eq("id", id.data)
+    .eq("tempo", true)
+    .is("tempo_lunas", null)
+    .select("id");
+  if (error) return { ok: false, pesan: "Gagal menandai utang lunas." };
+  if (!diubah?.length) {
+    const { data: tx } = await supabase.from("transactions").select("tempo").eq("id", id.data).maybeSingle();
+    return { ok: false, pesan: tx?.tempo ? "Utang ini sudah ditandai lunas." : "Transaksi ini bukan utang." };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, pesan: "Utang ditandai sudah dibayar." };
 }

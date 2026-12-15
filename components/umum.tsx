@@ -104,8 +104,13 @@ export function BarisTransaksi({
                 <Ikon nama="kunci" className="h-3.5 w-3.5" /> Servis {t.jobs.perangkat} {t.jobs.pelanggan}
               </p>
             )}
-            {(t.status === "perlu_dicek" || t.menunggu_konfirmasi) && (
+            {(t.status === "perlu_dicek" || t.menunggu_konfirmasi || t.tempo) && (
               <div className="mt-2 flex flex-wrap gap-1.5">
+                {t.tempo && (
+                  <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${t.tempo_lunas ? "bg-slate-100 text-slate-600" : "bg-oranye-50 text-oranye-tua ring-1 ring-oranye/40"}`}>
+                    {t.tempo_lunas ? `Tempo · lunas ${tanggalId(t.tempo_lunas)}` : "Tempo"}
+                  </span>
+                )}
                 {t.status === "perlu_dicek" && <span className="rounded-md bg-kuning px-2 py-0.5 text-[11px] font-bold text-brand">Perlu Dicek</span>}
                 {t.menunggu_konfirmasi && <span className="rounded-md bg-oranye px-2 py-0.5 text-[11px] font-bold text-brand">Menunggu jawaban</span>}
               </div>
@@ -156,6 +161,8 @@ export function BarisTransaksi({
             status: t.status,
             catatan: t.catatan,
             metode: t.metode,
+            tempo: t.tempo,
+            tempo_lunas: t.tempo_lunas,
           }}
           pekerjaan={pekerjaan}
           kategoriTambahan={kategoriTambahan}

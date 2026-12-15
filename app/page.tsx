@@ -8,8 +8,9 @@ import { PanelAnalisis } from "@/components/panel-analisis";
 import { PasangPwa } from "@/components/pasang-pwa";
 import { TombolIsiContoh } from "@/components/tombol-contoh";
 import { pertanyaanMenunggu, semuaPekerjaan, transaksiRingkas } from "@/lib/data";
-import { hitungPeringatan, namaPekerjaan, sisaTagihan, STATUS_AKTIF, type StatusPekerjaan } from "@/lib/domain/pekerjaan";
-import { hariIni, tanggalId } from "@/lib/domain/uang";
+import { hitungPeringatan, namaPekerjaan, sisaTagihan, STATUS_AKTIF, type Peringatan, type StatusPekerjaan } from "@/lib/domain/pekerjaan";
+import { hariIni, rupiah, tanggalId } from "@/lib/domain/uang";
+import { totalUtang } from "@/lib/domain/utang";
 
 export default function Beranda() {
   return (
@@ -19,10 +20,11 @@ export default function Beranda() {
   );
 }
 
-const PERINGATAN: Record<"piutang" | "margin" | "tren", { ikon: NamaIkon; warna: string }> = {
+const PERINGATAN: Record<Peringatan["jenis"], { ikon: NamaIkon; warna: string }> = {
   piutang: { ikon: "dompet", warna: "bg-oranye-50 text-oranye-tua" },
   margin: { ikon: "peringatan", warna: "bg-kuning-50 text-oranye-tua" },
   tren: { ikon: "tren", warna: "bg-brand-50 text-brand" },
+  utang: { ikon: "struk", warna: "bg-oranye-50 text-oranye-tua" },
 };
 
 async function IsiBeranda() {
@@ -37,6 +39,7 @@ async function IsiBeranda() {
   };
   const belumDibayar = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + Math.max(sisaTagihan(j, transaksi), 0), 0);
   const peringatan = hitungPeringatan(belumLunas, transaksi, hari);
+  const utang = totalUtang(transaksi);
   const opsiPekerjaan = belumLunas.map((j) => ({ id: j.id, nama: namaPekerjaan(j) }));
   const dataPekerjaanAnalisis = jobs.map((j) => ({
     id: j.id,
@@ -98,7 +101,7 @@ async function IsiBeranda() {
                 <ul className="kartu divide-y divide-slate-100 p-0">
                   {peringatan.map((p) => (
                     <li key={p.pesan}>
-                      <Link href={p.jobId ? `/pekerjaan/${p.jobId}` : "/riwayat"} className="flex items-center gap-3 p-4 text-sm hover:bg-latar/60">
+                      <Link href={p.jobId ? `/pekerjaan/${p.jobId}` : p.jenis === "utang" ? "/riwayat?filter=utang" : "/riwayat"} className="flex items-center gap-3 p-4 text-sm hover:bg-latar/60">
                         <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${PERINGATAN[p.jenis].warna}`}>
                           <Ikon nama={PERINGATAN[p.jenis].ikon} className="h-[18px] w-[18px]" />
                         </span>
@@ -113,6 +116,18 @@ async function IsiBeranda() {
           </div>
 
           <div className="space-y-5 lg:col-span-5">
+            {utang > 0 && (
+              <Link href="/riwayat?filter=utang" className="kartu flex items-center gap-3 p-4 hover:bg-latar/60">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-oranye-50 text-oranye-tua">
+                  <Ikon nama="struk" className="h-5 w-5" />
+                </span>
+                <span className="flex-1">
+                  <span className="block text-sm text-slate-600">Utang ke toko</span>
+                  <span className="angka block text-lg font-bold text-slate-900">{rupiah(utang)}</span>
+                </span>
+                <Ikon nama="kanan" className="h-4 w-4 shrink-0 text-slate-400" />
+              </Link>
+            )}
             <GrafikStatus jumlah={jumlah} />
             <PasangPwa ringkas />
           </div>

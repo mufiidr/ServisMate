@@ -18,13 +18,17 @@ export const METODE_BAYAR = ["tunai", "transfer", "qris"] as const;
 export type MetodeBayar = (typeof METODE_BAYAR)[number];
 export const LABEL_METODE: Record<MetodeBayar, string> = { tunai: "Tunai", transfer: "Transfer", qris: "QRIS" };
 
-type TxMetode = { tanggal: string; total: number; tipe: "masuk" | "keluar"; menunggu_konfirmasi: boolean; metode?: MetodeBayar };
+type TxMetode = {
+  tanggal: string; total: number; tipe: "masuk" | "keluar"; menunggu_konfirmasi: boolean; metode?: MetodeBayar;
+  tempo?: boolean; tempo_lunas?: string | null;
+};
 
 /** Uang bersih (masuk − keluar) bulan `bulan` (YYYY-MM) per kelompok Tunai dan Transfer/QRIS. Data lama tanpa metode = tunai. */
 export function ringkasMetode(transaksi: TxMetode[], bulan: string): { tunai: number; nonTunai: number } {
   const hasil = { tunai: 0, nonTunai: 0 };
   for (const t of transaksi) {
-    if (t.menunggu_konfirmasi || !t.tanggal.startsWith(bulan)) continue;
+    // Utang toko yang belum dilunasi belum mengeluarkan uang (design tambah-utang-toko).
+    if (t.menunggu_konfirmasi || (t.tempo && !t.tempo_lunas) || !t.tanggal.startsWith(bulan)) continue;
     const nilai = t.tipe === "masuk" ? t.total : -t.total;
     if ((t.metode ?? "tunai") === "tunai") hasil.tunai += nilai;
     else hasil.nonTunai += nilai;

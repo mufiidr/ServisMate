@@ -74,7 +74,7 @@ export type KlaimGaransi = {
 };
 
 const KOLOM_TX =
-  "id, tanggal, toko, total, kategori, tipe, job_id, metode, input_method, status, menunggu_konfirmasi, catatan, created_at, jobs(pelanggan, perangkat), transaction_items(id, nama_item, qty, harga, subtotal, is_uncertain), agent_steps(urutan, aksi, selesai)";
+  "id, tanggal, toko, total, kategori, tipe, job_id, metode, tempo, tempo_lunas, input_method, status, menunggu_konfirmasi, catatan, created_at, jobs(pelanggan, perangkat), transaction_items(id, nama_item, qty, harga, subtotal, is_uncertain), agent_steps(urutan, aksi, selesai)";
 
 function cek<T>(hasil: { data: T | null; error: { message: string } | null }): T {
   if (hasil.error) throw new Error(hasil.error.message);
@@ -104,7 +104,7 @@ export async function satuPekerjaan(id: string): Promise<Job | null> {
 // shortcut: mengambil semua pengeluaran yang terkait pekerjaan; batasi per rentang tanggal bila data > ribuan baris.
 export async function transaksiRingkas(): Promise<TransaksiRingkas[]> {
   const { supabase } = await denganPengguna();
-  return cek(await supabase.from("transactions").select("tanggal, total, tipe, kategori, job_id, menunggu_konfirmasi"));
+  return cek(await supabase.from("transactions").select("tanggal, total, tipe, kategori, job_id, menunggu_konfirmasi, toko, tempo, tempo_lunas"));
 }
 
 export async function transaksi(opsi: { jobId?: string; batas?: number } = {}): Promise<Transaksi[]> {

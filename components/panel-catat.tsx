@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { catatCepat } from "@/app/actions";
 import { Ikon, type NamaIkon } from "@/components/ikon";
 import { KartuPertanyaan, type DataPertanyaan, type OpsiPekerjaan } from "@/components/kartu-pertanyaan";
+import { CentangTempo } from "@/components/aksi-transaksi";
 import { PilihMetode } from "@/components/panel-pembayaran";
 import { kompresGambar } from "@/lib/foto";
 import { hariIni, KATEGORI_KELUAR, KATEGORI_MASUK, rupiah, TEMPAT_BELANJA } from "@/lib/domain/uang";
@@ -313,6 +314,7 @@ function CatatCepat({
         </div>
 
         <PilihMetode />
+        {tipe === "keluar" && <CentangTempo />}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">

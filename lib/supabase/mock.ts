@@ -112,6 +112,8 @@ function denganDefault(tabel: TabelNama, baris: Row, userId: string): Row {
         menunggu_konfirmasi: false,
         catatan: null,
         metode: "tunai",
+        tempo: false,
+        tempo_lunas: null,
         ...base,
       };
     case "transaction_items":
@@ -269,6 +271,11 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
 
   neq(col: string, val: unknown) {
     this.filters.push((r) => r[col] !== val);
+    return this;
+  }
+
+  is(col: string, val: null | boolean) {
+    this.filters.push((r) => (r[col] ?? null) === val);
     return this;
   }
 
