@@ -62,6 +62,7 @@ export type DataTandaTerima = {
   nomorSeri: string | null;
   kelengkapan: string | null;
   kondisiAwal: string | null;
+  janjiSelesai?: string | null;
 };
 
 export function teksTandaTerima(d: DataTandaTerima): string {
@@ -70,6 +71,7 @@ export function teksTandaTerima(d: DataTandaTerima): string {
     `Tanggal masuk: ${tanggalId(d.tanggalMasuk)}`,
     `Pelanggan: ${d.pelanggan}`,
     `Perangkat: ${d.perangkat}`,
+    d.janjiSelesai ? `Perkiraan selesai: ${tanggalId(d.janjiSelesai)}` : null,
     d.merekTipe ? `Merek/tipe: ${d.merekTipe}` : null,
     d.nomorSeri ? `No. seri/IMEI: ${d.nomorSeri}` : null,
     d.kerusakan ? `Keluhan: ${d.kerusakan}` : null,
@@ -79,4 +81,15 @@ export function teksTandaTerima(d: DataTandaTerima): string {
     "Simpan pesan ini sebagai bukti saat mengambil perangkat.",
   ];
   return baris.filter((x) => x !== null).join("\n");
+}
+
+/** Pengingat barang siap diambil (spec pesan-pelanggan: Pesan pengingat pengambilan); nominal dihilangkan bila lunas. */
+export function teksPengingatAmbil(d: { pelanggan: string; perangkat: string; tanggalSelesai: string; belumDibayar: number }): string {
+  return [
+    `Halo ${d.pelanggan}, ${d.perangkat} Anda sudah selesai sejak ${tanggalId(d.tanggalSelesai)} dan bisa diambil kapan saja.`,
+    d.belumDibayar > 0 ? `Tagihan yang belum dibayar: ${rupiah(d.belumDibayar)}.` : null,
+    "Terima kasih.",
+  ]
+    .filter((x) => x !== null)
+    .join("\n");
 }

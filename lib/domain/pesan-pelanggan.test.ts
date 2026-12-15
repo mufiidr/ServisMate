@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nomorWa, notaTersedia, teksNota, teksTandaTerima, urlWa, type DataNota } from "./pesan-pelanggan";
+import { nomorWa, notaTersedia, teksNota, teksPengingatAmbil, teksTandaTerima, urlWa, type DataNota } from "./pesan-pelanggan";
 
 const nota = (p: Partial<DataNota>): DataNota => ({
   pelanggan: "Bu Rina", perangkat: "TV LED 32 inci", kerusakan: null, status: "selesai",
@@ -76,5 +76,25 @@ describe("tanda terima", () => {
     expect(t).toContain("Merek/tipe: LG 32LM550");
     expect(t).toContain("Kelengkapan: Remote, kabel power");
     expect(t).not.toContain("IMEI");
+    expect(t).not.toContain("Perkiraan selesai");
+  });
+
+  it("memuat perkiraan selesai bila janji terisi", () => {
+    expect(teksTandaTerima({ ...dasar, janjiSelesai: "2026-12-18" })).toContain("Perkiraan selesai: 18 Des 2026");
+  });
+});
+
+describe("pengingat ambil", () => {
+  const dasar = { pelanggan: "Pak Budi", perangkat: "Kulkas", tanggalSelesai: "2026-11-15" };
+  it("memuat sapaan, perangkat, tanggal, dan tagihan", () => {
+    const t = teksPengingatAmbil({ ...dasar, belumDibayar: 300000 });
+    expect(t).toContain("Pak Budi");
+    expect(t).toContain("Kulkas");
+    expect(t).toContain("sudah selesai sejak 15 Nov 2026");
+    expect(t).toContain("Rp300.000");
+    expect(urlWa("0812-3456-7890", t)).toMatch(/^https:\/\/wa\.me\/6281234567890\?text=/);
+  });
+  it("tanpa nominal bila tidak ada tagihan", () => {
+    expect(teksPengingatAmbil({ ...dasar, belumDibayar: 0 })).not.toContain("Rp");
   });
 });

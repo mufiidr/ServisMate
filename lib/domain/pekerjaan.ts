@@ -1,4 +1,4 @@
-import { rupiah, selisihHari, tambahHari, type MetodeBayar } from "./uang";
+import { rupiah, selisihHari, tambahHari, tanggalId, type MetodeBayar } from "./uang";
 import { peringatanUtang } from "./utang";
 
 export type StatusPekerjaan = "diterima" | "dikerjakan" | "menunggu_sparepart" | "selesai" | "dibayar" | "batal";
@@ -31,6 +31,16 @@ export const STATUS_BISA_DIUBAH = STATUS_AKTIF;
 export const bisaTungguSparepart = (status: StatusPekerjaan) => status === "dikerjakan";
 export const bisaBatal = (status: StatusPekerjaan) => status !== "dibayar" && status !== "batal";
 
+/** Status yang masih dikerjakan, sebelum Siap Diambil: janji selesai masih relevan (spec pekerjaan-servis: Janji selesai). */
+export const janjiAktif = (status: StatusPekerjaan) => status === "diterima" || status === "dikerjakan" || status === "menunggu_sparepart";
+
+export const BATAS_BELUM_DIAMBIL_HARI = 30;
+
+/** Pesan penolakan janji selesai, atau null bila boleh disimpan. */
+export function tolakJanji(janji: string | null, tanggalMasuk: string): string | null {
+  return janji && janji < tanggalMasuk ? "Janji selesai tidak boleh sebelum tanggal masuk" : null;
+}
+
 export type Pekerjaan = {
   id: string;
   pelanggan: string;
@@ -39,6 +49,7 @@ export type Pekerjaan = {
   tarif_jasa: number;
   harga_sparepart: number;
   tanggal_selesai: string | null;
+  janji_selesai?: string | null;
 };
 
 type Tagihan = Pick<Pekerjaan, "tarif_jasa" | "harga_sparepart">;
@@ -93,7 +104,7 @@ export function namaPekerjaan(job: Pick<Pekerjaan, "perangkat" | "pelanggan">): 
   return `Servis ${job.perangkat} ${job.pelanggan}`;
 }
 
-export type Peringatan = { jenis: "piutang" | "margin" | "tren" | "utang"; pesan: string; jobId?: string };
+export type Peringatan = { jenis: "piutang" | "margin" | "tren" | "utang" | "janji" | "belum_diambil"; pesan: string; jobId?: string };
 
 /** Peringatan proaktif beranda (spec beranda-peringatan). */
 export function hitungPeringatan(jobs: Pekerjaan[], transaksi: TransaksiRingkas[], hariIni: string): Peringatan[] {
@@ -110,6 +121,17 @@ export function hitungPeringatan(jobs: Pekerjaan[], transaksi: TransaksiRingkas[
           pesan: `${namaPekerjaan(job)} selesai ${hari} hari lalu, belum dibayar ${rupiah(sisa)}.`,
         });
       }
+      // Tepat setelah piutang pekerjaan yang sama (design tambah-janji-selesai keputusan 2).
+      if (hari >= BATAS_BELUM_DIAMBIL_HARI) {
+        hasil.push({ jenis: "belum_diambil", jobId: job.id, pesan: `${job.perangkat} ${job.pelanggan} belum diambil ${hari} hari.` });
+      }
+    }
+    if (janjiAktif(job.status) && job.janji_selesai && job.janji_selesai < hariIni) {
+      hasil.push({
+        jenis: "janji",
+        jobId: job.id,
+        pesan: `${namaPekerjaan(job)} lewat janji ${selisihHari(job.janji_selesai, hariIni)} hari (janji ${tanggalId(job.janji_selesai)}).`,
+      });
     }
   }
 

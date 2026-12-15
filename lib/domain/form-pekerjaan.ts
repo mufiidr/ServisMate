@@ -18,6 +18,8 @@ const dasar = {
   kelengkapan: teksOpsional,
   kondisi_awal: teksOpsional,
   foto_perangkat: teksOpsional,
+  // "" dari input date kosong -> null; dibandingkan dengan tanggal masuk di server (tolakJanji).
+  janji_selesai: z.union([z.literal(""), z.iso.date("Tanggal janji selesai tidak valid")]).optional().transform((s) => s || null),
 };
 
 export const FormPekerjaan = z.object(dasar);

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { putuskan, totalCocok, type FaktaOtonomi } from "./otonomi";
+import { FormPekerjaan } from "./form-pekerjaan";
 import {
   bisaBatal, bisaTungguSparepart, hitungPeringatan, LABEL_STATUS, labelUntung, rencanaBatal, sisaTagihan, STATUS_AKTIF, STATUS_BERIKUTNYA,
-  sudahDibayar, tolakPembayaran, tolakTagihanBaru, totalTagihan, untungPekerjaan, type Pekerjaan, type TransaksiRingkas,
+  sudahDibayar, tolakJanji, tolakPembayaran, tolakTagihanBaru, totalTagihan, untungPekerjaan, type Pekerjaan, type TransaksiRingkas,
 } from "./pekerjaan";
 import { ringkasMetode, rupiah, tanggalId } from "./uang";
 import { peringatanUtang, tempoDariForm, totalUtang } from "./utang";
@@ -252,5 +253,43 @@ describe("utang ke toko", () => {
   it("untung pekerjaan tetap memotong modal tempo", () => {
     const job = { id: "k", tarif_jasa: 300000, harga_sparepart: 0 };
     expect(labelUntung(untungPekerjaan(job, [{ ...tempo(120000, "Toko Sinar", "2026-12-10"), job_id: "k" }]))).toBe("Untung Rp180.000");
+  });
+});
+
+describe("janji selesai", () => {
+  const job = (p: Partial<Pekerjaan>): Pekerjaan => ({
+    id: "x", pelanggan: "Bu Rina", perangkat: "TV LED", status: "dikerjakan", tarif_jasa: 0, harga_sparepart: 0, tanggal_selesai: null, ...p,
+  });
+  const jenis = (j: Pekerjaan) => hitungPeringatan([j], [], "2026-12-15").map((x) => x.jenis);
+
+  it("lewat janji 2 hari", () => {
+    const p = hitungPeringatan([job({ janji_selesai: "2026-12-13" })], [], "2026-12-15");
+    expect(p).toEqual([{ jenis: "janji", jobId: "x", pesan: "Servis TV LED Bu Rina lewat janji 2 hari (janji 13 Des 2026)." }]);
+  });
+
+  it("janji hari ini dan pekerjaan siap diambil tidak diperingatkan", () => {
+    expect(jenis(job({ janji_selesai: "2026-12-15" }))).toEqual([]);
+    expect(jenis(job({ status: "selesai", tanggal_selesai: "2026-12-14", janji_selesai: "2026-12-14" }))).toEqual([]);
+  });
+
+  it("barang belum diambil 30 hari, setelah piutang pekerjaan yang sama", () => {
+    const p = hitungPeringatan(
+      [job({ pelanggan: "Pak Budi", perangkat: "Kulkas", status: "selesai", tarif_jasa: 300000, tanggal_selesai: "2026-11-15" })], [], "2026-12-15");
+    expect(p.map((x) => x.jenis)).toEqual(["piutang", "belum_diambil"]);
+    expect(p[1].pesan).toBe("Kulkas Pak Budi belum diambil 30 hari.");
+  });
+
+  it("10 hari belum diambil tidak diperingatkan", () => {
+    expect(jenis(job({ status: "selesai", tanggal_selesai: "2026-12-05" }))).toEqual([]);
+  });
+
+  it("validasi janji", () => {
+    expect(tolakJanji("2026-12-09", "2026-12-10")).toBe("Janji selesai tidak boleh sebelum tanggal masuk");
+    expect(tolakJanji("2026-12-10", "2026-12-10")).toBeNull();
+    expect(tolakJanji(null, "2026-12-10")).toBeNull();
+    const dasar = { pelanggan: "A", perangkat: "B", tarif_jasa: "0" };
+    expect(FormPekerjaan.parse({ ...dasar, janji_selesai: "" }).janji_selesai).toBeNull();
+    expect(FormPekerjaan.parse({ ...dasar, janji_selesai: "2026-12-18" }).janji_selesai).toBe("2026-12-18");
+    expect(FormPekerjaan.safeParse({ ...dasar, janji_selesai: "18/12/2026" }).success).toBe(false);
   });
 });

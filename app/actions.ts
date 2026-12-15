@@ -8,8 +8,7 @@ import { dataContoh } from "@/lib/contoh";
 import { FormPekerjaan, FormUbahPekerjaan, OngkosCek, pathFotoValid } from "@/lib/domain/form-pekerjaan";
 import {
   bisaBatal, bisaTungguSparepart, rencanaBatal, sisaTagihan, STATUS_BERIKUTNYA, sudahDibayar, tolakPembayaran, tolakTagihanBaru,
-  totalTagihan, type StatusPekerjaan, type TransaksiRingkas,
-} from "@/lib/domain/pekerjaan";
+  tolakJanji, totalTagihan, type StatusPekerjaan, type TransaksiRingkas } from "@/lib/domain/pekerjaan";
 import { hariIni, KATEGORI_KELUAR, KATEGORI_MASUK, METODE_BAYAR, rupiah, tambahHari } from "@/lib/domain/uang";
 import { tempoDariForm } from "@/lib/domain/utang";
 import { denganPengguna } from "@/lib/supabase/server";
@@ -33,6 +32,9 @@ async function transaksiPekerjaan(supabase: Supabase, jobId: string): Promise<Tr
 export async function buatPekerjaan(_: HasilAksi, form: FormData): Promise<HasilAksi> {
   const hasil = FormPekerjaan.safeParse(Object.fromEntries(form));
   if (!hasil.success) return { ok: false, pesan: hasil.error.issues[0].message };
+  // Pekerjaan baru masuk hari ini (default kolom tanggal_masuk).
+  const tolakJ = tolakJanji(hasil.data.janji_selesai, hariIni());
+  if (tolakJ) return { ok: false, pesan: tolakJ };
   const { supabase, userId } = await denganPengguna();
   if (hasil.data.foto_perangkat && !pathFotoValid(hasil.data.foto_perangkat, userId)) {
     return { ok: false, pesan: "Foto perangkat tidak valid." };
@@ -550,10 +552,12 @@ export async function ubahPekerjaan(_: HasilAksi, form: FormData): Promise<Hasil
   }
   const { data: lama } = await supabase
     .from("jobs")
-    .select("status, tanggal_selesai, foto_perangkat")
+    .select("status, tanggal_selesai, foto_perangkat, tanggal_masuk")
     .eq("id", id)
     .maybeSingle();
   if (!lama) return { ok: false, pesan: "Pekerjaan tidak ditemukan." };
+  const tolakJ = tolakJanji(data.janji_selesai, lama.tanggal_masuk);
+  if (tolakJ) return { ok: false, pesan: tolakJ };
 
   // Form tanpa foto baru tidak menghapus foto lama.
   const patch: Record<string, unknown> = { ...data, foto_perangkat: data.foto_perangkat ?? lama.foto_perangkat };

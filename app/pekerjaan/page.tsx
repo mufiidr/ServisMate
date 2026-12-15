@@ -4,7 +4,7 @@ import { AksiPekerjaan } from "@/components/aksi-pekerjaan";
 import { Ikon } from "@/components/ikon";
 import { Judul, Kosong, LencanaStatus, Memuat } from "@/components/umum";
 import { semuaPekerjaan, transaksiRingkas } from "@/lib/data";
-import { labelUntung, namaPekerjaan, untungPekerjaan } from "@/lib/domain/pekerjaan";
+import { janjiAktif, labelUntung, namaPekerjaan, untungPekerjaan } from "@/lib/domain/pekerjaan";
 import { tanggalId } from "@/lib/domain/uang";
 
 export const metadata = { title: "Pekerjaan" };
@@ -52,6 +52,7 @@ async function Daftar() {
               <div className="mt-3 flex items-center justify-between border-t border-dashed border-slate-200 pt-3 text-sm">
                 <span className="flex items-center gap-1.5 text-slate-500">
                   <Ikon nama="kalender" className="h-4 w-4" /> {tanggalId(j.tanggal_masuk)}
+                  {j.janji_selesai && janjiAktif(j.status) && <span className="font-medium text-oranye-tua">· Janji {tanggalId(j.janji_selesai)}</span>}
                 </span>
                 <span className={`angka font-bold ${untung < 0 ? "text-red-700" : "text-brand"}`}>{labelUntung(untung)}</span>
               </div>

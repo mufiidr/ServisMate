@@ -20,6 +20,7 @@ export type DataEditPekerjaan = {
   nomor_seri: string | null;
   kelengkapan: string | null;
   kondisi_awal: string | null;
+  janji_selesai?: string | null;
 };
 
 export function AksiPekerjaan({
@@ -91,6 +92,10 @@ export function AksiPekerjaan({
               defaultValue={job.harga_sparepart}
               className="input min-h-10 text-sm"
             />
+          </label>
+          <label className="block sm:col-span-2">
+            <span className="label text-xs">Janji selesai</span>
+            <input name="janji_selesai" type="date" defaultValue={job.janji_selesai ?? ""} className="input min-h-10 text-sm" />
           </label>
           <label className="block sm:col-span-2">
             <span className="label text-xs">Kerusakan</span>

@@ -92,6 +92,7 @@ function denganDefault(tabel: TabelNama, baris: Row, userId: string): Row {
         tanggal_masuk: hariIni(),
         tanggal_selesai: null,
         garansi_hingga: null,
+        janji_selesai: null,
         merek_tipe: null,
         nomor_seri: null,
         kelengkapan: null,

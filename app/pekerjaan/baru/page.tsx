@@ -104,6 +104,11 @@ export default function PekerjaanBaru() {
             <input name="harga_sparepart" type="number" className="input" placeholder="0" inputMode="numeric" min={0} defaultValue="0" />
             <span className="mt-1 block text-xs text-slate-500">Harga jual sparepart yang ditagihkan, bukan harga beli. Bisa diisi nanti.</span>
           </label>
+          <label className="block">
+            <span className="label">Janji selesai (opsional)</span>
+            <input name="janji_selesai" type="date" className="input" />
+            <span className="mt-1 block text-xs text-slate-500">Tanggal yang dijanjikan ke pelanggan. Muncul di tanda terima.</span>
+          </label>
           <IsianTandaTerima />
 
           {hasil && !hasil.ok && (

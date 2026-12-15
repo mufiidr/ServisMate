@@ -11,7 +11,7 @@ import { PanelTandaTerima } from "@/components/panel-tanda-terima";
 import { TombolStatus } from "@/components/tombol-status";
 import { BarisTransaksi, Kosong, LencanaStatus, Memuat } from "@/components/umum";
 import { kategoriKustom, klaimGaransi, satuPekerjaan, semuaPekerjaan, transaksi, urlFotoPerangkat } from "@/lib/data";
-import { labelUntung, namaPekerjaan, pengeluaranPekerjaan, sudahDibayar, totalTagihan, untungPekerjaan } from "@/lib/domain/pekerjaan";
+import { janjiAktif, labelUntung, namaPekerjaan, pengeluaranPekerjaan, sudahDibayar, totalTagihan, untungPekerjaan } from "@/lib/domain/pekerjaan";
 import { rupiah, tanggalId } from "@/lib/domain/uang";
 
 export default function DetailPekerjaan({ params, searchParams }: PageProps<"/pekerjaan/[id]">) {
@@ -70,6 +70,7 @@ async function Isi({
             <span className="flex items-center gap-1">
               <Ikon nama="kalender" className="h-3.5 w-3.5" /> Masuk {tanggalId(job.tanggal_masuk)}
             </span>
+            {job.janji_selesai && janjiAktif(job.status) && <span className="font-semibold text-kuning">Janji {tanggalId(job.janji_selesai)}</span>}
             {job.tanggal_selesai && <span>Selesai {tanggalId(job.tanggal_selesai)}</span>}
             {job.garansi_hingga && (
               <span className="flex items-center gap-1 text-kuning">
@@ -145,6 +146,7 @@ async function Isi({
                 nomor_seri: job.nomor_seri,
                 kelengkapan: job.kelengkapan,
                 kondisi_awal: job.kondisi_awal,
+                janji_selesai: job.janji_selesai,
               }}
               keDaftarSetelahHapus
             />
@@ -176,6 +178,7 @@ async function Isi({
             nomorSeri={job.nomor_seri}
             kelengkapan={job.kelengkapan}
             kondisiAwal={job.kondisi_awal}
+            janjiSelesai={job.janji_selesai}
           />
 
           <PanelNotaWa
