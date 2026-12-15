@@ -2,7 +2,7 @@
 
 **Rekan AI untuk Pembukuan Teknisi Servis Elektronik.** Foto struk atau ucapkan belanjaan, lalu agen AI mencatatnya dan mencocokkannya ke pekerjaan servis. Teknisi pun tahu untung bersih tiap pekerjaan.
 
-Lombaa GDGoC IPB University 2026, cabang Software Development, tema *Agentic Era: Human-AI Collaboration in the Digital Economy*.
+Lomba GDGoC IPB University 2026, cabang Software Development, tema *Agentic Era: Human-AI Collaboration in the Digital Economy*.
 
 ## Status
 
