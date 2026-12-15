@@ -24,6 +24,20 @@ describe("nota tagihan", () => {
     expect(t).toContain("Status: Menunggu Pembayaran");
   });
 
+  it("nota setelah DP", () => {
+    const t = teksNota(nota({ hargaSparepart: 120000, sudahDibayar: 100000 }));
+    expect(t).toContain("Total Tagihan: Rp270.000");
+    expect(t).toContain("Sudah dibayar: Rp100.000");
+    expect(t).toContain("Sisa: Rp170.000");
+    expect(t).toContain("Status: Menunggu Pelunasan");
+  });
+
+  it("nota lunas tidak menampilkan sisa", () => {
+    const t = teksNota(nota({ status: "dibayar", sudahDibayar: 150000 }));
+    expect(t).not.toContain("Sisa");
+    expect(t).toContain("Status: LUNAS");
+  });
+
   it("nota tanpa sparepart", () => {
     const t = teksNota(nota({ tarifJasa: 100000, status: "dibayar" }));
     expect(t).toContain("Jasa servis: Rp100.000");

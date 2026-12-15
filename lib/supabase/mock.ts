@@ -111,6 +111,7 @@ function denganDefault(tabel: TabelNama, baris: Row, userId: string): Row {
         status: "ok",
         menunggu_konfirmasi: false,
         catatan: null,
+        metode: "tunai",
         ...base,
       };
     case "transaction_items":

@@ -8,7 +8,7 @@ import { PanelAnalisis } from "@/components/panel-analisis";
 import { PasangPwa } from "@/components/pasang-pwa";
 import { TombolIsiContoh } from "@/components/tombol-contoh";
 import { pertanyaanMenunggu, semuaPekerjaan, transaksiRingkas } from "@/lib/data";
-import { hitungPeringatan, namaPekerjaan, STATUS_AKTIF, totalTagihan, type StatusPekerjaan } from "@/lib/domain/pekerjaan";
+import { hitungPeringatan, namaPekerjaan, sisaTagihan, STATUS_AKTIF, type StatusPekerjaan } from "@/lib/domain/pekerjaan";
 import { hariIni, tanggalId } from "@/lib/domain/uang";
 
 export default function Beranda() {
@@ -35,7 +35,7 @@ async function IsiBeranda() {
     selesai: hitung("selesai"),
     dibayar: hitung("dibayar"),
   };
-  const belumDibayar = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + totalTagihan(j), 0);
+  const belumDibayar = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + Math.max(sisaTagihan(j, transaksi), 0), 0);
   const peringatan = hitungPeringatan(belumLunas, transaksi, hari);
   const opsiPekerjaan = belumLunas.map((j) => ({ id: j.id, nama: namaPekerjaan(j) }));
   const dataPekerjaanAnalisis = jobs.map((j) => ({
@@ -47,6 +47,7 @@ async function IsiBeranda() {
     harga_sparepart: j.harga_sparepart,
     tanggal_masuk: j.tanggal_masuk,
     tanggal_selesai: j.tanggal_selesai,
+    sisa_tagihan: sisaTagihan(j, transaksi),
   }));
 
   return (

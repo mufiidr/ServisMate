@@ -1,4 +1,4 @@
-import { rupiah, selisihHari, tambahHari } from "./uang";
+import { rupiah, selisihHari, tambahHari, type MetodeBayar } from "./uang";
 
 export type StatusPekerjaan = "diterima" | "dikerjakan" | "menunggu_sparepart" | "selesai" | "dibayar" | "batal";
 
@@ -54,6 +54,7 @@ export type TransaksiRingkas = {
   kategori: string;
   job_id: string | null;
   menunggu_konfirmasi: boolean;
+  metode?: MetodeBayar;
 };
 
 /** Pengeluaran final yang dikaitkan ke pekerjaan; transaksi yang masih menunggu konfirmasi tidak dihitung. */
@@ -61,6 +62,18 @@ export function pengeluaranPekerjaan(jobId: string, transaksi: TransaksiRingkas[
   return transaksi
     .filter((t) => t.job_id === jobId && t.tipe === "keluar" && !t.menunggu_konfirmasi)
     .reduce((n, t) => n + t.total, 0);
+}
+
+/** Uang dari pelanggan yang sudah masuk: pemasukan final yang dikaitkan ke pekerjaan (DP, cicilan, pelunasan). */
+export function sudahDibayar(jobId: string, transaksi: TransaksiRingkas[]): number {
+  return transaksi
+    .filter((t) => t.job_id === jobId && t.tipe === "masuk" && !t.menunggu_konfirmasi)
+    .reduce((n, t) => n + t.total, 0);
+}
+
+/** Sisa tagihan = total tagihan − sudah dibayar. */
+export function sisaTagihan(job: Pick<Pekerjaan, "id"> & Tagihan, transaksi: TransaksiRingkas[]): number {
+  return totalTagihan(job) - sudahDibayar(job.id, transaksi);
 }
 
 /** Untung = total tagihan − pengeluaran terkait. */
@@ -85,11 +98,12 @@ export function hitungPeringatan(jobs: Pekerjaan[], transaksi: TransaksiRingkas[
   for (const job of jobs) {
     if (job.status === "selesai" && job.tanggal_selesai) {
       const hari = selisihHari(job.tanggal_selesai, hariIni);
-      if (hari >= 3) {
+      const sisa = sisaTagihan(job, transaksi);
+      if (hari >= 3 && sisa > 0) {
         hasil.push({
           jenis: "piutang",
           jobId: job.id,
-          pesan: `${namaPekerjaan(job)} selesai ${hari} hari lalu, belum dibayar ${rupiah(totalTagihan(job))}.`,
+          pesan: `${namaPekerjaan(job)} selesai ${hari} hari lalu, belum dibayar ${rupiah(sisa)}.`,
         });
       }
     }
@@ -125,4 +139,23 @@ export function hitungPeringatan(jobs: Pekerjaan[], transaksi: TransaksiRingkas[
   }
 
   return hasil;
+}
+
+/** Pesan penolakan pembayaran, atau null bila boleh dicatat (spec pembayaran-pekerjaan). */
+export function tolakPembayaran(status: StatusPekerjaan, tagihan: number, sisa: number, nominal: number): string | null {
+  if (status === "dibayar" || status === "batal") return "Pekerjaan ini sudah tidak menerima pembayaran.";
+  if (tagihan <= 0) return "Isi tarif jasa atau harga sparepart dulu sebelum mencatat pembayaran";
+  if (nominal > sisa) return `Pembayaran melebihi sisa tagihan ${rupiah(Math.max(sisa, 0))}`;
+  return null;
+}
+
+/** Saat batal: ongkos cek dipotong dari pembayaran yang sudah masuk. */
+export function rencanaBatal(ongkosCek: number, dibayar: number): { masuk: number; kembali: number } {
+  const kurang = ongkosCek - dibayar;
+  return { masuk: Math.max(kurang, 0), kembali: Math.max(-kurang, 0) };
+}
+
+/** Pesan penolakan bila tagihan baru di bawah yang sudah dibayar, atau null. */
+export function tolakTagihanBaru(tagihanBaru: number, dibayar: number): string | null {
+  return tagihanBaru < dibayar ? `Total tagihan tidak boleh lebih kecil dari yang sudah dibayar (${rupiah(dibayar)})` : null;
 }

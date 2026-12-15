@@ -139,6 +139,19 @@ export function dataContoh(hari: string) {
       ],
     },
     {
+      // DP untuk membeli LCD (spec pembayaran-pekerjaan): sisa tagihan HP Andi Rp100.000.
+      job: "hp",
+      tanggal: h(3),
+      toko: "Andi",
+      total: 100000,
+      kategori: "Ongkos Servis",
+      tipe: "masuk",
+      item: null,
+      input_method: "manual",
+      metode: "qris",
+      langkah: [],
+    },
+    {
       job: "ac",
       tanggal: h(10),
       toko: "Toko Elektronik Sinar",

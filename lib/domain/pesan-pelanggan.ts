@@ -25,9 +25,14 @@ export type DataNota = {
   garansiHingga: string | null;
   /** Hanya nama item: harga modal dan toko sengaja tidak masuk ke nota. */
   namaSparepart: string[];
+  /** Pembayaran yang sudah masuk (DP/cicilan). */
+  sudahDibayar?: number;
 };
 
 export function teksNota(d: DataNota): string {
+  const total = d.tarifJasa + d.hargaSparepart;
+  const dibayar = d.sudahDibayar ?? 0;
+  const sebagian = d.status !== "dibayar" && dibayar > 0 && dibayar < total;
   const baris: (string | null)[] = [
     "*NOTA SERVIS ELEKTRONIK — ServisMate*",
     `Pelanggan: ${d.pelanggan}`,
@@ -37,8 +42,10 @@ export function teksNota(d: DataNota): string {
     d.hargaSparepart > 0 ? `Sparepart: ${rupiah(d.hargaSparepart)}` : null,
     ...(d.hargaSparepart > 0 ? d.namaSparepart.map((n) => `- ${n}`) : []),
     "",
-    `*Total Tagihan: ${rupiah(d.tarifJasa + d.hargaSparepart)}*`,
-    `Status: ${d.status === "dibayar" ? "LUNAS" : "Menunggu Pembayaran"}`,
+    `*Total Tagihan: ${rupiah(total)}*`,
+    sebagian ? `Sudah dibayar: ${rupiah(dibayar)}` : null,
+    sebagian ? `*Sisa: ${rupiah(total - dibayar)}*` : null,
+    `Status: ${d.status === "dibayar" ? "LUNAS" : sebagian ? "Menunggu Pelunasan" : "Menunggu Pembayaran"}`,
     d.garansiHingga ? `Garansi servis berlaku s/d ${tanggalId(d.garansiHingga)}` : null,
     "",
     "Terima kasih telah mempercayakan servis kepada kami.",

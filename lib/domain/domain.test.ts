@@ -1,13 +1,66 @@
 import { describe, expect, it } from "vitest";
 import { putuskan, totalCocok, type FaktaOtonomi } from "./otonomi";
 import {
-  bisaBatal, bisaTungguSparepart, hitungPeringatan, LABEL_STATUS, labelUntung, STATUS_AKTIF, STATUS_BERIKUTNYA, totalTagihan,
-  untungPekerjaan, type Pekerjaan, type TransaksiRingkas,
+  bisaBatal, bisaTungguSparepart, hitungPeringatan, LABEL_STATUS, labelUntung, rencanaBatal, sisaTagihan, STATUS_AKTIF, STATUS_BERIKUTNYA,
+  sudahDibayar, tolakPembayaran, tolakTagihanBaru, totalTagihan, untungPekerjaan, type Pekerjaan, type TransaksiRingkas,
 } from "./pekerjaan";
-import { rupiah, tanggalId } from "./uang";
+import { ringkasMetode, rupiah, tanggalId } from "./uang";
 
 const keluar = (total: number, job_id: string | null, tanggal = "2026-12-10", kategori = "Sparepart"): TransaksiRingkas => ({
   total, job_id, tanggal, kategori, tipe: "keluar", menunggu_konfirmasi: false,
+});
+
+const masuk = (total: number, job_id: string | null, p: Partial<TransaksiRingkas> = {}): TransaksiRingkas => ({
+  total, job_id, tanggal: "2026-12-10", kategori: "Ongkos Servis", tipe: "masuk", menunggu_konfirmasi: false, ...p,
+});
+
+describe("pembayaran bertahap", () => {
+  const job = { id: "k", tarif_jasa: 150000, harga_sparepart: 120000 };
+
+  it("sisa setelah DP", () => {
+    const t = [masuk(100000, "k"), keluar(85000, "k"), masuk(50000, "lain")];
+    expect(sudahDibayar("k", t)).toBe(100000);
+    expect(sisaTagihan(job, t)).toBe(170000);
+  });
+
+  it("pemasukan yang menunggu konfirmasi tidak dihitung", () => {
+    expect(sudahDibayar("k", [masuk(100000, "k", { menunggu_konfirmasi: true })])).toBe(0);
+  });
+
+  it("pembayaran tidak memengaruhi untung", () => {
+    expect(untungPekerjaan(job, [masuk(100000, "k"), keluar(85000, "k")])).toBe(185000);
+  });
+
+  it("validasi pembayaran", () => {
+    expect(tolakPembayaran("dikerjakan", 270000, 170000, 170000)).toBeNull();
+    expect(tolakPembayaran("dikerjakan", 270000, 170000, 200000)).toBe("Pembayaran melebihi sisa tagihan Rp170.000");
+    expect(tolakPembayaran("diterima", 0, 0, 50000)).toBe("Isi tarif jasa atau harga sparepart dulu sebelum mencatat pembayaran");
+    expect(tolakPembayaran("dibayar", 270000, 0, 1000)).not.toBeNull();
+    expect(tolakPembayaran("batal", 50000, 50000, 1000)).not.toBeNull();
+  });
+
+  it("batal setelah DP", () => {
+    expect(rencanaBatal(50000, 100000)).toEqual({ masuk: 0, kembali: 50000 });
+    expect(rencanaBatal(50000, 30000)).toEqual({ masuk: 20000, kembali: 0 });
+    expect(rencanaBatal(50000, 0)).toEqual({ masuk: 50000, kembali: 0 });
+    expect(rencanaBatal(0, 0)).toEqual({ masuk: 0, kembali: 0 });
+  });
+
+  it("tagihan tidak lebih kecil dari yang sudah dibayar", () => {
+    expect(tolakTagihanBaru(80000, 100000)).toBe("Total tagihan tidak boleh lebih kecil dari yang sudah dibayar (Rp100.000)");
+    expect(tolakTagihanBaru(100000, 100000)).toBeNull();
+  });
+
+  it("ringkasan per metode bulan ini", () => {
+    const t = [
+      masuk(300000, null, { metode: "tunai" }),
+      keluar(85000, null),
+      masuk(170000, null, { metode: "qris" }),
+      masuk(999000, null, { metode: "transfer", tanggal: "2026-11-30" }),
+      masuk(5000, null, { metode: "transfer", menunggu_konfirmasi: true }),
+    ];
+    expect(ringkasMetode(t, "2026-12")).toEqual({ tunai: 215000, nonTunai: 170000 });
+  });
 });
 
 describe("uang", () => {
@@ -127,6 +180,20 @@ describe("peringatan beranda", () => {
       [job({ status: "selesai", pelanggan: "Pak Budi", perangkat: "Kulkas", tarif_jasa: 180000, harga_sparepart: 120000, tanggal_selesai: "2026-12-07" })],
       [], "2026-12-12");
     expect(p[0].pesan).toBe("Servis Kulkas Pak Budi selesai 5 hari lalu, belum dibayar Rp300.000.");
+  });
+
+  it("piutang setelah DP memakai sisa", () => {
+    const p = hitungPeringatan(
+      [job({ id: "k", status: "selesai", pelanggan: "Pak Budi", perangkat: "Kulkas", tarif_jasa: 300000, tanggal_selesai: "2026-12-07" })],
+      [masuk(100000, "k")], "2026-12-12");
+    expect(p[0].pesan).toBe("Servis Kulkas Pak Budi selesai 5 hari lalu, belum dibayar Rp200.000.");
+  });
+
+  it("sudah dibayar penuh tanpa ditandai lunas tidak diperingatkan", () => {
+    const p = hitungPeringatan(
+      [job({ id: "k", status: "selesai", tarif_jasa: 300000, tanggal_selesai: "2026-12-07" })],
+      [masuk(300000, "k")], "2026-12-12");
+    expect(p.filter((x) => x.jenis === "piutang")).toHaveLength(0);
   });
 
   it("tren sparepart naik 40%", () => {

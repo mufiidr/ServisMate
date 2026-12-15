@@ -74,7 +74,7 @@ export type KlaimGaransi = {
 };
 
 const KOLOM_TX =
-  "id, tanggal, toko, total, kategori, tipe, job_id, input_method, status, menunggu_konfirmasi, catatan, created_at, jobs(pelanggan, perangkat), transaction_items(id, nama_item, qty, harga, subtotal, is_uncertain), agent_steps(urutan, aksi, selesai)";
+  "id, tanggal, toko, total, kategori, tipe, job_id, metode, input_method, status, menunggu_konfirmasi, catatan, created_at, jobs(pelanggan, perangkat), transaction_items(id, nama_item, qty, harga, subtotal, is_uncertain), agent_steps(urutan, aksi, selesai)";
 
 function cek<T>(hasil: { data: T | null; error: { message: string } | null }): T {
   if (hasil.error) throw new Error(hasil.error.message);

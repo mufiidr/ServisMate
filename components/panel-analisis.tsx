@@ -12,6 +12,8 @@ export type DataPekerjaanAnalisis = {
   harga_sparepart: number;
   tanggal_masuk: string;
   tanggal_selesai: string | null;
+  /** Tagihan yang belum dibayar (sudah dikurangi DP/cicilan). */
+  sisa_tagihan: number;
 };
 
 export type DataTransaksiAnalisis = {

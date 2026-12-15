@@ -4,7 +4,8 @@ import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { hapusTransaksi, ubahTransaksi, type HasilAksi } from "@/app/actions";
 import { Ikon } from "@/components/ikon";
-import { KATEGORI_KELUAR, KATEGORI_MASUK, rupiah, TEMPAT_BELANJA } from "@/lib/domain/uang";
+import { PilihMetode } from "@/components/panel-pembayaran";
+import { KATEGORI_KELUAR, KATEGORI_MASUK, rupiah, TEMPAT_BELANJA, type MetodeBayar } from "@/lib/domain/uang";
 
 export type DataEditTransaksi = {
   id: string;
@@ -16,6 +17,7 @@ export type DataEditTransaksi = {
   job_id: string | null;
   status: "ok" | "perlu_dicek";
   catatan: string | null;
+  metode?: MetodeBayar;
 };
 
 type Props = {
@@ -132,6 +134,9 @@ export function AksiTransaksi({
               ))}
             </datalist>
           </label>
+          <div className="col-span-2">
+            <PilihMetode awal={tx.metode ?? "tunai"} />
+          </div>
           <label className="block">
             <span className="label text-xs">Pekerjaan terkait</span>
             <select name="job_id" defaultValue={tx.job_id ?? ""} className="input min-h-10 text-sm">

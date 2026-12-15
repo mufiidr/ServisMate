@@ -17,19 +17,27 @@ export function TombolStatus({ jobId, status }: { jobId: string; status: StatusP
   const router = useRouter();
   const [proses, mulai] = useTransition();
   const [galat, setGalat] = useState<string | null>(null);
+  // Pesan sukses batal, mis. "Kembalikan Rp50.000 ke pelanggan." (tetap tampil walau status sudah Batal).
+  const [info, setInfo] = useState<string | null>(null);
   const [batal, setBatal] = useState(false);
   const [ongkos, setOngkos] = useState("");
   const teks = TEKS[status];
 
-  const jalankan = (aksi: () => Promise<HasilAksi>) =>
+  const jalankan = (aksi: () => Promise<HasilAksi>, tampilkanSukses = false) =>
     mulai(async () => {
       const r = await aksi();
       setGalat(r && !r.ok ? r.pesan : null);
+      setInfo(tampilkanSukses && r?.ok ? r.pesan : null);
       if (r?.ok) setBatal(false);
       router.refresh();
     });
 
-  if (!teks && !bisaBatal(status)) return null;
+  const pesanInfo = info && (
+    <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900 ring-1 ring-amber-200">
+      {info}
+    </p>
+  );
+  if (!teks && !bisaBatal(status)) return pesanInfo || null;
   return (
     <div className="space-y-2">
       {teks && (
@@ -59,7 +67,7 @@ export function TombolStatus({ jobId, status }: { jobId: string; status: StatusP
           className="space-y-2 rounded-xl bg-red-50 p-3 ring-1 ring-red-200"
           onSubmit={(e) => {
             e.preventDefault();
-            jalankan(() => batalkanPekerjaan(jobId, ongkos));
+            jalankan(() => batalkanPekerjaan(jobId, ongkos), true);
           }}
         >
           <label htmlFor="ongkos-cek" className="block text-sm font-semibold text-slate-800">

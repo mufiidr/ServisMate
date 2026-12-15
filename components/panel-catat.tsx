@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { catatCepat } from "@/app/actions";
 import { Ikon, type NamaIkon } from "@/components/ikon";
 import { KartuPertanyaan, type DataPertanyaan, type OpsiPekerjaan } from "@/components/kartu-pertanyaan";
+import { PilihMetode } from "@/components/panel-pembayaran";
 import { kompresGambar } from "@/lib/foto";
 import { hariIni, KATEGORI_KELUAR, KATEGORI_MASUK, rupiah, TEMPAT_BELANJA } from "@/lib/domain/uang";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -311,6 +312,8 @@ function CatatCepat({
           </label>
         </div>
 
+        <PilihMetode />
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="label">{tipe === "keluar" ? "Tempat belanja" : "Dari"}</span>
@@ -332,6 +335,9 @@ function CatatCepat({
                 </option>
               ))}
             </select>
+            {tipe === "masuk" && (
+              <span className="mt-1 block text-xs text-slate-500">Pemasukan yang dikaitkan ke pekerjaan dihitung sebagai pembayaran pelanggan.</span>
+            )}
           </label>
         </div>
 

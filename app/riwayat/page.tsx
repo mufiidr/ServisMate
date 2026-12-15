@@ -5,8 +5,8 @@ import { PanelAnalisis } from "@/components/panel-analisis";
 import { PanelEksporLaporan } from "@/components/panel-ekspor-laporan";
 import { BarisTransaksi, Judul, Kosong, Memuat } from "@/components/umum";
 import { kategoriKustom, semuaPekerjaan, transaksi } from "@/lib/data";
-import { namaPekerjaan } from "@/lib/domain/pekerjaan";
-import { hariIni } from "@/lib/domain/uang";
+import { namaPekerjaan, sisaTagihan } from "@/lib/domain/pekerjaan";
+import { hariIni, ringkasMetode, rupiah } from "@/lib/domain/uang";
 
 export const metadata = { title: "Riwayat" };
 
@@ -56,7 +56,9 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
     harga_sparepart: j.harga_sparepart,
     tanggal_masuk: j.tanggal_masuk,
     tanggal_selesai: j.tanggal_selesai,
+    sisa_tagihan: sisaTagihan(j, semua),
   }));
+  const metodeBulanIni = ringkasMetode(semua, hari.slice(0, 7));
   const dataTransaksiAnalisis = daftar.map((t) => ({
     tanggal: t.tanggal,
     total: t.total,
@@ -94,6 +96,20 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
           ))}
         </nav>
       </div>
+
+      <section aria-label="Uang bersih bulan ini per metode" className="space-y-1.5">
+      <p className="text-xs font-semibold text-slate-600">Uang bersih bulan ini (masuk − keluar)</p>
+      <dl className="grid grid-cols-2 gap-2">
+        <div className="kartu py-3">
+          <dt className="text-xs text-slate-500">Tunai <span className="sr-only">bulan ini</span></dt>
+          <dd className="angka text-lg font-bold text-brand">{rupiah(metodeBulanIni.tunai)}</dd>
+        </div>
+        <div className="kartu py-3">
+          <dt className="text-xs text-slate-500">Transfer/QRIS <span className="sr-only">bulan ini</span></dt>
+          <dd className="angka text-lg font-bold text-brand">{rupiah(metodeBulanIni.nonTunai)}</dd>
+        </div>
+      </dl>
+      </section>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-5">
         <div className="lg:col-span-7">

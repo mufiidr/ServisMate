@@ -6,11 +6,12 @@ import { Ikon } from "@/components/ikon";
 import { PanelGaransi } from "@/components/panel-garansi";
 import { PESAN_FOTO_GAGAL } from "@/components/isian-tanda-terima";
 import { PanelNotaWa } from "@/components/panel-nota-wa";
+import { PanelPembayaran } from "@/components/panel-pembayaran";
 import { PanelTandaTerima } from "@/components/panel-tanda-terima";
 import { TombolStatus } from "@/components/tombol-status";
 import { BarisTransaksi, Kosong, LencanaStatus, Memuat } from "@/components/umum";
 import { kategoriKustom, klaimGaransi, satuPekerjaan, semuaPekerjaan, transaksi, urlFotoPerangkat } from "@/lib/data";
-import { labelUntung, namaPekerjaan, pengeluaranPekerjaan, totalTagihan, untungPekerjaan } from "@/lib/domain/pekerjaan";
+import { labelUntung, namaPekerjaan, pengeluaranPekerjaan, sudahDibayar, totalTagihan, untungPekerjaan } from "@/lib/domain/pekerjaan";
 import { rupiah, tanggalId } from "@/lib/domain/uang";
 
 export default function DetailPekerjaan({ params, searchParams }: PageProps<"/pekerjaan/[id]">) {
@@ -46,6 +47,8 @@ async function Isi({
   };
   const keluar = pengeluaranPekerjaan(job.id, daftar);
   const untung = untungPekerjaan(job, daftar);
+  const dibayar = sudahDibayar(job.id, daftar);
+  const sisa = totalTagihan(job) - dibayar;
   // Hanya nama item yang masuk nota: harga modal dan nama toko tidak ikut (spec nota-pelanggan).
   const namaSparepart = daftar
     .filter((t) => t.tipe === "keluar" && !t.menunggu_konfirmasi && t.kategori === "Sparepart")
@@ -94,6 +97,21 @@ async function Isi({
             <dt className="text-xs text-white/70">Pengeluaran</dt>
             <dd className="angka text-lg font-bold">−{rupiah(keluar)}</dd>
           </div>
+          {dibayar > 0 && (
+            <>
+              <div>
+                <dt className="text-xs text-white/70">Sudah dibayar</dt>
+                <dd className="angka text-lg font-bold">{rupiah(dibayar)}</dd>
+              </div>
+              {/* Pekerjaan batal: kelebihan DP sudah dikembalikan, jadi sisa tidak relevan. */}
+              {job.status !== "batal" && (
+                <div>
+                  <dt className="text-xs text-white/70">Sisa tagihan</dt>
+                  <dd className="angka text-lg font-bold">{rupiah(Math.max(sisa, 0))}</dd>
+                </div>
+              )}
+            </>
+          )}
           <div className="col-span-2 border-t border-white/15 pt-2">
             <dt className="text-xs text-white/70">Hasil bersih</dt>
             <dd className={`angka text-2xl font-bold ${untung < 0 ? "text-red-300" : "text-kuning"}`}>{labelUntung(untung)}</dd>
@@ -109,6 +127,7 @@ async function Isi({
             </p>
           )}
           <TombolStatus jobId={job.id} status={job.status} />
+          <PanelPembayaran jobId={job.id} sisa={sisa} bisaBayar={job.status !== "dibayar" && job.status !== "batal"} />
 
           <section className="kartu space-y-2" aria-label="Kelola pekerjaan">
             <p className="text-xs font-semibold text-slate-600">Kelola data pekerjaan</p>
@@ -169,6 +188,7 @@ async function Isi({
             hargaSparepart={job.harga_sparepart}
             garansiHingga={job.garansi_hingga ?? null}
             namaSparepart={namaSparepart}
+            sudahDibayar={dibayar}
           />
 
           <PanelGaransi jobId={job.id} garansiHingga={job.garansi_hingga ?? null} klaim={klaim} />
