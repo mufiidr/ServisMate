@@ -1,16 +1,15 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { AngkaBergulir } from "@/components/angka-bergulir";
 import { GrafikStatus } from "@/components/grafik-status";
 import { Ikon, type NamaIkon } from "@/components/ikon";
 import { KartuPertanyaan } from "@/components/kartu-pertanyaan";
-<<<<<<< HEAD
 import { PanelAnalisis } from "@/components/panel-analisis";
-=======
->>>>>>> 8e5e9697814c991b961e7efe1bcb2b6e3d7d8393
+import { PasangPwa } from "@/components/pasang-pwa";
 import { TombolIsiContoh } from "@/components/tombol-contoh";
 import { pertanyaanMenunggu, semuaPekerjaan, transaksiRingkas } from "@/lib/data";
 import { hitungPeringatan, namaPekerjaan } from "@/lib/domain/pekerjaan";
-import { hariIni, rupiah, tanggalId } from "@/lib/domain/uang";
+import { hariIni, tanggalId } from "@/lib/domain/uang";
 
 export default function Beranda() {
   return (
@@ -35,7 +34,6 @@ async function IsiBeranda() {
   const belumDibayar = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + j.tarif_jasa, 0);
   const peringatan = hitungPeringatan(belumLunas, transaksi, hari);
   const opsiPekerjaan = belumLunas.map((j) => ({ id: j.id, nama: namaPekerjaan(j) }));
-<<<<<<< HEAD
   const dataPekerjaanAnalisis = jobs.map((j) => ({
     id: j.id,
     pelanggan: j.pelanggan,
@@ -45,62 +43,74 @@ async function IsiBeranda() {
     tanggal_masuk: j.tanggal_masuk,
     tanggal_selesai: j.tanggal_selesai,
   }));
-=======
->>>>>>> 8e5e9697814c991b961e7efe1bcb2b6e3d7d8393
 
   return (
     <>
       <Hero tanggal={tanggalId(hari)} belumDibayar={belumDibayar} menungguBayar={jumlah.selesai} aktif={jumlah.dikerjakan} />
 
-<<<<<<< HEAD
-      <PanelAnalisis pekerjaan={dataPekerjaanAnalisis} transaksi={transaksi} />
-
-=======
->>>>>>> 8e5e9697814c991b961e7efe1bcb2b6e3d7d8393
-      {pertanyaan.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="judul-bagian">Agen menunggu jawabanmu</h2>
-          {pertanyaan.map((q) => (
-            <KartuPertanyaan key={q.id} q={q} pekerjaan={opsiPekerjaan} />
-          ))}
-        </section>
-      )}
-
-      <GrafikStatus jumlah={jumlah} />
-
-      {peringatan.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="judul-bagian">Peringatan</h2>
-          <ul className="kartu divide-y divide-slate-100 p-0">
-            {peringatan.map((p) => (
-              <li key={p.pesan}>
-                <Link href={p.jobId ? `/pekerjaan/${p.jobId}` : "/riwayat"} className="flex items-center gap-3 p-4 text-sm hover:bg-latar/60">
-                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${PERINGATAN[p.jenis].warna}`}>
-                    <Ikon nama={PERINGATAN[p.jenis].ikon} className="h-[18px] w-[18px]" />
-                  </span>
-                  <span className="flex-1 text-slate-800">{p.pesan}</span>
-                  <Ikon nama="kanan" className="h-4 w-4 shrink-0 text-slate-400" />
+      {jobs.length === 0 ? (
+        <div className="space-y-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
+          <div className="space-y-5 lg:col-span-7">
+            <PanelAnalisis pekerjaan={dataPekerjaanAnalisis} transaksi={transaksi} />
+            <section className="kartu space-y-4 p-6 text-center">
+              <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand">
+                <Ikon nama="kunci" className="h-7 w-7" />
+              </span>
+              <div>
+                <p className="font-display text-lg font-bold">Belum ada pekerjaan servis</p>
+                <p className="mt-1 text-sm text-slate-600">Tambah pekerjaan pertama, atau isi data contoh untuk mencoba ServisMate.</p>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <Link href="/pekerjaan/baru" className="tombol-utama w-full">
+                  <Ikon nama="plus" /> Tambah Pekerjaan
                 </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {jobs.length === 0 && (
-        <section className="kartu space-y-4 p-6 text-center">
-          <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand">
-            <Ikon nama="kunci" className="h-7 w-7" />
-          </span>
-          <div>
-            <p className="font-display text-lg font-bold">Belum ada pekerjaan servis</p>
-            <p className="mt-1 text-sm text-slate-600">Tambah pekerjaan pertama, atau isi data contoh untuk mencoba ServisMate.</p>
+                <TombolIsiContoh />
+              </div>
+            </section>
           </div>
-          <Link href="/pekerjaan/baru" className="tombol-utama w-full">
-            <Ikon nama="plus" /> Tambah Pekerjaan
-          </Link>
-          <TombolIsiContoh />
-        </section>
+          <div className="space-y-5 lg:col-span-5">
+            <PasangPwa ringkas />
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
+          <div className="space-y-5 lg:col-span-7">
+            <PanelAnalisis pekerjaan={dataPekerjaanAnalisis} transaksi={transaksi} />
+
+            {pertanyaan.length > 0 && (
+              <section className="space-y-3">
+                <h2 className="judul-bagian">Agen menunggu jawabanmu</h2>
+                {pertanyaan.map((q) => (
+                  <KartuPertanyaan key={q.id} q={q} pekerjaan={opsiPekerjaan} />
+                ))}
+              </section>
+            )}
+
+            {peringatan.length > 0 && (
+              <section className="space-y-3">
+                <h2 className="judul-bagian">Peringatan</h2>
+                <ul className="kartu divide-y divide-slate-100 p-0">
+                  {peringatan.map((p) => (
+                    <li key={p.pesan}>
+                      <Link href={p.jobId ? `/pekerjaan/${p.jobId}` : "/riwayat"} className="flex items-center gap-3 p-4 text-sm hover:bg-latar/60">
+                        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${PERINGATAN[p.jenis].warna}`}>
+                          <Ikon nama={PERINGATAN[p.jenis].ikon} className="h-[18px] w-[18px]" />
+                        </span>
+                        <span className="flex-1 text-slate-800">{p.pesan}</span>
+                        <Ikon nama="kanan" className="h-4 w-4 shrink-0 text-slate-400" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+
+          <div className="space-y-5 lg:col-span-5">
+            <GrafikStatus jumlah={jumlah} />
+            <PasangPwa ringkas />
+          </div>
+        </div>
       )}
     </>
   );
@@ -108,24 +118,31 @@ async function IsiBeranda() {
 
 function Hero({ tanggal, belumDibayar, menungguBayar, aktif }: { tanggal: string; belumDibayar: number; menungguBayar: number; aktif: number }) {
   return (
-    <section className="pola-gelap hiasan-sirkuit -mx-4 -mt-4 rounded-b-[28px] px-5 pt-2 pb-5">
-      <p className="text-xs font-medium tracking-wide text-white/70">Ringkasan · {tanggal}</p>
-      <div className="mt-3 flex items-end justify-between gap-4">
-        <Link href="/pekerjaan" className="min-w-0">
-          <p className="text-sm text-white/80">Belum dibayar pelanggan</p>
-          <p className="angka truncate text-[2.1rem] leading-tight font-bold">{rupiah(belumDibayar)}</p>
-          <p className="text-xs text-kuning">{menungguBayar} pekerjaan menunggu pembayaran</p>
-        </Link>
-        <Link href="/pekerjaan" className="shrink-0 rounded-2xl bg-white/10 px-4 py-2.5 text-center ring-1 ring-white/15">
-          <p className="angka text-2xl font-bold">{aktif}</p>
-          <p className="text-[11px] text-white/80">sedang dikerjakan</p>
-        </Link>
+    <section className="pola-gelap hiasan-sirkuit -mx-4 -mt-4 rounded-b-[28px] px-5 pt-2 pb-5 lg:mx-0 lg:mt-0 lg:flex lg:items-center lg:justify-between lg:gap-8 lg:rounded-3xl lg:px-7 lg:py-6">
+      <div className="min-w-0">
+        <p className="text-xs font-medium tracking-wide text-white/70">Ringkasan · {tanggal}</p>
+        <div className="mt-3 flex items-end justify-between gap-4 lg:mt-2 lg:justify-start lg:gap-6">
+          <Link href="/pekerjaan" className="min-w-0">
+            <p className="text-sm text-white/80">Belum dibayar pelanggan</p>
+            <p className="angka truncate text-[2.1rem] leading-tight font-bold lg:text-[2.4rem]">
+              <AngkaBergulir nilai={belumDibayar} format="rupiah" />
+            </p>
+            <p className="text-xs text-kuning">{menungguBayar} pekerjaan menunggu pembayaran</p>
+          </Link>
+          <Link href="/pekerjaan" className="shrink-0 rounded-2xl bg-white/10 px-4 py-2.5 text-center ring-1 ring-white/15 hover:bg-white/15">
+            <p className="angka text-2xl font-bold">
+              <AngkaBergulir nilai={aktif} format="angka" />
+            </p>
+            <p className="text-[11px] text-white/80">sedang dikerjakan</p>
+          </Link>
+        </div>
       </div>
-      <div className="mt-5 grid grid-cols-2 gap-3">
-        <Link href="/catat?tab=foto" className="tombol-aksen min-h-12">
+
+      <div className="mt-5 grid grid-cols-2 gap-3 lg:mt-0 lg:shrink-0">
+        <Link href="/catat?tab=foto" className="tombol-aksen min-h-12 whitespace-nowrap">
           <Ikon nama="kamera" /> Foto Struk
         </Link>
-        <Link href="/catat?tab=chat" className="tombol min-h-12 bg-white/10 text-white ring-1 ring-white/25 hover:bg-white/15">
+        <Link href="/catat?tab=chat" className="tombol min-h-12 whitespace-nowrap bg-white/10 text-white ring-1 ring-white/25 hover:bg-white/15">
           <Ikon nama="mikrofon" /> Catat Suara
         </Link>
       </div>
@@ -136,15 +153,18 @@ function Hero({ tanggal, belumDibayar, menungguBayar, aktif }: { tanggal: string
 function KerangkaBeranda() {
   return (
     <>
-      <section className="pola-gelap hiasan-sirkuit -mx-4 -mt-4 space-y-3 rounded-b-[28px] px-5 pt-2 pb-5" aria-busy>
+      <section className="pola-gelap hiasan-sirkuit -mx-4 -mt-4 space-y-3 rounded-b-[28px] px-5 pt-2 pb-5 lg:mx-0 lg:mt-0 lg:rounded-3xl lg:px-7 lg:py-6" aria-busy>
         <div className="h-3 w-32 animate-pulse rounded bg-white/15" />
         <div className="h-10 w-48 animate-pulse rounded-lg bg-white/15" />
-        <div className="grid grid-cols-2 gap-3 pt-2">
+        <div className="grid grid-cols-2 gap-3 pt-2 lg:max-w-sm">
           <div className="h-12 animate-pulse rounded-xl bg-white/15" />
           <div className="h-12 animate-pulse rounded-xl bg-white/15" />
         </div>
       </section>
-      <div className="kerangka h-32" />
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="kerangka h-32 lg:col-span-7" />
+        <div className="kerangka h-32 lg:col-span-5" />
+      </div>
       <span className="sr-only" role="status">
         Memuat…
       </span>

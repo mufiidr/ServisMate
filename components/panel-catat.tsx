@@ -18,18 +18,28 @@ const TABS: { id: Tab; label: string; ikon: NamaIkon }[] = [
 
 type Respons = { ok: true; hasil: { pesan: string; keputusan: string }; pertanyaan: DataPertanyaan | null } | { ok: false; kode: string; pesan: string };
 
-export function PanelCatat({ tabAwal, pekerjaan }: { tabAwal: Tab; pekerjaan: OpsiPekerjaan[] }) {
+export function PanelCatat({
+  tabAwal,
+  pekerjaan,
+  kustomKeluar = [],
+  kustomMasuk = [],
+}: {
+  tabAwal: Tab;
+  pekerjaan: OpsiPekerjaan[];
+  kustomKeluar?: string[];
+  kustomMasuk?: string[];
+}) {
   const [tab, setTab] = useState<Tab>(tabAwal);
   return (
-    <>
-      <div role="tablist" aria-label="Cara mencatat" className="grid grid-cols-3 gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-brand/10">
+    <div className="space-y-4">
+      <div role="tablist" aria-label="Cara mencatat" className="grid grid-cols-3 gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-brand/10 lg:max-w-lg">
         {TABS.map((t) => (
           <button
             key={t.id}
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold transition ${tab === t.id ? "pola-gelap text-white shadow-md" : "text-slate-600 hover:bg-latar"}`}
+            className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold transition lg:min-h-11 lg:flex-row lg:gap-2 lg:text-sm ${tab === t.id ? "pola-gelap text-white shadow-md" : "text-slate-600 hover:bg-latar"}`}
           >
             <Ikon nama={t.ikon} className={`h-5 w-5 ${tab === t.id ? "text-kuning" : ""}`} />
             {t.label}
@@ -39,9 +49,9 @@ export function PanelCatat({ tabAwal, pekerjaan }: { tabAwal: Tab; pekerjaan: Op
       <div role="tabpanel">
         {tab === "foto" && <FotoStruk pekerjaan={pekerjaan} />}
         {tab === "chat" && <ChatSuara pekerjaan={pekerjaan} />}
-        {tab === "cepat" && <CatatCepat pekerjaan={pekerjaan} />}
+        {tab === "cepat" && <CatatCepat pekerjaan={pekerjaan} kustomKeluar={kustomKeluar} kustomMasuk={kustomMasuk} />}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -120,39 +130,41 @@ function FotoStruk({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
   };
 
   return (
-    <div className="space-y-3">
-      <div className="kartu space-y-3">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
+      <div className="kartu space-y-3 lg:col-span-7">
         <button
           type="button"
           disabled={!!status}
           onClick={() => kamera.current?.click()}
-          className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-brand/25 bg-latar px-4 py-7 text-center transition hover:border-brand/50 disabled:opacity-50"
+          className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-brand/25 bg-latar px-4 py-7 text-center transition hover:border-brand/50 disabled:opacity-50 lg:py-10"
         >
           <span className="pola-gelap grid h-14 w-14 place-items-center rounded-2xl text-kuning shadow-md">
             <Ikon nama="kamera" className="h-7 w-7" />
           </span>
           <span className="font-display text-lg font-bold text-brand">Ambil Foto Struk</span>
-          <span className="text-sm text-slate-600">Agen membaca, mencocokkan ke pekerjaan, lalu menyimpan atau bertanya dulu.</span>
+          <span className="max-w-sm text-sm text-slate-600">Agen membaca, mencocokkan ke pekerjaan, lalu menyimpan atau bertanya dulu.</span>
         </button>
         <input ref={kamera} type="file" accept="image/*" capture="environment" className="hidden" onChange={pilih} aria-label="Ambil foto struk" />
         <input ref={galeri} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={pilih} aria-label="Pilih foto dari galeri" />
         <div className="grid grid-cols-2 gap-2">
-        <button className="tombol-garis text-sm" disabled={!!status} onClick={() => galeri.current?.click()}>
-          <Ikon nama="gambar" /> Dari Galeri
-        </button>
-        <button
-          className="tombol-garis text-sm"
-          disabled={!!status}
-          onClick={async () => proses(await (await fetch("/contoh/struk-toko-jaya.svg")).blob())}
-        >
-          <Ikon nama="struk" /> Struk Contoh
-        </button>
+          <button className="tombol-garis text-sm" disabled={!!status} onClick={() => galeri.current?.click()}>
+            <Ikon nama="gambar" /> Dari Galeri
+          </button>
+          <button
+            className="tombol-garis text-sm"
+            disabled={!!status}
+            onClick={async () => proses(await (await fetch("/contoh/struk-toko-jaya.svg")).blob())}
+          >
+            <Ikon nama="struk" /> Struk Contoh
+          </button>
         </div>
       </div>
-      {status && (
-        <Proses teks={status} />
-      )}
-      <HasilAgen hasil={hasil} pekerjaan={pekerjaan} />
+
+      <div className="space-y-3 lg:col-span-5">
+        {status && <Proses teks={status} />}
+        <HasilAgen hasil={hasil} pekerjaan={pekerjaan} />
+        {!status && !hasil && <InfoPekerjaanAktif pekerjaan={pekerjaan} />}
+      </div>
     </div>
   );
 }
@@ -182,13 +194,13 @@ function ChatSuara({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
 
   return (
     <form
-      className="space-y-3"
+      className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6"
       onSubmit={(e) => {
         e.preventDefault();
         if (teks.trim().length >= 3) void kirim({ jenis: "chat", teks }).then(() => setTeks(""));
       }}
     >
-      <div className="kartu space-y-3">
+      <div className="kartu space-y-3 lg:col-span-7">
         <label htmlFor="teks-chat" className="label">
           Ceritakan belanjaanmu
         </label>
@@ -197,7 +209,7 @@ function ChatSuara({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
           id="teks-chat"
           value={teks}
           onChange={(e) => setTeks(e.target.value)}
-          rows={3}
+          rows={4}
           className="input py-2"
           placeholder="Tadi beli kapasitor 15 ribu buat kulkas Pak Budi"
         />
@@ -221,20 +233,32 @@ function ChatSuara({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
           </button>
         </div>
       </div>
-      {status && (
-        <Proses teks={status} />
-      )}
-      <HasilAgen hasil={hasil} pekerjaan={pekerjaan} />
+
+      <div className="space-y-3 lg:col-span-5">
+        {status && <Proses teks={status} />}
+        <HasilAgen hasil={hasil} pekerjaan={pekerjaan} />
+        {!status && !hasil && <InfoPekerjaanAktif pekerjaan={pekerjaan} />}
+      </div>
     </form>
   );
 }
 
-function CatatCepat({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
+function CatatCepat({
+  pekerjaan,
+  kustomKeluar,
+  kustomMasuk,
+}: {
+  pekerjaan: OpsiPekerjaan[];
+  kustomKeluar: string[];
+  kustomMasuk: string[];
+}) {
   const [hasil, aksi, proses] = useActionState(catatCepat, null);
   const [tipe, setTipe] = useState<"keluar" | "masuk">("keluar");
   const [total, setTotal] = useState(0);
   const form = useRef<HTMLFormElement>(null);
-  const kategori = tipe === "keluar" ? KATEGORI_KELUAR : KATEGORI_MASUK;
+  const bawaan = tipe === "keluar" ? KATEGORI_KELUAR : KATEGORI_MASUK;
+  const tambahan = tipe === "keluar" ? kustomKeluar : kustomMasuk;
+  const kategori = Array.from(new Set([...bawaan, ...tambahan]));
 
   useEffect(() => {
     if (hasil?.ok) {
@@ -244,77 +268,117 @@ function CatatCepat({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
   }, [hasil]);
 
   return (
-    <form ref={form} action={aksi} className="kartu space-y-3">
-      <fieldset className="grid grid-cols-2 gap-2">
-        <legend className="label">Jenis</legend>
-        {(["keluar", "masuk"] as const).map((t) => (
-          <label key={t} className={`tombol cursor-pointer ring-1 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-brand ${tipe === t ? "bg-brand text-white ring-brand" : "bg-white text-slate-700 ring-slate-300"}`}>
-            <input type="radio" name="tipe" value={t} checked={tipe === t} onChange={() => setTipe(t)} className="sr-only" />
-            <Ikon nama={t} className="h-4 w-4" /> {t === "keluar" ? "Pengeluaran" : "Pemasukan"}
-          </label>
-        ))}
-      </fieldset>
-
-      <div>
-        <label htmlFor="total" className="label">
-          Nominal
-        </label>
-        <p className="angka mb-2 text-3xl font-bold text-brand" aria-live="polite">{rupiah(total)}</p>
-        <input id="total" name="total" type="number" inputMode="numeric" min={0} className="input" value={total || ""} onChange={(e) => setTotal(Number(e.target.value) || 0)} placeholder="0" />
-        <div className="mt-2 grid grid-cols-4 gap-2">
-          {[5000, 10000, 50000, 100000].map((n) => (
-            <button key={n} type="button" className="tombol-garis px-0 text-sm" onClick={() => setTotal((t) => t + n)}>
-              +{n / 1000}rb
-            </button>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
+      <form ref={form} action={aksi} className="kartu space-y-3 lg:col-span-7">
+        <fieldset className="grid grid-cols-2 gap-2">
+          <legend className="label">Jenis</legend>
+          {(["keluar", "masuk"] as const).map((t) => (
+            <label key={t} className={`tombol cursor-pointer ring-1 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-brand ${tipe === t ? "bg-brand text-white ring-brand" : "bg-white text-slate-700 ring-slate-300"}`}>
+              <input type="radio" name="tipe" value={t} checked={tipe === t} onChange={() => setTipe(t)} className="sr-only" />
+              <Ikon nama={t} className="h-4 w-4" /> {t === "keluar" ? "Pengeluaran" : "Pemasukan"}
+            </label>
           ))}
+        </fieldset>
+
+        <div>
+          <label htmlFor="total" className="label">
+            Nominal
+          </label>
+          <p className="angka mb-2 text-3xl font-bold text-brand" aria-live="polite">{rupiah(total)}</p>
+          <input id="total" name="total" type="number" inputMode="numeric" min={0} className="input" value={total || ""} onChange={(e) => setTotal(Number(e.target.value) || 0)} placeholder="0" />
+          <div className="mt-2 grid grid-cols-4 gap-2">
+            {[5000, 10000, 50000, 100000].map((n) => (
+              <button key={n} type="button" className="tombol-garis px-0 text-sm" onClick={() => setTotal((t) => t + n)}>
+                +{n / 1000}rb
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="label">Kategori</span>
+            <select name="kategori" className="input" key={tipe}>
+              {kategori.map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block">
+            <span className="label">Tanggal</span>
+            <input name="tanggal" type="date" className="input" defaultValue={hariIni()} />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="label">{tipe === "keluar" ? "Tempat belanja" : "Dari"}</span>
+            <input name="toko" className="input" list="tempat" placeholder={tipe === "keluar" ? "Toko Sparepart" : "Nama pelanggan"} />
+            <datalist id="tempat">
+              {TEMPAT_BELANJA.map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
+          </label>
+
+          <label className="block">
+            <span className="label">Untuk pekerjaan (opsional)</span>
+            <select name="job_id" className="input" defaultValue="">
+              <option value="">— tidak terkait pekerjaan —</option>
+              {pekerjaan.map((j) => (
+                <option key={j.id} value={j.id}>
+                  {j.nama}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {hasil && (
+          <p role={hasil.ok ? "status" : "alert"} className={`text-sm font-medium ${hasil.ok ? "text-emerald-700" : "text-red-700"}`}>
+            {hasil.pesan}
+          </p>
+        )}
+        <button className="tombol-utama w-full" disabled={proses}>
+          {proses ? "Menyimpan…" : <><Ikon nama="cek" /> Simpan</>}
+        </button>
+      </form>
+
+      <div className="lg:col-span-5">
+        <InfoPekerjaanAktif pekerjaan={pekerjaan} />
+      </div>
+    </div>
+  );
+}
+
+function InfoPekerjaanAktif({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
+  return (
+    <aside className="kartu hidden space-y-3 lg:block" aria-label="Daftar pekerjaan aktif">
+      <div className="flex items-center gap-2.5">
+        <span className="pola-gelap grid h-9 w-9 shrink-0 place-items-center rounded-xl text-kuning">
+          <Ikon nama="agen" className="h-5 w-5" />
+        </span>
+        <div>
+          <h2 className="font-display text-sm font-bold text-brand">Referensi Pekerjaan Aktif</h2>
+          <p className="text-xs text-slate-500">Agen otomatis mencocokkan belanja ke daftar ini</p>
         </div>
       </div>
-
-      <label className="block">
-        <span className="label">Kategori</span>
-        <select name="kategori" className="input" key={tipe}>
-          {kategori.map((k) => (
-            <option key={k}>{k}</option>
-          ))}
-        </select>
-      </label>
-
-      <label className="block">
-        <span className="label">{tipe === "keluar" ? "Tempat belanja" : "Dari"}</span>
-        <input name="toko" className="input" list="tempat" placeholder={tipe === "keluar" ? "Toko Sparepart" : "Nama pelanggan"} />
-        <datalist id="tempat">
-          {TEMPAT_BELANJA.map((t) => (
-            <option key={t} value={t} />
-          ))}
-        </datalist>
-      </label>
-
-      <label className="block">
-        <span className="label">Tanggal</span>
-        <input name="tanggal" type="date" className="input" defaultValue={hariIni()} />
-      </label>
-
-      <label className="block">
-        <span className="label">Untuk pekerjaan (opsional)</span>
-        <select name="job_id" className="input" defaultValue="">
-          <option value="">— tidak terkait pekerjaan —</option>
+      {pekerjaan.length > 0 ? (
+        <ul className="divide-y divide-slate-100 rounded-xl bg-latar px-3 text-sm ring-1 ring-brand/10">
           {pekerjaan.map((j) => (
-            <option key={j.id} value={j.id}>
-              {j.nama}
-            </option>
+            <li key={j.id} className="flex items-center gap-2 py-2.5 text-slate-800">
+              <Ikon nama="kunci" className="h-4 w-4 shrink-0 text-brand" />
+              <span className="truncate font-medium">{j.nama}</span>
+            </li>
           ))}
-        </select>
-      </label>
-
-      {hasil && (
-        <p role={hasil.ok ? "status" : "alert"} className={`text-sm font-medium ${hasil.ok ? "text-emerald-700" : "text-red-700"}`}>
-          {hasil.pesan}
+        </ul>
+      ) : (
+        <p className="rounded-xl bg-latar p-3 text-xs text-slate-600 ring-1 ring-brand/10">
+          Belum ada pekerjaan aktif. Transaksi tetap bisa dicatat sebagai stok sparepart atau operasional umum.
         </p>
       )}
-      <button className="tombol-utama w-full" disabled={proses}>
-        {proses ? "Menyimpan…" : <><Ikon nama="cek" /> Simpan</>}
-      </button>
-    </form>
+    </aside>
   );
 }
 

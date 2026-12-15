@@ -10,7 +10,11 @@ type TabelNama =
   | "transaction_items"
   | "category_rules"
   | "agent_questions"
-  | "agent_steps";
+  | "agent_steps"
+  | "categories"
+  | "stock_items"
+  | "warranty_claims"
+  | "weekly_summaries";
 
 type StoreDb = Record<TabelNama, Row[]>;
 type StoreStorage = Map<string, { bytes: Uint8Array; mime: string }>;
@@ -30,6 +34,10 @@ function ambilDb(): StoreDb {
       category_rules: [],
       agent_questions: [],
       agent_steps: [],
+      categories: [],
+      stock_items: [],
+      warranty_claims: [],
+      weekly_summaries: [],
     };
   }
   return g.__servismateMockDb;
@@ -82,6 +90,7 @@ function denganDefault(tabel: TabelNama, baris: Row, userId: string): Row {
         tarif_jasa: 0,
         tanggal_masuk: hariIni(),
         tanggal_selesai: null,
+        garansi_hingga: null,
         ...base,
       };
     case "receipts":
@@ -106,6 +115,14 @@ function denganDefault(tabel: TabelNama, baris: Row, userId: string): Row {
       return { jenis: "pekerjaan", alasan: null, pilihan: [], jawaban: null, status: "menunggu", ...base };
     case "agent_steps":
       return { hasil: null, selesai: true, ...base };
+    case "categories":
+      return { tipe: "keluar", is_default: false, ...base };
+    case "stock_items":
+      return { qty_sisa: 1, harga_beli: 0, transaction_id: null, updated_at: now, ...base };
+    case "warranty_claims":
+      return { tanggal: hariIni(), biaya_tambahan: 0, transaction_id: null, ...base };
+    case "weekly_summaries":
+      return { pendapatan: 0, pengeluaran: 0, untung: 0, piutang: 0, isi: {}, ...base };
   }
 }
 
@@ -243,6 +260,16 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
     return this;
   }
 
+  neq(col: string, val: unknown) {
+    this.filters.push((r) => r[col] !== val);
+    return this;
+  }
+
+  gt(col: string, val: number) {
+    this.filters.push((r) => Number(r[col] ?? 0) > val);
+    return this;
+  }
+
   in(col: string, vals: unknown[]) {
     this.filters.push((r) => vals.includes(r[col]));
     return this;
@@ -320,10 +347,12 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
         db.agent_questions = db.agent_questions.filter((q) => !dihapusIds.has(q.transaction_id));
         db.agent_steps = db.agent_steps.filter((s) => !dihapusIds.has(s.transaction_id));
       }
+      if (this.tabel === "jobs" && dihapusIds.size > 0) {
+        db.warranty_claims = db.warranty_claims.filter((w) => !dihapusIds.has(w.job_id));
+      }
       return { data: null, error: null };
     }
 
-    // select
     let rows = tabelData.filter(cocok);
     const totalCount = rows.length;
     if (this.orders.length > 0) {

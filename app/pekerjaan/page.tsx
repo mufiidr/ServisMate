@@ -37,7 +37,7 @@ async function Daftar() {
       </Kosong>
     );
   return (
-    <ul className="space-y-3">
+    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 lg:gap-4">
       {jobs.map((j) => {
         const untung = untungPekerjaan(j, transaksi);
         return (

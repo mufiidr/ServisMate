@@ -86,5 +86,44 @@ export function repoSupabase(supabase: SupabaseClient, userId: string): Repo {
       }
       return { transaksiId, pertanyaanId };
     },
+
+    async stokTersisa(kataKunci) {
+      const { data } = await supabase
+        .from("stock_items")
+        .select("nama_item, qty_sisa, harga_beli")
+        .gt("qty_sisa", 0);
+      const q = kataKunci.trim().toLowerCase();
+      return ((data ?? []) as { nama_item: string; qty_sisa: number; harga_beli: number }[]).filter(
+        (s) => !q || s.nama_item.toLowerCase().includes(q),
+      );
+    },
+
+    async riwayatHarga(kataKunci) {
+      const { data } = await supabase
+        .from("transactions")
+        .select("toko, tanggal, transaction_items(nama_item, harga, subtotal)")
+        .eq("tipe", "keluar")
+        .limit(50);
+      const q = kataKunci.trim().toLowerCase();
+      const hasil: { toko: string; nama_item: string; harga: number; tanggal: string }[] = [];
+      for (const tx of (data ?? []) as unknown as {
+        toko: string | null;
+        tanggal: string;
+        transaction_items: { nama_item: string; harga: number; subtotal: number }[];
+      }[]) {
+        if (!tx.toko) continue;
+        for (const it of tx.transaction_items ?? []) {
+          if (!q || it.nama_item.toLowerCase().includes(q)) {
+            hasil.push({
+              toko: tx.toko,
+              nama_item: it.nama_item,
+              harga: it.harga || it.subtotal,
+              tanggal: tx.tanggal,
+            });
+          }
+        }
+      }
+      return hasil.sort((a, b) => a.harga - b.harga).slice(0, 5);
+    },
   };
 }

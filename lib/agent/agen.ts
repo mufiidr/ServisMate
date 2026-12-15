@@ -36,6 +36,8 @@ export type Repo = {
   unduhFoto(path: string): Promise<{ base64: string; mime: string }>;
   simpanReceipt(path: string, hasil: HasilBacaStruk): Promise<string>;
   simpanTransaksi(t: TransaksiBaru): Promise<{ transaksiId: string; pertanyaanId: string | null }>;
+  stokTersisa?(kataKunci: string): Promise<{ nama_item: string; qty_sisa: number; harga_beli: number }[]>;
+  riwayatHarga?(kataKunci: string): Promise<{ toko: string; nama_item: string; harga: number; tanggal: string }[]>;
 };
 
 export type PanggilanTool = { name: string; args: unknown };
@@ -60,6 +62,8 @@ const TOOLS: FunctionDeclaration[] = [
   { name: "cek_duplikat", description: "Cari transaksi dengan toko, tanggal, dan total yang sama.", parametersJsonSchema: toJson(ArgsCekDuplikat) },
   { name: "simpan_transaksi", description: "Simpan pengeluaran dan kaitkan ke pekerjaan. Server tetap menerapkan aturan otonomi dan bisa mengubahnya menjadi pertanyaan.", parametersJsonSchema: toJson(ArgsSimpan) },
   { name: "tanya_pengguna", description: "Simpan transaksi sebagai draf dan tanyakan ke teknisi pekerjaan mana yang benar.", parametersJsonSchema: toJson(ArgsSimpan) },
+  { name: "cek_stok", description: "Cek apakah ada sisa sparepart di stok untuk kata kunci tertentu.", parametersJsonSchema: toJson(ArgsCekAturan) },
+  { name: "cari_riwayat_harga", description: "Cari perbandingan harga barang yang sama di berbagai toko.", parametersJsonSchema: toJson(ArgsCekAturan) },
 ];
 
 type Konteks = {
@@ -129,6 +133,16 @@ async function jalankanTool(call: PanggilanTool, ctx: Konteks, repo: Repo, llm: 
         const args = ArgsSimpan.parse(call.args);
         await simpan(args, call.name === "tanya_pengguna", ctx, repo, hari);
         return { disimpan: true, keputusan: ctx.hasil!.keputusan };
+      }
+      case "cek_stok": {
+        const { toko: kata } = ArgsCekAturan.parse(call.args);
+        const stok = repo.stokTersisa ? await repo.stokTersisa(kata) : [];
+        return { stok };
+      }
+      case "cari_riwayat_harga": {
+        const { toko: kata } = ArgsCekAturan.parse(call.args);
+        const harga = repo.riwayatHarga ? await repo.riwayatHarga(kata) : [];
+        return { harga };
       }
       default:
         return { error: `Tool ${call.name} tidak dikenal` };

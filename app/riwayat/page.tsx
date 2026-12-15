@@ -1,14 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Ikon } from "@/components/ikon";
-<<<<<<< HEAD
 import { PanelAnalisis } from "@/components/panel-analisis";
+import { PanelEksporLaporan } from "@/components/panel-ekspor-laporan";
 import { BarisTransaksi, Judul, Kosong, Memuat } from "@/components/umum";
 import { semuaPekerjaan, transaksi } from "@/lib/data";
-=======
-import { BarisTransaksi, Judul, Kosong, Memuat } from "@/components/umum";
-import { transaksi } from "@/lib/data";
->>>>>>> 8e5e9697814c991b961e7efe1bcb2b6e3d7d8393
 import { hariIni } from "@/lib/domain/uang";
 
 export const metadata = { title: "Riwayat" };
@@ -36,11 +32,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
   const filter = typeof sp.filter === "string" ? sp.filter : "semua";
   const cari = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   // shortcut: filter & cari di memori atas 200 transaksi terbaru; pindahkan ke query bila riwayat > 200 baris.
-<<<<<<< HEAD
   const [semua, jobs] = await Promise.all([transaksi(), semuaPekerjaan()]);
-=======
-  const semua = await transaksi();
->>>>>>> 8e5e9697814c991b961e7efe1bcb2b6e3d7d8393
   const hari = hariIni(); // setelah IO, agar tidak ikut prerender
   const daftar = semua.filter((t) => {
     if (filter === "dicek" && t.status !== "perlu_dicek") return false;
@@ -49,7 +41,6 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
     if (cari && !(t.toko ?? "").toLowerCase().includes(cari) && !t.transaction_items.some((i) => i.nama_item.toLowerCase().includes(cari))) return false;
     return true;
   });
-<<<<<<< HEAD
   const dataPekerjaanAnalisis = jobs.map((j) => ({
     id: j.id,
     pelanggan: j.pelanggan,
@@ -68,52 +59,58 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
     menunggu_konfirmasi: t.menunggu_konfirmasi,
     toko: t.toko,
   }));
-=======
->>>>>>> 8e5e9697814c991b961e7efe1bcb2b6e3d7d8393
 
   return (
     <>
-      <form role="search" className="flex gap-2">
-        <input type="hidden" name="filter" value={filter} />
-        <label className="sr-only" htmlFor="cari">
-          Cari toko atau barang
-        </label>
-        <div className="relative flex-1">
-          <Ikon nama="cari" className="pointer-events-none absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-slate-400" />
-          <input id="cari" name="q" defaultValue={cari} placeholder="Cari toko atau barang…" className="input pl-10" />
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+        <form role="search" className="flex flex-1 gap-2 lg:max-w-md">
+          <input type="hidden" name="filter" value={filter} />
+          <label className="sr-only" htmlFor="cari">
+            Cari toko atau barang
+          </label>
+          <div className="relative flex-1">
+            <Ikon nama="cari" className="pointer-events-none absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-slate-400" />
+            <input id="cari" name="q" defaultValue={cari} placeholder="Cari toko atau barang…" className="input pl-10" />
+          </div>
+          <button className="tombol-utama">Cari</button>
+        </form>
+        <nav aria-label="Filter" className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
+          {FILTER.map((f) => (
+            <Link
+              key={f.kunci}
+              href={{ pathname: "/riwayat", query: { filter: f.kunci, ...(cari ? { q: cari } : {}) } }}
+              aria-current={filter === f.kunci ? "true" : undefined}
+              className={`shrink-0 rounded-full px-3.5 py-2 text-sm font-medium whitespace-nowrap ${filter === f.kunci ? "bg-brand text-white shadow-sm" : "bg-white text-slate-700 ring-1 ring-brand/15 hover:bg-brand-50"}`}
+            >
+              {f.label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-5">
+        <div className="lg:col-span-7">
+          <PanelAnalisis
+            key={`${filter}-${cari}-${daftar.length}`}
+            pekerjaan={dataPekerjaanAnalisis}
+            transaksi={dataTransaksiAnalisis}
+            konteks={`Analisis ${daftar.length} transaksi aktif`}
+          />
         </div>
-        <button className="tombol-utama">Cari</button>
-      </form>
-      <nav aria-label="Filter" className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
-        {FILTER.map((f) => (
-          <Link
-            key={f.kunci}
-            href={{ pathname: "/riwayat", query: { filter: f.kunci, ...(cari ? { q: cari } : {}) } }}
-            aria-current={filter === f.kunci ? "true" : undefined}
-            className={`shrink-0 rounded-full px-3 py-2 text-sm font-medium ${filter === f.kunci ? "bg-brand text-white shadow-sm" : "bg-white text-slate-700 ring-1 ring-brand/15 hover:bg-brand-50"}`}
-          >
-            {f.label}
-          </Link>
-        ))}
-      </nav>
-<<<<<<< HEAD
-      <PanelAnalisis
-        key={`${filter}-${cari}-${daftar.length}`}
-        pekerjaan={dataPekerjaanAnalisis}
-        transaksi={dataTransaksiAnalisis}
-        konteks={`Analisis ${daftar.length} transaksi aktif`}
-      />
-=======
->>>>>>> 8e5e9697814c991b961e7efe1bcb2b6e3d7d8393
+        <div className="lg:col-span-5">
+          <PanelEksporLaporan transaksi={daftar} semuaTransaksi={semua} jobs={jobs} hariIni={hari} />
+        </div>
+      </div>
+
       {daftar.length ? (
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-4">
           {daftar.map((t) => (
             <BarisTransaksi key={t.id} t={t} />
           ))}
         </div>
       ) : (
         <Kosong ikon="daftar" judul="Belum ada transaksi di sini">
-          <Link href="/catat" className="tombol-utama w-full">
+          <Link href="/catat" className="tombol-utama w-full sm:w-auto">
             <Ikon nama="plus" /> Catat sekarang
           </Link>
         </Kosong>

@@ -7,6 +7,7 @@ export type Job = Pekerjaan & {
   no_hp: string | null;
   kerusakan: string | null;
   tanggal_masuk: string;
+  garansi_hingga?: string | null;
   created_at: string;
 };
 
@@ -34,7 +35,41 @@ export type Pertanyaan = {
   transactions: { id: string; toko: string | null; total: number; kategori: string } | null;
 };
 
-const KOLOM_TX = "id, tanggal, toko, total, kategori, tipe, job_id, input_method, status, menunggu_konfirmasi, catatan, created_at, jobs(pelanggan, perangkat), transaction_items(id, nama_item, qty, harga, subtotal, is_uncertain), agent_steps(urutan, aksi, selesai)";
+export type AturanKategori = {
+  id: string;
+  toko: string;
+  kategori: string;
+  sumber: string;
+  created_at: string;
+};
+
+export type KategoriKustom = {
+  id: string;
+  name: string;
+  tipe: "masuk" | "keluar";
+  is_default: boolean;
+};
+
+export type StokSparepart = {
+  id: string;
+  nama_item: string;
+  qty_sisa: number;
+  harga_beli: number;
+  updated_at: string;
+};
+
+export type KlaimGaransi = {
+  id: string;
+  job_id: string;
+  tanggal: string;
+  keluhan: string;
+  biaya_tambahan: number;
+  transaction_id: string | null;
+  created_at: string;
+};
+
+const KOLOM_TX =
+  "id, tanggal, toko, total, kategori, tipe, job_id, input_method, status, menunggu_konfirmasi, catatan, created_at, jobs(pelanggan, perangkat), transaction_items(id, nama_item, qty, harga, subtotal, is_uncertain), agent_steps(urutan, aksi, selesai)";
 
 function cek<T>(hasil: { data: T | null; error: { message: string } | null }): T {
   if (hasil.error) throw new Error(hasil.error.message);
@@ -82,4 +117,45 @@ export async function pertanyaanMenunggu(): Promise<Pertanyaan[]> {
       .order("created_at", { ascending: false }),
   );
   return data as unknown as Pertanyaan[];
+}
+
+export async function semuaAturan(): Promise<AturanKategori[]> {
+  const { supabase } = await denganPengguna();
+  const { data, error } = await supabase
+    .from("category_rules")
+    .select("id, toko, kategori, sumber, created_at")
+    .order("created_at", { ascending: false });
+  if (error) return [];
+  return (data ?? []) as AturanKategori[];
+}
+
+export async function kategoriKustom(): Promise<KategoriKustom[]> {
+  const { supabase } = await denganPengguna();
+  const { data, error } = await supabase
+    .from("categories")
+    .select("id, name, tipe, is_default")
+    .order("created_at", { ascending: true });
+  if (error) return [];
+  return (data ?? []) as KategoriKustom[];
+}
+
+export async function semuaStok(): Promise<StokSparepart[]> {
+  const { supabase } = await denganPengguna();
+  const { data, error } = await supabase
+    .from("stock_items")
+    .select("id, nama_item, qty_sisa, harga_beli, updated_at")
+    .order("updated_at", { ascending: false });
+  if (error) return [];
+  return (data ?? []) as StokSparepart[];
+}
+
+export async function klaimGaransi(jobId: string): Promise<KlaimGaransi[]> {
+  const { supabase } = await denganPengguna();
+  const { data, error } = await supabase
+    .from("warranty_claims")
+    .select("id, job_id, tanggal, keluhan, biaya_tambahan, transaction_id, created_at")
+    .eq("job_id", jobId)
+    .order("created_at", { ascending: false });
+  if (error) return [];
+  return (data ?? []) as KlaimGaransi[];
 }
