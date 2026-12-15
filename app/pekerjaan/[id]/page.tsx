@@ -7,11 +7,12 @@ import { PanelGaransi } from "@/components/panel-garansi";
 import { PESAN_FOTO_GAGAL } from "@/components/isian-tanda-terima";
 import { PanelNotaWa } from "@/components/panel-nota-wa";
 import { PanelPembayaran } from "@/components/panel-pembayaran";
+import { PanelStokPekerjaan } from "@/components/panel-stok-pekerjaan";
 import { PanelTandaTerima } from "@/components/panel-tanda-terima";
 import { TombolStatus } from "@/components/tombol-status";
 import { BarisTransaksi, Kosong, LencanaStatus, Memuat } from "@/components/umum";
-import { kategoriKustom, klaimGaransi, satuPekerjaan, semuaPekerjaan, transaksi, urlFotoPerangkat } from "@/lib/data";
-import { janjiAktif, labelUntung, namaPekerjaan, pengeluaranPekerjaan, sudahDibayar, totalTagihan, untungPekerjaan } from "@/lib/domain/pekerjaan";
+import { kategoriKustom, klaimGaransi, pemakaianStok, satuPekerjaan, semuaPekerjaan, semuaStok, transaksi, urlFotoPerangkat } from "@/lib/data";
+import { janjiAktif, labelUntung, modalStokPekerjaan, namaPekerjaan, pengeluaranPekerjaan, sudahDibayar, totalTagihan, untungPekerjaan } from "@/lib/domain/pekerjaan";
 import { rupiah, tanggalId } from "@/lib/domain/uang";
 
 export default function DetailPekerjaan({ params, searchParams }: PageProps<"/pekerjaan/[id]">) {
@@ -31,12 +32,14 @@ async function Isi({
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [job, daftar, klaim, semuaJobs, kustom] = await Promise.all([
+  const [job, daftar, klaim, semuaJobs, kustom, pakai, stok] = await Promise.all([
     satuPekerjaan(id),
     transaksi({ jobId: id }),
     klaimGaransi(id),
     semuaPekerjaan(),
     kategoriKustom(),
+    pemakaianStok(id),
+    semuaStok(),
   ]);
   if (!job) notFound();
   const fotoUrl = await urlFotoPerangkat(job.foto_perangkat);
@@ -45,8 +48,9 @@ async function Isi({
     keluar: kustom.filter((k) => k.tipe === "keluar").map((k) => k.name),
     masuk: kustom.filter((k) => k.tipe === "masuk").map((k) => k.name),
   };
-  const keluar = pengeluaranPekerjaan(job.id, daftar);
-  const untung = untungPekerjaan(job, daftar);
+  // Pengeluaran di ringkasan = kas terkait + modal stok, agar tagihan − pengeluaran = untung.
+  const keluar = pengeluaranPekerjaan(job.id, daftar) + modalStokPekerjaan(job.id, pakai);
+  const untung = untungPekerjaan(job, daftar, pakai);
   const dibayar = sudahDibayar(job.id, daftar);
   const sisa = totalTagihan(job) - dibayar;
   // Hanya nama item yang masuk nota: harga modal dan nama toko tidak ikut (spec nota-pelanggan).
@@ -129,6 +133,7 @@ async function Isi({
           )}
           <TombolStatus jobId={job.id} status={job.status} />
           <PanelPembayaran jobId={job.id} sisa={sisa} bisaBayar={job.status !== "dibayar" && job.status !== "batal"} />
+          <PanelStokPekerjaan jobId={job.id} pemakaian={pakai} stok={stok} bisaUbah={job.status !== "dibayar" && job.status !== "batal"} />
 
           <section className="kartu space-y-2" aria-label="Kelola pekerjaan">
             <p className="text-xs font-semibold text-slate-600">Kelola data pekerjaan</p>

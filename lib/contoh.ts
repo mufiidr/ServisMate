@@ -263,7 +263,10 @@ export function dataContoh(hari: string) {
     { nama_item: "Timah solder 0.8mm", qty_sisa: 1, harga_beli: 25000 },
   ] as const;
 
+  // Satu elco dari stok sudah dipakai untuk TV Bu Rina (spec stok-sparepart).
+  const pemakaian = [{ job: "tv", nama_item: "Elco 450V 100uF", qty: 1, harga_beli: 7500 }] as const;
+
   const aturan = [{ toko: "Toko Sparepart Maju", kategori: "Sparepart" }] as const;
 
-  return { jobs, transaksi, stok, aturan };
+  return { jobs, transaksi, stok, pemakaian, aturan };
 }

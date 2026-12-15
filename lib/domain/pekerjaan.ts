@@ -92,8 +92,22 @@ export function sisaTagihan(job: Pick<Pekerjaan, "id"> & Tagihan, transaksi: Tra
 }
 
 /** Untung = total tagihan − pengeluaran terkait. */
-export function untungPekerjaan(job: Pick<Pekerjaan, "id"> & Tagihan, transaksi: TransaksiRingkas[]): number {
-  return totalTagihan(job) - pengeluaranPekerjaan(job.id, transaksi);
+export type PemakaianStok = { job_id: string; qty: number; harga_beli: number };
+
+/** Modal sparepart dari stok yang dipakai pekerjaan ini (spec untung-pekerjaan); bukan arus kas. */
+export function modalStokPekerjaan(jobId: string, pemakaian: PemakaianStok[]): number {
+  return pemakaian.filter((p) => p.job_id === jobId).reduce((n, p) => n + p.qty * p.harga_beli, 0);
+}
+
+/** Pesan penolakan pemakaian stok, atau null bila boleh (spec stok-sparepart). */
+export function tolakPakaiStok(status: StatusPekerjaan, nama: string, sisa: number, qty: number): string | null {
+  if (status === "dibayar" || status === "batal") return "Pekerjaan ini sudah tidak bisa diubah.";
+  if (qty > sisa) return `Stok ${nama} hanya tersisa ${sisa}`;
+  return null;
+}
+
+export function untungPekerjaan(job: Pick<Pekerjaan, "id"> & Tagihan, transaksi: TransaksiRingkas[], pemakaian: PemakaianStok[] = []): number {
+  return totalTagihan(job) - pengeluaranPekerjaan(job.id, transaksi) - modalStokPekerjaan(job.id, pemakaian);
 }
 
 export function labelUntung(untung: number): string {
@@ -107,7 +121,7 @@ export function namaPekerjaan(job: Pick<Pekerjaan, "perangkat" | "pelanggan">): 
 export type Peringatan = { jenis: "piutang" | "margin" | "tren" | "utang" | "janji" | "belum_diambil"; pesan: string; jobId?: string };
 
 /** Peringatan proaktif beranda (spec beranda-peringatan). */
-export function hitungPeringatan(jobs: Pekerjaan[], transaksi: TransaksiRingkas[], hariIni: string): Peringatan[] {
+export function hitungPeringatan(jobs: Pekerjaan[], transaksi: TransaksiRingkas[], hariIni: string, pemakaian: PemakaianStok[] = []): Peringatan[] {
   const hasil: Peringatan[] = [];
 
   for (const job of jobs) {
@@ -137,7 +151,7 @@ export function hitungPeringatan(jobs: Pekerjaan[], transaksi: TransaksiRingkas[
 
   for (const job of jobs) {
     if (job.status === "batal") continue;
-    const keluar = pengeluaranPekerjaan(job.id, transaksi);
+    const keluar = pengeluaranPekerjaan(job.id, transaksi) + modalStokPekerjaan(job.id, pemakaian);
     const tagihan = totalTagihan(job);
     const untung = tagihan - keluar;
     if (keluar > 0 && tagihan > 0 && untung < tagihan * 0.2) {

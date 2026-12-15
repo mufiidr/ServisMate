@@ -3,7 +3,7 @@ import { putuskan, totalCocok, type FaktaOtonomi } from "./otonomi";
 import { FormPekerjaan } from "./form-pekerjaan";
 import {
   bisaBatal, bisaTungguSparepart, hitungPeringatan, LABEL_STATUS, labelUntung, rencanaBatal, sisaTagihan, STATUS_AKTIF, STATUS_BERIKUTNYA,
-  sudahDibayar, tolakJanji, tolakPembayaran, tolakTagihanBaru, totalTagihan, untungPekerjaan, type Pekerjaan, type TransaksiRingkas,
+  modalStokPekerjaan, sudahDibayar, tolakJanji, tolakPakaiStok, tolakPembayaran, tolakTagihanBaru, totalTagihan, untungPekerjaan, type Pekerjaan, type TransaksiRingkas,
 } from "./pekerjaan";
 import { diambilPribadi, pengeluaranUsaha, ringkasMetode, tolakKaitanPribadi, rupiah, tanggalId } from "./uang";
 import { peringatanUtang, tempoDariForm, totalUtang } from "./utang";
@@ -315,5 +315,28 @@ describe("ambil pribadi", () => {
     expect(tolakKaitanPribadi("Ambil Pribadi", "job-1")).toBe("Ambil pribadi tidak bisa dikaitkan ke pekerjaan");
     expect(tolakKaitanPribadi("Ambil Pribadi", null)).toBeNull();
     expect(tolakKaitanPribadi("Sparepart", "job-1")).toBeNull();
+  });
+});
+
+describe("pakai stok", () => {
+  it("untung dipotong modal stok", () => {
+    const job = { id: "k", tarif_jasa: 250000, harga_sparepart: 0 };
+    const tx = [{ tanggal: "2026-12-10", total: 50000, tipe: "keluar" as const, kategori: "Sparepart", job_id: "k", menunggu_konfirmasi: false }];
+    const pakai = [{ job_id: "k", qty: 2, harga_beli: 15000 }, { job_id: "lain", qty: 9, harga_beli: 1000 }];
+    expect(modalStokPekerjaan("k", pakai)).toBe(30000);
+    expect(labelUntung(untungPekerjaan(job, tx, pakai))).toBe("Untung Rp170.000");
+    expect(untungPekerjaan(job, tx)).toBe(200000);
+  });
+
+  it("validasi pakai stok", () => {
+    expect(tolakPakaiStok("dikerjakan", "Kapasitor 2uF", 1, 2)).toBe("Stok Kapasitor 2uF hanya tersisa 1");
+    expect(tolakPakaiStok("dikerjakan", "Kapasitor 2uF", 3, 2)).toBeNull();
+    expect(tolakPakaiStok("dibayar", "Kapasitor 2uF", 3, 1)).toBe("Pekerjaan ini sudah tidak bisa diubah.");
+  });
+
+  it("margin tipis karena stok", () => {
+    const job: Pekerjaan = { id: "hp", pelanggan: "Andi", perangkat: "HP", status: "dikerjakan", tarif_jasa: 200000, harga_sparepart: 0, tanggal_selesai: null };
+    const p = hitungPeringatan([job], [], "2026-12-15", [{ job_id: "hp", qty: 1, harga_beli: 180000 }]);
+    expect(p.map((x) => x.pesan)).toEqual(["Servis HP Andi: sparepart Rp180.000, tagihan Rp200.000, untung hanya Rp20.000."]);
   });
 });

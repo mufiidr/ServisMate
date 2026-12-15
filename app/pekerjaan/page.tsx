@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { AksiPekerjaan } from "@/components/aksi-pekerjaan";
 import { Ikon } from "@/components/ikon";
 import { Judul, Kosong, LencanaStatus, Memuat } from "@/components/umum";
-import { semuaPekerjaan, transaksiRingkas } from "@/lib/data";
+import { pemakaianStok, semuaPekerjaan, transaksiRingkas } from "@/lib/data";
 import { janjiAktif, labelUntung, namaPekerjaan, untungPekerjaan } from "@/lib/domain/pekerjaan";
 import { tanggalId } from "@/lib/domain/uang";
 
@@ -30,7 +30,7 @@ export default function HalamanPekerjaan() {
 }
 
 async function Daftar() {
-  const [jobs, transaksi] = await Promise.all([semuaPekerjaan(), transaksiRingkas()]);
+  const [jobs, transaksi, pakai] = await Promise.all([semuaPekerjaan(), transaksiRingkas(), pemakaianStok()]);
   if (!jobs.length)
     return (
       <Kosong ikon="kunci" judul="Belum ada pekerjaan">
@@ -40,7 +40,7 @@ async function Daftar() {
   return (
     <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 lg:gap-4">
       {jobs.map((j) => {
-        const untung = untungPekerjaan(j, transaksi);
+        const untung = untungPekerjaan(j, transaksi, pakai);
         return (
           <li key={j.id} className="kartu flex flex-col justify-between gap-3 transition hover:ring-brand/25">
             <Link href={`/pekerjaan/${j.id}`} className="block">

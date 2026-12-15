@@ -1,5 +1,5 @@
 import "server-only";
-import type { Pekerjaan, StatusPekerjaan, TransaksiRingkas } from "./domain/pekerjaan";
+import type { Pekerjaan, PemakaianStok, StatusPekerjaan, TransaksiRingkas } from "./domain/pekerjaan";
 import type { Pilihan } from "./agent/agen";
 import { denganPengguna } from "./supabase/server";
 
@@ -160,6 +160,19 @@ export async function semuaStok(): Promise<StokSparepart[]> {
     .order("updated_at", { ascending: false });
   if (error) return [];
   return (data ?? []) as StokSparepart[];
+}
+
+export type Pemakaian = PemakaianStok & { id: string; nama_item: string; stock_item_id: string | null; created_at: string };
+
+/** Pemakaian stok milik pengguna; volume kecil, jadi daftar/beranda memuat semuanya sekali. */
+export async function pemakaianStok(jobId?: string): Promise<Pemakaian[]> {
+  const { supabase } = await denganPengguna();
+  let q = supabase.from("stock_usages").select("id, job_id, stock_item_id, nama_item, qty, harga_beli, created_at").order("created_at", { ascending: true });
+  if (jobId) q = q.eq("job_id", jobId);
+  const { data, error } = await q;
+  // Tabel belum dimigrasi: perlakukan sebagai tanpa pemakaian agar halaman tetap jalan.
+  if (error) return [];
+  return (data ?? []) as Pemakaian[];
 }
 
 export async function klaimGaransi(jobId: string): Promise<KlaimGaransi[]> {

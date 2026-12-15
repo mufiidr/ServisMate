@@ -32,7 +32,7 @@ Kode KF mengacu ke proposal teknis V4 §2.1. Prioritas mengikuti proposal §7.
 | 14 | `tambah-pwa-offline` | KF-14 | Nilai plus | 5 | frontend-developer, devops-engineer | ⬜ |
 | 15 | `tambah-nota-tagihan` | KF-11 | Bila sempat | 6 | ai-agent-engineer, frontend-developer | ⬜ |
 | 16 | `tambah-perbandingan-harga` | KF-19 | Bila sempat | 6 | ai-agent-engineer | ⬜ |
-| 17 | `pakai-stok-ke-pekerjaan` (stok sisa sudah ada; change ini melengkapi pemakaian stok) | KF-20 | Bila sempat | 6 | backend-architect | 🟨 |
+| 17 | `pakai-stok-ke-pekerjaan` (stok sisa sudah ada; change ini melengkapi pemakaian stok) | KF-20 | Bila sempat | 6 | backend-architect | 🟦 |
 | 18 | `tambah-pelacak-garansi` | KF-18 | Bila sempat | 6 | backend-architect | ⬜ |
 | 19 | `tambah-laporan-modal` | KF-17 | Bila sempat | 6 | backend-architect | ⬜ |
 | 20 | `tambah-ringkasan-mingguan` | KF-21 | Bila sempat | 6 | devops-engineer | ⬜ |

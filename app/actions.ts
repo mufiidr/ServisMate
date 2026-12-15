@@ -8,7 +8,7 @@ import { dataContoh } from "@/lib/contoh";
 import { FormPekerjaan, FormUbahPekerjaan, OngkosCek, pathFotoValid } from "@/lib/domain/form-pekerjaan";
 import {
   bisaBatal, bisaTungguSparepart, rencanaBatal, sisaTagihan, STATUS_BERIKUTNYA, sudahDibayar, tolakPembayaran, tolakTagihanBaru,
-  tolakJanji, totalTagihan, type StatusPekerjaan, type TransaksiRingkas } from "@/lib/domain/pekerjaan";
+  tolakJanji, totalTagihan, type StatusPekerjaan, type TransaksiRingkas, tolakPakaiStok } from "@/lib/domain/pekerjaan";
 import { hariIni, KATEGORI_KELUAR, KATEGORI_MASUK, METODE_BAYAR, rupiah, tambahHari, tolakKaitanPribadi } from "@/lib/domain/uang";
 import { tempoDariForm } from "@/lib/domain/utang";
 import { denganPengguna } from "@/lib/supabase/server";
@@ -283,7 +283,7 @@ export async function jawabPertanyaan(pertanyaanId: string, nilai: string): Prom
 
 async function masukkanContohKeDb() {
   const { supabase } = await denganPengguna();
-  const { jobs, transaksi, stok, aturan } = dataContoh(hariIni());
+  const { jobs, transaksi, stok, pemakaian, aturan } = dataContoh(hariIni());
 
   const barisJobsLengkap = jobs.map(({ kunci: _, ...baris }) => {
     void _;
@@ -357,11 +357,21 @@ async function masukkanContohKeDb() {
     }
   }
 
+  const idStok = new Map<string, string>();
   for (const s of stok) {
-    const { error: stokErr } = await supabase
+    const { data: st, error: stokErr } = await supabase
       .from("stock_items")
-      .insert({ nama_item: s.nama_item, qty_sisa: s.qty_sisa, harga_beli: s.harga_beli });
-    if (stokErr) break;
+      .insert({ nama_item: s.nama_item, qty_sisa: s.qty_sisa, harga_beli: s.harga_beli })
+      .select("id")
+      .single();
+    if (stokErr || !st) break;
+    idStok.set(s.nama_item, st.id as string);
+  }
+  for (const p of pemakaian) {
+    // Gagal diam-diam bila migrasi stock_usages belum dijalankan; data contoh lain tetap terisi.
+    await supabase.from("stock_usages").insert({
+      job_id: idJob[p.job], stock_item_id: idStok.get(p.nama_item) ?? null, nama_item: p.nama_item, qty: p.qty, harga_beli: p.harga_beli,
+    });
   }
   for (const a of aturan) {
     const { data: ada } = await supabase.from("category_rules").select("id").ilike("toko", persis(a.toko)).maybeSingle();
@@ -384,6 +394,8 @@ export async function resetDanIsiDataContoh(): Promise<HasilAksi> {
   await supabase.from("agent_questions").delete().eq("user_id", userId);
   await supabase.from("warranty_claims").delete().eq("user_id", userId);
   await supabase.from("transactions").delete().eq("user_id", userId);
+  // Di Postgres ikut terhapus lewat cascade jobs; mock tidak punya cascade.
+  await supabase.from("stock_usages").delete().eq("user_id", userId);
   await supabase.from("jobs").delete().eq("user_id", userId);
   await supabase.from("stock_items").delete().eq("user_id", userId);
   await supabase.from("category_rules").delete().eq("user_id", userId);
@@ -694,4 +706,79 @@ export async function lunasiUtang(txId: string): Promise<HasilAksi> {
   }
   revalidatePath("/", "layout");
   return { ok: true, pesan: "Utang ditandai sudah dibayar." };
+}
+
+/** Pakai sparepart dari stok untuk pekerjaan (spec stok-sparepart). Tidak membuat transaksi. */
+export async function pakaiStok(_: HasilAksi, form: FormData): Promise<HasilAksi> {
+  const parsed = z
+    .object({
+      job_id: z.uuid("Pekerjaan tidak valid"),
+      stock_item_id: z.uuid("Pilih sparepart dari stok"),
+      qty: z.coerce.number({ message: "Jumlah harus angka" }).int("Jumlah harus bilangan bulat").min(1, "Jumlah minimal 1"),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { ok: false, pesan: parsed.error.issues[0].message };
+  const { job_id, stock_item_id, qty } = parsed.data;
+  const { supabase } = await denganPengguna();
+
+  const [{ data: job }, { data: stok }] = await Promise.all([
+    supabase.from("jobs").select("status").eq("id", job_id).maybeSingle(),
+    supabase.from("stock_items").select("nama_item, qty_sisa, harga_beli").eq("id", stock_item_id).maybeSingle(),
+  ]);
+  if (!job) return { ok: false, pesan: "Pekerjaan tidak ditemukan." };
+  if (!stok) return { ok: false, pesan: "Stok tidak ditemukan. Muat ulang halaman." };
+  const lama = Number(stok.qty_sisa);
+  const tolak = tolakPakaiStok(job.status as StatusPekerjaan, stok.nama_item, lama, qty);
+  if (tolak) return { ok: false, pesan: tolak };
+
+  // Kunci optimistik pada qty_sisa; baris dihapus bila habis, mengikuti ubahQtyStok.
+  const sisa = lama - qty;
+  const { data: diubah, error: e1 } = sisa === 0
+    ? await supabase.from("stock_items").delete().eq("id", stock_item_id).eq("qty_sisa", lama).select("id")
+    : await supabase.from("stock_items").update({ qty_sisa: sisa, updated_at: new Date().toISOString() }).eq("id", stock_item_id).eq("qty_sisa", lama).select("id");
+  if (e1) return { ok: false, pesan: "Gagal memakai stok." };
+  if (!diubah?.length) return { ok: false, pesan: "Stok berubah. Muat ulang halaman." };
+
+  const { error: e2 } = await supabase.from("stock_usages").insert({
+    job_id, stock_item_id: sisa === 0 ? null : stock_item_id, nama_item: stok.nama_item, qty, harga_beli: Number(stok.harga_beli),
+  });
+  if (e2) {
+    // Kompensasi: stok tidak boleh berkurang tanpa catatan pemakaian.
+    if (sisa === 0) await supabase.from("stock_items").insert({ nama_item: stok.nama_item, qty_sisa: lama, harga_beli: stok.harga_beli });
+    else await supabase.from("stock_items").update({ qty_sisa: lama }).eq("id", stock_item_id);
+    return { ok: false, pesan: "Gagal mencatat pemakaian stok." };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, pesan: `${stok.nama_item} × ${qty} dipakai untuk pekerjaan ini.` };
+}
+
+/** Batalkan pemakaian stok dan kembalikan jumlahnya (spec stok-sparepart: Kembalikan pemakaian ke stok). */
+export async function kembalikanStok(usageId: string): Promise<HasilAksi> {
+  const id = z.uuid().safeParse(usageId);
+  if (!id.success) return { ok: false, pesan: "Pemakaian tidak valid." };
+  const { supabase } = await denganPengguna();
+  const { data: pakai } = await supabase
+    .from("stock_usages").select("job_id, stock_item_id, nama_item, qty, harga_beli").eq("id", id.data).maybeSingle();
+  if (!pakai) return { ok: false, pesan: "Pemakaian sudah dikembalikan." };
+  const { data: job } = await supabase.from("jobs").select("status").eq("id", pakai.job_id).maybeSingle();
+  if (!job || job.status === "dibayar" || job.status === "batal") return { ok: false, pesan: "Pekerjaan ini sudah tidak bisa diubah." };
+
+  // Hapus pemakaian dulu agar klik ganda tidak menambah stok dua kali.
+  const { data: dihapus, error: e1 } = await supabase.from("stock_usages").delete().eq("id", id.data).select("id");
+  if (e1) return { ok: false, pesan: "Gagal mengembalikan stok." };
+  if (!dihapus?.length) return { ok: false, pesan: "Pemakaian sudah dikembalikan." };
+
+  // Stok asal terhapus (habis): gabung ke baris bernama dan berharga sama bila ada, agar tidak kembar.
+  const { data: asal } = pakai.stock_item_id
+    ? await supabase.from("stock_items").select("id, qty_sisa").eq("id", pakai.stock_item_id).maybeSingle()
+    : await supabase.from("stock_items").select("id, qty_sisa").ilike("nama_item", persis(pakai.nama_item)).eq("harga_beli", pakai.harga_beli).limit(1).maybeSingle();
+  const { error: e2 } = asal
+    ? await supabase.from("stock_items").update({ qty_sisa: Number(asal.qty_sisa) + pakai.qty, updated_at: new Date().toISOString() }).eq("id", asal.id)
+    : await supabase.from("stock_items").insert({ nama_item: pakai.nama_item, qty_sisa: pakai.qty, harga_beli: pakai.harga_beli });
+  if (e2) {
+    await supabase.from("stock_usages").insert({ ...pakai });
+    return { ok: false, pesan: "Gagal mengembalikan stok." };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, pesan: `${pakai.nama_item} × ${pakai.qty} dikembalikan ke stok.` };
 }

@@ -7,7 +7,7 @@ import { KartuPertanyaan } from "@/components/kartu-pertanyaan";
 import { PanelAnalisis } from "@/components/panel-analisis";
 import { PasangPwa } from "@/components/pasang-pwa";
 import { TombolIsiContoh } from "@/components/tombol-contoh";
-import { pertanyaanMenunggu, semuaPekerjaan, transaksiRingkas } from "@/lib/data";
+import { pemakaianStok, pertanyaanMenunggu, semuaPekerjaan, transaksiRingkas } from "@/lib/data";
 import { hitungPeringatan, namaPekerjaan, sisaTagihan, STATUS_AKTIF, type Peringatan, type StatusPekerjaan } from "@/lib/domain/pekerjaan";
 import { hariIni, rupiah, tanggalId } from "@/lib/domain/uang";
 import { totalUtang } from "@/lib/domain/utang";
@@ -31,7 +31,7 @@ const PERINGATAN: Record<Peringatan["jenis"], { ikon: NamaIkon; warna: string }>
 };
 
 async function IsiBeranda() {
-  const [jobs, transaksi, pertanyaan] = await Promise.all([semuaPekerjaan(), transaksiRingkas(), pertanyaanMenunggu()]);
+  const [jobs, transaksi, pertanyaan, pakai] = await Promise.all([semuaPekerjaan(), transaksiRingkas(), pertanyaanMenunggu(), pemakaianStok()]);
   const hari = hariIni(); // setelah IO, agar tidak ikut prerender
   const belumLunas = jobs.filter((j) => (STATUS_AKTIF as readonly string[]).includes(j.status));
   const hitung = (...s: StatusPekerjaan[]) => jobs.filter((j) => s.includes(j.status)).length;
@@ -41,7 +41,7 @@ async function IsiBeranda() {
     dibayar: hitung("dibayar"),
   };
   const belumDibayar = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + Math.max(sisaTagihan(j, transaksi), 0), 0);
-  const peringatan = hitungPeringatan(belumLunas, transaksi, hari);
+  const peringatan = hitungPeringatan(belumLunas, transaksi, hari, pakai);
   const utang = totalUtang(transaksi);
   // Tautan "Ingatkan via WA" untuk barang belum diambil; hanya bila no. HP terisi (spec beranda-peringatan).
   const waPengingat = (jobId?: string) => {
