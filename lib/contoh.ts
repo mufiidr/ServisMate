@@ -232,6 +232,18 @@ export function dataContoh(hari: string) {
       langkah: [],
     },
     {
+      // Uang pribadi (spec uang-pribadi): tidak terkait pekerjaan, bukan biaya usaha.
+      job: null,
+      tanggal: h(0),
+      toko: null,
+      total: 50000,
+      kategori: "Ambil Pribadi",
+      tipe: "keluar",
+      item: "Makan siang",
+      input_method: "chat",
+      langkah: ["Dicatat sebagai uang pribadi, tidak dikaitkan ke pekerjaan", "Menyimpan otomatis"],
+    },
+    {
       // Utang toko (spec utang-toko): 15 hari, di luar dua minggu tren sparepart, memicu peringatan utang lama.
       job: null,
       tanggal: h(15),

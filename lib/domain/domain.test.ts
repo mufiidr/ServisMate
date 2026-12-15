@@ -5,7 +5,7 @@ import {
   bisaBatal, bisaTungguSparepart, hitungPeringatan, LABEL_STATUS, labelUntung, rencanaBatal, sisaTagihan, STATUS_AKTIF, STATUS_BERIKUTNYA,
   sudahDibayar, tolakJanji, tolakPembayaran, tolakTagihanBaru, totalTagihan, untungPekerjaan, type Pekerjaan, type TransaksiRingkas,
 } from "./pekerjaan";
-import { ringkasMetode, rupiah, tanggalId } from "./uang";
+import { diambilPribadi, pengeluaranUsaha, ringkasMetode, tolakKaitanPribadi, rupiah, tanggalId } from "./uang";
 import { peringatanUtang, tempoDariForm, totalUtang } from "./utang";
 
 const keluar = (total: number, job_id: string | null, tanggal = "2026-12-10", kategori = "Sparepart"): TransaksiRingkas => ({
@@ -127,8 +127,14 @@ describe("validasi total", () => {
 describe("aturan otonomi", () => {
   const dasar: FaktaOtonomi = {
     sumber: "foto", aturanAda: true, jumlahKandidat: 1, confidence: 0.9,
-    adaItemRagu: false, totalCocok: true, duplikat: false, total: 45000,
+    adaItemRagu: false, totalCocok: true, duplikat: false, total: 45000, pribadi: false,
   };
+  it("ambil pribadi: chat yakin tanpa pekerjaan, nominal besar berisiko, foto ragu", () => {
+    const pribadi = { ...dasar, pribadi: true, jumlahKandidat: 0, aturanAda: false };
+    expect(putuskan({ ...pribadi, sumber: "chat", total: 50000 })).toBe("yakin");
+    expect(putuskan({ ...pribadi, sumber: "chat", total: 1_500_000 })).toBe("berisiko");
+    expect(putuskan({ ...pribadi, sumber: "foto", aturanAda: true })).toBe("ragu");
+  });
   it("yakin: aturan ada, satu kandidat, data jelas", () => expect(putuskan(dasar)).toBe("yakin"));
   it("ragu: toko baru", () => expect(putuskan({ ...dasar, aturanAda: false })).toBe("ragu"));
   it("ragu: dua kandidat walau model ingin simpan", () => expect(putuskan({ ...dasar, jumlahKandidat: 2 })).toBe("ragu"));
@@ -291,5 +297,23 @@ describe("janji selesai", () => {
     expect(FormPekerjaan.parse({ ...dasar, janji_selesai: "" }).janji_selesai).toBeNull();
     expect(FormPekerjaan.parse({ ...dasar, janji_selesai: "2026-12-18" }).janji_selesai).toBe("2026-12-18");
     expect(FormPekerjaan.safeParse({ ...dasar, janji_selesai: "18/12/2026" }).success).toBe(false);
+  });
+});
+
+describe("ambil pribadi", () => {
+  const tx = (total: number, tipe: "masuk" | "keluar", kategori: string, menunggu_konfirmasi = false) => ({ total, tipe, kategori, menunggu_konfirmasi });
+  it("laporan bulanan memisahkan pribadi dari biaya usaha", () => {
+    const t = [
+      tx(1000000, "masuk", "Ongkos Servis"), tx(400000, "keluar", "Sparepart"),
+      tx(150000, "keluar", "Ambil Pribadi"), tx(999000, "keluar", "Ambil Pribadi", true),
+    ];
+    expect(pengeluaranUsaha(t)).toBe(400000);
+    expect(1000000 - pengeluaranUsaha(t)).toBe(600000);
+    expect(diambilPribadi(t)).toBe(150000);
+  });
+  it("ambil pribadi tidak bisa dikaitkan ke pekerjaan", () => {
+    expect(tolakKaitanPribadi("Ambil Pribadi", "job-1")).toBe("Ambil pribadi tidak bisa dikaitkan ke pekerjaan");
+    expect(tolakKaitanPribadi("Ambil Pribadi", null)).toBeNull();
+    expect(tolakKaitanPribadi("Sparepart", "job-1")).toBeNull();
   });
 });

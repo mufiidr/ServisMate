@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { hapusTransaksi, lunasiUtang, ubahTransaksi, type HasilAksi } from "@/app/actions";
 import { Ikon } from "@/components/ikon";
 import { PilihMetode } from "@/components/panel-pembayaran";
-import { KATEGORI_KELUAR, KATEGORI_MASUK, rupiah, TEMPAT_BELANJA, type MetodeBayar } from "@/lib/domain/uang";
+import { KATEGORI_KELUAR, KATEGORI_MASUK, KATEGORI_PRIBADI, rupiah, TEMPAT_BELANJA, type MetodeBayar } from "@/lib/domain/uang";
 
 /** Checkbox "Belum dibayar (tempo)"; hanya dirender untuk Pengeluaran. */
 export function CentangTempo({ awal = false }: { awal?: boolean }) {
@@ -49,6 +49,7 @@ export function AksiTransaksi({
   const router = useRouter();
   const [mode, setMode] = useState<"lihat" | "edit" | "hapus">("lihat");
   const [tipe, setTipe] = useState<"masuk" | "keluar">(tx.tipe);
+  const [pribadi, setPribadi] = useState(tx.kategori === KATEGORI_PRIBADI);
   const [galatHapus, setGalatHapus] = useState<string | null>(null);
   const [prosesHapus, mulaiHapus] = useTransition();
   const [galatLunas, setGalatLunas] = useState<string | null>(null);
@@ -89,7 +90,10 @@ export function AksiTransaksi({
                 name="tipe"
                 value={t}
                 checked={tipe === t}
-                onChange={() => setTipe(t)}
+                onChange={() => {
+                  setTipe(t);
+                  setPribadi(t === tx.tipe && tx.kategori === KATEGORI_PRIBADI);
+                }}
                 className="sr-only"
               />
               <Ikon nama={t} className="h-3.5 w-3.5" />
@@ -126,6 +130,7 @@ export function AksiTransaksi({
               name="kategori"
               key={tipe}
               defaultValue={opsiKategori.includes(tx.kategori) ? tx.kategori : opsiKategori[0]}
+              onChange={(e) => setPribadi(e.target.value === KATEGORI_PRIBADI)}
               className="input min-h-10 text-sm"
             >
               {opsiKategori.map((k) => (
@@ -159,6 +164,9 @@ export function AksiTransaksi({
               <CentangTempo awal={tx.tempo} />
             </div>
           )}
+          {pribadi ? (
+            <input type="hidden" name="job_id" value="" />
+          ) : (
           <label className="block">
             <span className="label text-xs">Pekerjaan terkait</span>
             <select name="job_id" defaultValue={tx.job_id ?? ""} className="input min-h-10 text-sm">
@@ -170,6 +178,7 @@ export function AksiTransaksi({
               ))}
             </select>
           </label>
+          )}
           <label className="block">
             <span className="label text-xs">Status</span>
             <select name="status" defaultValue={tx.status} className="input min-h-10 text-sm">
@@ -283,6 +292,7 @@ export function AksiTransaksi({
         type="button"
         onClick={() => {
           setTipe(tx.tipe);
+          setPribadi(tx.kategori === KATEGORI_PRIBADI);
           setMode("edit");
         }}
         className="tombol-garis min-h-10 px-3 text-xs whitespace-nowrap"

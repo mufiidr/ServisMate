@@ -6,7 +6,7 @@ import { PanelEksporLaporan } from "@/components/panel-ekspor-laporan";
 import { BarisTransaksi, Judul, Kosong, Memuat } from "@/components/umum";
 import { kategoriKustom, semuaPekerjaan, transaksi } from "@/lib/data";
 import { namaPekerjaan, sisaTagihan } from "@/lib/domain/pekerjaan";
-import { hariIni, ringkasMetode, rupiah } from "@/lib/domain/uang";
+import { diambilPribadi, hariIni, ringkasMetode, rupiah } from "@/lib/domain/uang";
 import { utangAktif } from "@/lib/domain/utang";
 
 export const metadata = { title: "Riwayat" };
@@ -64,6 +64,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
     sisa_tagihan: sisaTagihan(j, semua),
   }));
   const metodeBulanIni = ringkasMetode(semua, hari.slice(0, 7));
+  const pribadiBulanIni = diambilPribadi(semua.filter((t) => t.tanggal.startsWith(hari.slice(0, 7))));
   const dataTransaksiAnalisis = daftar.map((t) => ({
     tanggal: t.tanggal,
     total: t.total,
@@ -114,6 +115,12 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
           <dd className="angka text-lg font-bold text-brand">{rupiah(metodeBulanIni.nonTunai)}</dd>
         </div>
       </dl>
+      {pribadiBulanIni > 0 && (
+        <p className="flex items-center justify-between rounded-xl bg-white px-4 py-2.5 text-sm ring-1 ring-brand/10">
+          <span className="text-slate-600">Diambil pribadi bulan ini</span>
+          <span className="angka font-bold text-slate-900">{rupiah(pribadiBulanIni)}</span>
+        </p>
+      )}
       </section>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-5">

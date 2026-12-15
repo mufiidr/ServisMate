@@ -26,7 +26,7 @@ Kode KF mengacu ke proposal teknis V4 §2.1. Prioritas mengikuti proposal §7.
 | 11b | `tambah-pembayaran-bertahap` | KF pekerjaan servis, KF-11, KF-13 | Nilai plus | 6 | backend-architect, frontend-developer | 🟦 |
 | 11c | `tambah-utang-toko` | KF-03, KF-13, peringatan beranda | Nilai plus | 6 | backend-architect, frontend-developer | 🟦 |
 | 11d | `tambah-janji-selesai` | Peringatan beranda, KF-11 | Nilai plus | 6 | backend-architect, frontend-developer | 🟦 |
-| 11e | `tambah-catat-prive` | KF-03, KF-08, KF-13, KF-17 | Nilai plus | 6 | ai-agent-engineer, backend-architect | 🟨 |
+| 11e | `tambah-catat-prive` | KF-03, KF-08, KF-13, KF-17 | Nilai plus | 6 | ai-agent-engineer, backend-architect | 🟦 |
 | 12 | `tambah-asisten-tarif` | KF-16 | Nilai plus | 5 | ai-agent-engineer | ⬜ |
 | 13 | `tambah-riwayat-ringkasan` | KF-13 | Nilai plus | 5 | frontend-developer | ⬜ |
 | 14 | `tambah-pwa-offline` | KF-14 | Nilai plus | 5 | frontend-developer, devops-engineer | ⬜ |

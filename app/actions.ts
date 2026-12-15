@@ -9,7 +9,7 @@ import { FormPekerjaan, FormUbahPekerjaan, OngkosCek, pathFotoValid } from "@/li
 import {
   bisaBatal, bisaTungguSparepart, rencanaBatal, sisaTagihan, STATUS_BERIKUTNYA, sudahDibayar, tolakPembayaran, tolakTagihanBaru,
   tolakJanji, totalTagihan, type StatusPekerjaan, type TransaksiRingkas } from "@/lib/domain/pekerjaan";
-import { hariIni, KATEGORI_KELUAR, KATEGORI_MASUK, METODE_BAYAR, rupiah, tambahHari } from "@/lib/domain/uang";
+import { hariIni, KATEGORI_KELUAR, KATEGORI_MASUK, METODE_BAYAR, rupiah, tambahHari, tolakKaitanPribadi } from "@/lib/domain/uang";
 import { tempoDariForm } from "@/lib/domain/utang";
 import { denganPengguna } from "@/lib/supabase/server";
 
@@ -205,6 +205,8 @@ const FormCatatCepat = z.object({
 export async function catatCepat(_: HasilAksi, form: FormData): Promise<HasilAksi> {
   const hasil = FormCatatCepat.safeParse(Object.fromEntries(form));
   if (!hasil.success) return { ok: false, pesan: hasil.error.issues[0].message };
+  const tolakP = tolakKaitanPribadi(hasil.data.kategori, hasil.data.job_id);
+  if (tolakP) return { ok: false, pesan: tolakP };
   const { supabase } = await denganPengguna();
   const bawaan = hasil.data.tipe === "keluar" ? (KATEGORI_KELUAR as readonly string[]) : KATEGORI_MASUK;
   if (!bawaan.includes(hasil.data.kategori)) {
@@ -246,6 +248,8 @@ export async function jawabPertanyaan(pertanyaanId: string, nilai: string): Prom
 
   const ubah: Record<string, unknown> = { menunggu_konfirmasi: false };
   let label = "Tetap disimpan";
+  const tolakP = tolakKaitanPribadi((q.transactions as unknown as { kategori: string } | null)?.kategori ?? "", nilai.startsWith("job:") ? nilai : null);
+  if (tolakP) return { ok: false, pesan: tolakP };
   if (nilai.startsWith("job:")) {
     const jobId = nilai.slice(4);
     const { data: job } = await supabase.from("jobs").select("id, perangkat, pelanggan").eq("id", jobId).maybeSingle();
@@ -620,6 +624,8 @@ export async function ubahTransaksi(_: HasilAksi, form: FormData): Promise<Hasil
   if (!parsed.success) return { ok: false, pesan: parsed.error.issues[0].message };
 
   const { id, tipe, total, toko, kategori, tanggal, job_id, status, catatan, metode } = parsed.data;
+  const tolakP = tolakKaitanPribadi(kategori, job_id);
+  if (tolakP) return { ok: false, pesan: tolakP };
   const { supabase } = await denganPengguna();
 
   const bawaan = tipe === "keluar" ? (KATEGORI_KELUAR as readonly string[]) : KATEGORI_MASUK;
