@@ -1,5 +1,5 @@
 import type { Content, FunctionDeclaration } from "@google/genai";
-import { namaPekerjaan } from "../domain/pekerjaan";
+import { namaPekerjaan, type StatusPekerjaan } from "../domain/pekerjaan";
 import { putuskan, totalCocok, type Keputusan } from "../domain/otonomi";
 import { hariIni, rupiah } from "../domain/uang";
 import { AgenError } from "./error";
@@ -8,7 +8,7 @@ import { INSTRUKSI_SISTEM } from "./instruksi";
 
 export const MAKS_LANGKAH = 8;
 
-export type JobAktif = { id: string; pelanggan: string; perangkat: string; kerusakan: string | null };
+export type JobAktif = { id: string; pelanggan: string; perangkat: string; kerusakan: string | null; status?: StatusPekerjaan };
 
 export type Pilihan = { label: string; nilai: string };
 
@@ -57,7 +57,7 @@ export type HasilAgen = {
 
 const TOOLS: FunctionDeclaration[] = [
   { name: "baca_struk", description: "Membaca foto struk yang dikirim teknisi: toko, tanggal, item, total, keyakinan. Hanya untuk input foto." },
-  { name: "cari_pekerjaan_aktif", description: "Daftar pekerjaan servis yang sedang dikerjakan (id, pelanggan, perangkat, kerusakan)." },
+  { name: "cari_pekerjaan_aktif", description: "Daftar pekerjaan servis aktif: diterima, dikerjakan, menunggu sparepart, atau siap diambil (id, pelanggan, perangkat, kerusakan, status). Pekerjaan menunggu sparepart paling mungkin menerima struk sparepart." },
   { name: "cek_aturan", description: "Cek apakah toko ini pernah dikategorikan teknisi.", parametersJsonSchema: toJson(ArgsCekAturan) },
   { name: "cek_duplikat", description: "Cari transaksi dengan toko, tanggal, dan total yang sama.", parametersJsonSchema: toJson(ArgsCekDuplikat) },
   { name: "simpan_transaksi", description: "Simpan pengeluaran dan kaitkan ke pekerjaan. Server tetap menerapkan aturan otonomi dan bisa mengubahnya menjadi pertanyaan.", parametersJsonSchema: toJson(ArgsSimpan) },

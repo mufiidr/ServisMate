@@ -53,6 +53,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
     perangkat: j.perangkat,
     status: j.status,
     tarif_jasa: j.tarif_jasa,
+    harga_sparepart: j.harga_sparepart,
     tanggal_masuk: j.tanggal_masuk,
     tanggal_selesai: j.tanggal_selesai,
   }));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jalankanAgen, type Llm, type PanggilanTool, type Repo, type TransaksiBaru } from "./agen";
+import { jalankanAgen, type JobAktif, type Llm, type PanggilanTool, type Repo, type TransaksiBaru } from "./agen";
 import { AgenError } from "./error";
 
 const JOB_TV = { id: "tv", pelanggan: "Bu Rina", perangkat: "TV", kerusakan: "mati total, bagian power" };
@@ -17,7 +17,7 @@ const STRUK = {
   confidence: 0.9,
 };
 
-function repoTiruan(opsi: { aturan?: string; duplikat?: boolean; jobs?: typeof JOB_TV[] } = {}) {
+function repoTiruan(opsi: { aturan?: string; duplikat?: boolean; jobs?: JobAktif[] } = {}) {
   const tersimpan: TransaksiBaru[] = [];
   const repo: Repo = {
     jobsAktif: async () => opsi.jobs ?? [JOB_TV, JOB_KULKAS],
@@ -54,6 +54,21 @@ const alurFoto = (akhir: PanggilanTool) => [
 ];
 
 describe("agen pencatat", () => {
+  it("pekerjaan menunggu sparepart jadi kandidat → yakin bila satu-satunya", async () => {
+    const { repo, tersimpan } = repoTiruan({ aturan: "Sparepart", jobs: [{ ...JOB_KULKAS, status: "menunggu_sparepart" }] });
+    const hasil = await jalankanAgen({ jenis: "foto", path: "u/1.jpg" }, repo, llmTiruan(alurFoto(simpan(["kulkas"]))));
+    expect(hasil.keputusan).toBe("yakin");
+    expect(tersimpan[0].job_id).toBe("kulkas");
+  });
+
+  it("id pekerjaan batal/lunas (tidak ada di daftar aktif) diabaikan → ragu", async () => {
+    // Repo hanya mengembalikan STATUS_AKTIF, jadi pekerjaan TV yang batal tidak ada di daftar.
+    const { repo, tersimpan } = repoTiruan({ aturan: "Sparepart", jobs: [{ ...JOB_KULKAS, status: "dikerjakan" }] });
+    const hasil = await jalankanAgen({ jenis: "foto", path: "u/1.jpg" }, repo, llmTiruan(alurFoto(simpan(["tv"]))));
+    expect(hasil.keputusan).toBe("ragu");
+    expect(tersimpan[0].job_id).toBeNull();
+  });
+
   it("toko baru → ragu, kartu pertanyaan dengan tebakan dan alasan", async () => {
     const { repo, tersimpan } = repoTiruan();
     const hasil = await jalankanAgen({ jenis: "foto", path: "u/1.jpg" }, repo, llmTiruan(alurFoto(simpan(["tv"]))));

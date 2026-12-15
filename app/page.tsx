@@ -8,7 +8,7 @@ import { PanelAnalisis } from "@/components/panel-analisis";
 import { PasangPwa } from "@/components/pasang-pwa";
 import { TombolIsiContoh } from "@/components/tombol-contoh";
 import { pertanyaanMenunggu, semuaPekerjaan, transaksiRingkas } from "@/lib/data";
-import { hitungPeringatan, namaPekerjaan } from "@/lib/domain/pekerjaan";
+import { hitungPeringatan, namaPekerjaan, STATUS_AKTIF, totalTagihan, type StatusPekerjaan } from "@/lib/domain/pekerjaan";
 import { hariIni, tanggalId } from "@/lib/domain/uang";
 
 export default function Beranda() {
@@ -28,10 +28,14 @@ const PERINGATAN: Record<"piutang" | "margin" | "tren", { ikon: NamaIkon; warna:
 async function IsiBeranda() {
   const [jobs, transaksi, pertanyaan] = await Promise.all([semuaPekerjaan(), transaksiRingkas(), pertanyaanMenunggu()]);
   const hari = hariIni(); // setelah IO, agar tidak ikut prerender
-  const belumLunas = jobs.filter((j) => j.status !== "dibayar");
-  const hitung = (s: string) => jobs.filter((j) => j.status === s).length;
-  const jumlah = { dikerjakan: hitung("dikerjakan"), selesai: hitung("selesai"), dibayar: hitung("dibayar") };
-  const belumDibayar = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + j.tarif_jasa, 0);
+  const belumLunas = jobs.filter((j) => (STATUS_AKTIF as readonly string[]).includes(j.status));
+  const hitung = (...s: StatusPekerjaan[]) => jobs.filter((j) => s.includes(j.status)).length;
+  const jumlah = {
+    dikerjakan: hitung("diterima", "dikerjakan", "menunggu_sparepart"),
+    selesai: hitung("selesai"),
+    dibayar: hitung("dibayar"),
+  };
+  const belumDibayar = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + totalTagihan(j), 0);
   const peringatan = hitungPeringatan(belumLunas, transaksi, hari);
   const opsiPekerjaan = belumLunas.map((j) => ({ id: j.id, nama: namaPekerjaan(j) }));
   const dataPekerjaanAnalisis = jobs.map((j) => ({
@@ -40,6 +44,7 @@ async function IsiBeranda() {
     perangkat: j.perangkat,
     status: j.status,
     tarif_jasa: j.tarif_jasa,
+    harga_sparepart: j.harga_sparepart,
     tanggal_masuk: j.tanggal_masuk,
     tanggal_selesai: j.tanggal_selesai,
   }));

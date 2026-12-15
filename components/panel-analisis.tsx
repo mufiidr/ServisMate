@@ -9,6 +9,7 @@ export type DataPekerjaanAnalisis = {
   perangkat: string;
   status: string;
   tarif_jasa: number;
+  harga_sparepart: number;
   tanggal_masuk: string;
   tanggal_selesai: string | null;
 };

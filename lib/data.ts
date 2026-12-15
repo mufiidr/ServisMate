@@ -8,6 +8,11 @@ export type Job = Pekerjaan & {
   kerusakan: string | null;
   tanggal_masuk: string;
   garansi_hingga?: string | null;
+  merek_tipe: string | null;
+  nomor_seri: string | null;
+  kelengkapan: string | null;
+  kondisi_awal: string | null;
+  foto_perangkat: string | null;
   created_at: string;
 };
 
@@ -81,6 +86,14 @@ export async function semuaPekerjaan(status?: StatusPekerjaan[]): Promise<Job[]>
   let q = supabase.from("jobs").select("*").order("created_at", { ascending: false });
   if (status) q = q.in("status", status);
   return cek(await q);
+}
+
+/** Signed URL foto perangkat (60 menit); null bila tidak ada atau gagal. */
+export async function urlFotoPerangkat(path: string | null): Promise<string | null> {
+  if (!path) return null;
+  const { supabase } = await denganPengguna();
+  const { data } = await supabase.storage.from("struk").createSignedUrl(path, 3600);
+  return data?.signedUrl ?? null;
 }
 
 export async function satuPekerjaan(id: string): Promise<Job | null> {

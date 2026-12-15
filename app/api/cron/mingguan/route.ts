@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { semuaPekerjaan, transaksiRingkas } from "@/lib/data";
+import { totalTagihan } from "@/lib/domain/pekerjaan";
 import { hariIni, rupiah, tambahHari } from "@/lib/domain/uang";
 import { denganPengguna } from "@/lib/supabase/server";
 
@@ -23,7 +24,7 @@ export async function GET(req: Request) {
     const pendapatan = txMinggu.filter((t) => t.tipe === "masuk").reduce((n, t) => n + t.total, 0);
     const pengeluaran = txMinggu.filter((t) => t.tipe === "keluar").reduce((n, t) => n + t.total, 0);
     const untung = pendapatan - pengeluaran;
-    const piutang = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + j.tarif_jasa, 0);
+    const piutang = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + totalTagihan(j), 0);
 
     const isi = {
       periode: `${mingguMulai} s.d. ${hari}`,

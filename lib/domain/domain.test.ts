@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { putuskan, totalCocok, type FaktaOtonomi } from "./otonomi";
-import { hitungPeringatan, labelUntung, untungPekerjaan, type Pekerjaan, type TransaksiRingkas } from "./pekerjaan";
+import {
+  bisaBatal, bisaTungguSparepart, hitungPeringatan, LABEL_STATUS, labelUntung, STATUS_AKTIF, STATUS_BERIKUTNYA, totalTagihan,
+  untungPekerjaan, type Pekerjaan, type TransaksiRingkas,
+} from "./pekerjaan";
 import { rupiah, tanggalId } from "./uang";
 
 const keluar = (total: number, job_id: string | null, tanggal = "2026-12-10", kategori = "Sparepart"): TransaksiRingkas => ({
@@ -17,13 +20,45 @@ describe("uang", () => {
 
 describe("untung per pekerjaan", () => {
   it("untung dan rugi sesuai spec", () => {
-    expect(labelUntung(untungPekerjaan({ id: "a", tarif_jasa: 150000 }, [keluar(85000, "a")]))).toBe("Untung Rp65.000");
-    expect(labelUntung(untungPekerjaan({ id: "a", tarif_jasa: 100000 }, [keluar(130000, "a")]))).toBe("Rugi Rp30.000");
+    expect(labelUntung(untungPekerjaan({ id: "a", tarif_jasa: 150000, harga_sparepart: 0 }, [keluar(85000, "a")]))).toBe("Untung Rp65.000");
+    expect(labelUntung(untungPekerjaan({ id: "a", tarif_jasa: 100000, harga_sparepart: 0 }, [keluar(130000, "a")]))).toBe("Rugi Rp30.000");
+  });
+
+  it("sparepart yang ditagihkan ke pelanggan ikut dihitung", () => {
+    const job = { id: "a", tarif_jasa: 150000, harga_sparepart: 120000 };
+    expect(totalTagihan(job)).toBe(270000);
+    expect(labelUntung(untungPekerjaan(job, [keluar(85000, "a")]))).toBe("Untung Rp185.000");
   });
 
   it("mengabaikan transaksi pekerjaan lain, pemasukan, dan yang menunggu konfirmasi", () => {
     const t = [keluar(10000, "b"), { ...keluar(50000, "a"), tipe: "masuk" as const }, { ...keluar(20000, "a"), menunggu_konfirmasi: true }];
-    expect(untungPekerjaan({ id: "a", tarif_jasa: 100000 }, t)).toBe(100000);
+    expect(untungPekerjaan({ id: "a", tarif_jasa: 100000, harga_sparepart: 0 }, t)).toBe(100000);
+  });
+});
+
+describe("status pekerjaan", () => {
+  it("transisi tombol utama sesuai tabel design", () => {
+    expect(STATUS_BERIKUTNYA).toEqual({
+      diterima: "dikerjakan", dikerjakan: "selesai", menunggu_sparepart: "dikerjakan", selesai: "dibayar", dibayar: null, batal: null,
+    });
+  });
+  it("label baru", () => {
+    expect(LABEL_STATUS.selesai).toBe("Siap Diambil");
+    expect(LABEL_STATUS.dibayar).toBe("Lunas");
+    expect(LABEL_STATUS.menunggu_sparepart).toBe("Menunggu Sparepart");
+  });
+  it("tunggu sparepart hanya dari dikerjakan", () => {
+    expect(bisaTungguSparepart("dikerjakan")).toBe(true);
+    expect(bisaTungguSparepart("diterima")).toBe(false);
+    expect(bisaTungguSparepart("selesai")).toBe(false);
+  });
+  it("batal untuk semua status kecuali lunas dan batal", () => {
+    expect((["diterima", "dikerjakan", "menunggu_sparepart", "selesai"] as const).every(bisaBatal)).toBe(true);
+    expect(bisaBatal("dibayar")).toBe(false);
+    expect(bisaBatal("batal")).toBe(false);
+  });
+  it("pekerjaan aktif tidak mencakup lunas dan batal", () => {
+    expect(STATUS_AKTIF).toEqual(["diterima", "dikerjakan", "menunggu_sparepart", "selesai"]);
   });
 });
 
@@ -57,7 +92,7 @@ describe("aturan otonomi", () => {
 
 describe("peringatan beranda", () => {
   const job = (p: Partial<Pekerjaan>): Pekerjaan => ({
-    id: "x", pelanggan: "X", perangkat: "Y", status: "dikerjakan", tarif_jasa: 0, tanggal_selesai: null, ...p,
+    id: "x", pelanggan: "X", perangkat: "Y", status: "dikerjakan", tarif_jasa: 0, harga_sparepart: 0, tanggal_selesai: null, ...p,
   });
 
   it("piutang 5 hari", () => {
@@ -74,7 +109,24 @@ describe("peringatan beranda", () => {
 
   it("margin tipis", () => {
     const p = hitungPeringatan([job({ id: "h", pelanggan: "Andi", perangkat: "HP", tarif_jasa: 200000 })], [keluar(180000, "h")], "2026-12-12");
-    expect(p.map((x) => x.pesan)).toContain("Servis HP Andi: sparepart Rp180.000, tarif Rp200.000, untung hanya Rp20.000.");
+    expect(p.map((x) => x.pesan)).toContain("Servis HP Andi: sparepart Rp180.000, tagihan Rp200.000, untung hanya Rp20.000.");
+  });
+
+  it("sparepart ditagihkan tidak dianggap margin tipis", () => {
+    const p = hitungPeringatan([job({ id: "h", tarif_jasa: 200000, harga_sparepart: 200000 })], [keluar(180000, "h")], "2026-12-12");
+    expect(p).toHaveLength(0);
+  });
+
+  it("pekerjaan batal tidak diperingatkan margin", () => {
+    const p = hitungPeringatan([job({ id: "h", status: "batal", tarif_jasa: 50000 })], [keluar(180000, "h")], "2026-12-12");
+    expect(p).toHaveLength(0);
+  });
+
+  it("piutang memakai total tagihan", () => {
+    const p = hitungPeringatan(
+      [job({ status: "selesai", pelanggan: "Pak Budi", perangkat: "Kulkas", tarif_jasa: 180000, harga_sparepart: 120000, tanggal_selesai: "2026-12-07" })],
+      [], "2026-12-12");
+    expect(p[0].pesan).toBe("Servis Kulkas Pak Budi selesai 5 hari lalu, belum dibayar Rp300.000.");
   });
 
   it("tren sparepart naik 40%", () => {

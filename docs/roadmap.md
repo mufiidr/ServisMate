@@ -22,6 +22,7 @@ Kode KF mengacu ke proposal teknis V4 §2.1. Prioritas mengikuti proposal §7.
 🟦 \|
 🟦 \|
 🟦 \|
+| 11a | `perkuat-alur-servis-teknisi` | KF pekerjaan servis, KF-11 (nota) | Nilai plus | 5 | backend-architect, frontend-developer | 🟦 |
 | 12 | `tambah-asisten-tarif` | KF-16 | Nilai plus | 5 | ai-agent-engineer | ⬜ |
 | 13 | `tambah-riwayat-ringkasan` | KF-13 | Nilai plus | 5 | frontend-developer | ⬜ |
 | 14 | `tambah-pwa-offline` | KF-14 | Nilai plus | 5 | frontend-developer, devops-engineer | ⬜ |

@@ -86,11 +86,17 @@ function denganDefault(tabel: TabelNama, baris: Row, userId: string): Row {
       return {
         no_hp: null,
         kerusakan: null,
-        status: "dikerjakan",
+        status: "diterima",
         tarif_jasa: 0,
+        harga_sparepart: 0,
         tanggal_masuk: hariIni(),
         tanggal_selesai: null,
         garansi_hingga: null,
+        merek_tipe: null,
+        nomor_seri: null,
+        kelengkapan: null,
+        kondisi_awal: null,
+        foto_perangkat: null,
         ...base,
       };
     case "receipts":
@@ -422,6 +428,10 @@ export function createMockSupabaseServer(userId: string) {
               entry.bytes.byteOffset + entry.bytes.byteLength,
             ) as ArrayBuffer;
             return { data: new Blob([buffer], { type: entry.mime }), error: null };
+          },
+          async createSignedUrl(path: string) {
+            if (!ambilStorageLokal().has(path)) return { data: null, error: { message: "File tidak ditemukan" } };
+            return { data: { signedUrl: `/api/struk?path=${encodeURIComponent(path)}` }, error: null };
           },
         };
       },

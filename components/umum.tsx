@@ -30,9 +30,12 @@ export function Judul({ children, sub, aksi }: { children: React.ReactNode; sub?
 }
 
 const WARNA_STATUS: Record<StatusPekerjaan, { latar: string; titik: string }> = {
+  diterima: { latar: "bg-white text-slate-700 ring-slate-300", titik: "bg-slate-400" },
   dikerjakan: { latar: "bg-kuning-50 text-brand ring-kuning/60", titik: "bg-kuning" },
+  menunggu_sparepart: { latar: "bg-white text-oranye-tua ring-oranye/50", titik: "bg-oranye" },
   selesai: { latar: "bg-oranye-50 text-oranye-tua ring-oranye/40", titik: "bg-oranye" },
   dibayar: { latar: "bg-brand-50 text-brand ring-brand/20", titik: "bg-brand" },
+  batal: { latar: "bg-slate-100 text-slate-600 ring-slate-200", titik: "bg-slate-400" },
 };
 
 export function LencanaStatus({ status }: { status: StatusPekerjaan }) {

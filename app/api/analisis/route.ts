@@ -47,6 +47,8 @@ Berdasarkan data pekerjaan dan riwayat transaksi berikut, buat analisis ringkas 
 2. Peringatan jika ada margin keuntungan yang terlalu tipis atau piutang pelanggan yang belum dibayar.
 3. Satu saran praktis singkat untuk meningkatkan arus kas.
 
+Total tagihan pekerjaan = tarif_jasa + harga_sparepart (harga sparepart ke pelanggan). Status "selesai" berarti siap diambil tetapi belum dibayar, "dibayar" berarti lunas, "batal" berarti dibatalkan (tarif_jasa = ongkos cek).
+
 Data Pekerjaan: ${JSON.stringify(pekerjaan)}
 Data Transaksi: ${JSON.stringify(transaksi)}`;
 

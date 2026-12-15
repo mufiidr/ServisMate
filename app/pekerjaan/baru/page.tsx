@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { buatPekerjaan } from "@/app/actions";
 import { Ikon } from "@/components/ikon";
+import { IsianTandaTerima, siapkanFotoPerangkat } from "@/components/isian-tanda-terima";
 import { Judul } from "@/components/umum";
 import { rupiah } from "@/lib/domain/uang";
 
@@ -15,7 +16,10 @@ type SaranTarif = {
 };
 
 export default function PekerjaanBaru() {
-  const [hasil, aksi, proses] = useActionState(buatPekerjaan, null);
+  const [hasil, aksi, proses] = useActionState(async (prev: Awaited<ReturnType<typeof buatPekerjaan>>, fd: FormData) => {
+    if (!(await siapkanFotoPerangkat(fd))) fd.set("foto_gagal", "1");
+    return buatPekerjaan(prev, fd);
+  }, null);
   const [perangkat, setPerangkat] = useState("");
   const [kerusakan, setKerusakan] = useState("");
   const [tarif, setTarif] = useState("0");
@@ -95,6 +99,12 @@ export default function PekerjaanBaru() {
               onChange={(e) => setTarif(e.target.value)}
             />
           </label>
+          <label className="block">
+            <span className="label">Harga sparepart ke pelanggan (Rp)</span>
+            <input name="harga_sparepart" type="number" className="input" placeholder="0" inputMode="numeric" min={0} defaultValue="0" />
+            <span className="mt-1 block text-xs text-slate-500">Harga jual sparepart yang ditagihkan, bukan harga beli. Bisa diisi nanti.</span>
+          </label>
+          <IsianTandaTerima />
 
           {hasil && !hasil.ok && (
             <p role="alert" className="text-sm font-medium text-red-700">

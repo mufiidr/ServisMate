@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Ikon } from "@/components/ikon";
 import type { Job, Transaksi } from "@/lib/data";
+import { totalTagihan } from "@/lib/domain/pekerjaan";
 import { rupiah, tanggalId } from "@/lib/domain/uang";
 
 type Props = {
@@ -40,7 +41,7 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
 
   const totalPemasukan = txFinal.filter((t) => t.tipe === "masuk").reduce((n, t) => n + t.total, 0);
   const totalPengeluaran = txFinal.filter((t) => t.tipe === "keluar").reduce((n, t) => n + t.total, 0);
-  const piutangBerjalan = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + j.tarif_jasa, 0);
+  const piutangBerjalan = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + totalTagihan(j), 0);
   const pekerjaanSelesai = jobs.filter((j) => j.status === "selesai" || j.status === "dibayar").length;
 
   function unduhCsv() {

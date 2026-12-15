@@ -56,17 +56,7 @@ async function Daftar() {
                 <span className={`angka font-bold ${untung < 0 ? "text-red-700" : "text-brand"}`}>{labelUntung(untung)}</span>
               </div>
             </Link>
-            <AksiPekerjaan
-              job={{
-                id: j.id,
-                pelanggan: j.pelanggan,
-                no_hp: j.no_hp,
-                perangkat: j.perangkat,
-                kerusakan: j.kerusakan,
-                tarif_jasa: j.tarif_jasa,
-                status: j.status,
-              }}
-            />
+            <AksiPekerjaan job={j} />
           </li>
         );
       })}
