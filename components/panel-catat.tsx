@@ -8,7 +8,7 @@ import { KartuPertanyaan, type DataPertanyaan, type OpsiPekerjaan } from "@/comp
 import { CentangTempo } from "@/components/aksi-transaksi";
 import { PilihMetode } from "@/components/panel-pembayaran";
 import { kompresGambar } from "@/lib/foto";
-import { hariIni, KATEGORI_KELUAR, KATEGORI_MASUK, KATEGORI_PRIBADI, rupiah, TEMPAT_BELANJA } from "@/lib/domain/uang";
+import { hariIni, KATEGORI_KELUAR, KATEGORI_MASUK, KATEGORI_PRIBADI, labelKategori, rupiah, TEMPAT_BELANJA } from "@/lib/domain/uang";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
 type Tab = "foto" | "chat" | "cepat";
@@ -304,7 +304,7 @@ function CatatCepat({
             <span className="label">Kategori</span>
             <select name="kategori" className="input" key={tipe} onChange={(e) => setPribadi(e.target.value === KATEGORI_PRIBADI)}>
               {kategori.map((k) => (
-                <option key={k}>{k}</option>
+                <option key={k} value={k}>{labelKategori(k)}</option>
               ))}
             </select>
           </label>
@@ -321,7 +321,7 @@ function CatatCepat({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="label">{tipe === "keluar" ? "Tempat belanja" : "Dari"}</span>
-            <input name="toko" className="input" list="tempat" placeholder={tipe === "keluar" ? "Toko Sparepart" : "Nama pelanggan"} />
+            <input name="toko" className="input" list="tempat" placeholder={tipe === "keluar" ? "Toko Spare Part" : "Nama pelanggan"} />
             <datalist id="tempat">
               {TEMPAT_BELANJA.map((t) => (
                 <option key={t} value={t} />
@@ -390,7 +390,7 @@ function InfoPekerjaanAktif({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
         </ul>
       ) : (
         <p className="rounded-xl bg-latar p-3 text-xs text-slate-600 ring-1 ring-brand/10">
-          Belum ada pekerjaan aktif. Transaksi tetap bisa dicatat sebagai stok sparepart atau operasional umum.
+          Belum ada pekerjaan aktif. Transaksi tetap bisa dicatat sebagai stok spare part atau operasional umum.
         </p>
       )}
     </aside>

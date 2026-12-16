@@ -1,6 +1,22 @@
 import type { StatusPekerjaan } from "./pekerjaan";
 import { rupiah, tanggalId } from "./uang";
 
+/** Kode negara isian Nomor Telepon; tahap ini hanya Indonesia (spec pekerjaan-servis). */
+export const KODE_NEGARA = [{ kode: "62", bendera: "🇮🇩", nama: "Indonesia" }] as const;
+
+/** Nomor apa pun ("0812…", "62812…", "+62 812…") -> "+62812…", atau null bila tanpa digit. */
+export function normalNomor(noHp: string | null | undefined): string | null {
+  const digit = (noHp ?? "").replace(/\D/g, "");
+  if (!digit) return null;
+  if (digit.startsWith("0")) return `+62${digit.slice(1)}`;
+  return KODE_NEGARA.some((k) => digit.startsWith(k.kode)) ? `+${digit}` : `+62${digit}`;
+}
+
+/** Nomor tersimpan -> bagian lokal tanpa kode negara dan tanpa awalan 0, untuk nilai awal form. */
+export function nomorLokal(noHp: string | null | undefined): string {
+  return (normalNomor(noHp) ?? "").replace(/^\+62/, "");
+}
+
 /** "0812-3456-7890" -> "6281234567890"; kosong bila tidak ada digit. */
 export function nomorWa(noHp: string | null): string {
   const digit = (noHp ?? "").replace(/\D/g, "");
@@ -39,7 +55,7 @@ export function teksNota(d: DataNota): string {
     `Perangkat: ${d.perangkat}${d.kerusakan ? ` (${d.kerusakan})` : ""}`,
     "",
     `Jasa servis: ${rupiah(d.tarifJasa)}`,
-    d.hargaSparepart > 0 ? `Sparepart: ${rupiah(d.hargaSparepart)}` : null,
+    d.hargaSparepart > 0 ? `Spare Part: ${rupiah(d.hargaSparepart)}` : null,
     ...(d.hargaSparepart > 0 ? d.namaSparepart.map((n) => `- ${n}`) : []),
     "",
     `*Total Tagihan: ${rupiah(total)}*`,
@@ -72,11 +88,11 @@ export function teksTandaTerima(d: DataTandaTerima): string {
     `Pelanggan: ${d.pelanggan}`,
     `Perangkat: ${d.perangkat}`,
     d.janjiSelesai ? `Perkiraan selesai: ${tanggalId(d.janjiSelesai)}` : null,
-    d.merekTipe ? `Merek/tipe: ${d.merekTipe}` : null,
-    d.nomorSeri ? `No. seri/IMEI: ${d.nomorSeri}` : null,
+    d.merekTipe ? `Merek & Tipe: ${d.merekTipe}` : null,
+    d.nomorSeri ? `Nomor Seri/IMEI: ${d.nomorSeri}` : null,
     d.kerusakan ? `Keluhan: ${d.kerusakan}` : null,
-    d.kelengkapan ? `Kelengkapan: ${d.kelengkapan}` : null,
-    d.kondisiAwal ? `Kondisi awal: ${d.kondisiAwal}` : null,
+    d.kelengkapan ? `Kelengkapan Unit: ${d.kelengkapan}` : null,
+    d.kondisiAwal ? `Kondisi Fisik Awal: ${d.kondisiAwal}` : null,
     "",
     "Simpan pesan ini sebagai bukti saat mengambil perangkat.",
   ];

@@ -258,7 +258,7 @@ export async function jawabPertanyaan(pertanyaanId: string, nilai: string): Prom
     label = `Servis ${job.perangkat} ${job.pelanggan}`;
   } else if (nilai === "stok") {
     ubah.job_id = null;
-    label = "Stok sparepart";
+    label = "Stok spare part";
   }
 
   const tx = q.transactions as unknown as { toko: string | null; kategori: string } | null;
@@ -527,7 +527,7 @@ export async function hapusKategoriKustom(id: string): Promise<HasilAksi> {
 }
 
 const FormStok = z.object({
-  nama_item: z.string().trim().min(2, "Nama sparepart wajib diisi").max(80),
+  nama_item: z.string().trim().min(2, "Nama spare part wajib diisi").max(80),
   qty_sisa: z.coerce.number().int().min(1, "Jumlah minimal 1"),
   harga_beli: z.coerce.number().int().min(0, "Harga beli tidak negatif"),
 });
@@ -539,7 +539,7 @@ export async function tambahStok(_: HasilAksi, form: FormData): Promise<HasilAks
   const { error } = await supabase.from("stock_items").insert(parsed.data);
   if (error) return { ok: false, pesan: "Gagal menyimpan stok." };
   revalidatePath("/", "layout");
-  return { ok: true, pesan: "Stok sparepart ditambahkan." };
+  return { ok: true, pesan: "Stok spare part ditambahkan." };
 }
 
 export async function ubahQtyStok(id: string, delta: number): Promise<HasilAksi> {
@@ -713,7 +713,7 @@ export async function pakaiStok(_: HasilAksi, form: FormData): Promise<HasilAksi
   const parsed = z
     .object({
       job_id: z.uuid("Pekerjaan tidak valid"),
-      stock_item_id: z.uuid("Pilih sparepart dari stok"),
+      stock_item_id: z.uuid("Pilih spare part dari stok"),
       qty: z.coerce.number({ message: "Jumlah harus angka" }).int("Jumlah harus bilangan bulat").min(1, "Jumlah minimal 1"),
     })
     .safeParse(Object.fromEntries(form));

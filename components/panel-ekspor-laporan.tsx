@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Ikon } from "@/components/ikon";
 import type { Job, Transaksi } from "@/lib/data";
 import { sisaTagihan } from "@/lib/domain/pekerjaan";
-import { diambilPribadi, pengeluaranUsaha, rupiah, tanggalId } from "@/lib/domain/uang";
+import { diambilPribadi, labelKategori, pengeluaranUsaha, rupiah, tanggalId } from "@/lib/domain/uang";
 
 type Props = {
   transaksi: Transaksi[];
@@ -54,7 +54,7 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
     const rows = transaksi.map((t) => [
       t.tanggal,
       t.tipe === "masuk" ? "Pemasukan" : "Pengeluaran",
-      t.kategori,
+      labelKategori(t.kategori),
       t.toko ?? "-",
       t.transaction_items.map((i) => `${i.qty}x ${i.nama_item}`).join("; ") || "-",
       t.jobs ? `Servis ${t.jobs.perangkat} ${t.jobs.pelanggan}` : "-",

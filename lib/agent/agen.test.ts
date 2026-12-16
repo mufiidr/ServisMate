@@ -54,7 +54,7 @@ const alurFoto = (akhir: PanggilanTool) => [
 ];
 
 describe("agen pencatat", () => {
-  it("pekerjaan menunggu sparepart jadi kandidat → yakin bila satu-satunya", async () => {
+  it("pekerjaan menunggu spare part jadi kandidat → yakin bila satu-satunya", async () => {
     const { repo, tersimpan } = repoTiruan({ aturan: "Sparepart", jobs: [{ ...JOB_KULKAS, status: "menunggu_sparepart" }] });
     const hasil = await jalankanAgen({ jenis: "foto", path: "u/1.jpg" }, repo, llmTiruan(alurFoto(simpan(["kulkas"]))));
     expect(hasil.keputusan).toBe("yakin");
@@ -77,7 +77,7 @@ describe("agen pencatat", () => {
     expect(t.menunggu_konfirmasi).toBe(true);
     expect(t.job_id).toBeNull();
     expect(t.pertanyaan?.pertanyaan).toContain("sepertinya untuk Servis TV Bu Rina");
-    expect(t.pertanyaan?.pilihan.map((p) => p.label)).toEqual(["Servis TV Bu Rina", "Servis Kulkas Pak Budi", "Pekerjaan lain", "Stok sparepart (tanpa pekerjaan)"]);
+    expect(t.pertanyaan?.pilihan.map((p) => p.label)).toEqual(["Servis TV Bu Rina", "Servis Kulkas Pak Budi", "Pekerjaan lain", "Stok spare part (tanpa pekerjaan)"]);
     expect(t.langkah.at(-1)).toEqual({ aksi: "Menunggu konfirmasi Anda", selesai: false });
     expect(t.langkah[0].aksi).toBe("Membaca struk (2 barang, total Rp85.000)");
   });

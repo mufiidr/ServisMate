@@ -5,10 +5,10 @@ type Props = DataTandaTerima & { noHp: string | null; fotoUrl: string | null };
 
 export function PanelTandaTerima({ noHp, fotoUrl, ...data }: Props) {
   const rincian = [
-    ["Merek/tipe", data.merekTipe],
-    ["No. seri/IMEI", data.nomorSeri],
-    ["Kelengkapan", data.kelengkapan],
-    ["Kondisi awal", data.kondisiAwal],
+    ["Merek & Tipe", data.merekTipe],
+    ["Nomor Seri/IMEI", data.nomorSeri],
+    ["Kelengkapan Unit", data.kelengkapan],
+    ["Kondisi Fisik Awal", data.kondisiAwal],
   ].filter((r): r is [string, string] => Boolean(r[1]));
   const bisaKirim = nomorWa(noHp) !== "";
 

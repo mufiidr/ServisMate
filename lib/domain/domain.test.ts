@@ -5,7 +5,7 @@ import {
   bisaBatal, bisaTungguSparepart, hitungPeringatan, hitungRingkasanKeuntungan, LABEL_STATUS, labelUntung, rencanaBatal, sisaTagihan, STATUS_AKTIF, STATUS_BERIKUTNYA,
   modalStokPekerjaan, sudahDibayar, tolakJanji, tolakPakaiStok, tolakPembayaran, tolakTagihanBaru, totalTagihan, untungPekerjaan, type Pekerjaan, type TransaksiRingkas,
 } from "./pekerjaan";
-import { diambilPribadi, pengeluaranUsaha, ringkasMetode, tolakKaitanPribadi, rupiah, tanggalId } from "./uang";
+import { diambilPribadi, labelKategori, pengeluaranUsaha, ringkasMetode, tolakKaitanPribadi, rupiah, tanggalId } from "./uang";
 import { peringatanUtang, tempoDariForm, totalUtang } from "./utang";
 
 const keluar = (total: number, job_id: string | null, tanggal = "2026-12-10", kategori = "Sparepart"): TransaksiRingkas => ({
@@ -36,7 +36,7 @@ describe("pembayaran bertahap", () => {
   it("validasi pembayaran", () => {
     expect(tolakPembayaran("dikerjakan", 270000, 170000, 170000)).toBeNull();
     expect(tolakPembayaran("dikerjakan", 270000, 170000, 200000)).toBe("Pembayaran melebihi sisa tagihan Rp170.000");
-    expect(tolakPembayaran("diterima", 0, 0, 50000)).toBe("Isi tarif jasa atau harga sparepart dulu sebelum mencatat pembayaran");
+    expect(tolakPembayaran("diterima", 0, 0, 50000)).toBe("Isi tarif jasa atau harga spare part dulu sebelum mencatat pembayaran");
     expect(tolakPembayaran("dibayar", 270000, 0, 1000)).not.toBeNull();
     expect(tolakPembayaran("batal", 50000, 50000, 1000)).not.toBeNull();
   });
@@ -79,7 +79,7 @@ describe("untung per pekerjaan", () => {
     expect(labelUntung(untungPekerjaan({ id: "a", tarif_jasa: 100000, harga_sparepart: 0 }, [keluar(130000, "a")]))).toBe("Rugi Rp30.000");
   });
 
-  it("sparepart yang ditagihkan ke pelanggan ikut dihitung", () => {
+  it("spare part yang ditagihkan ke pelanggan ikut dihitung", () => {
     const job = { id: "a", tarif_jasa: 150000, harga_sparepart: 120000 };
     expect(totalTagihan(job)).toBe(270000);
     expect(labelUntung(untungPekerjaan(job, [keluar(85000, "a")]))).toBe("Untung Rp185.000");
@@ -100,9 +100,9 @@ describe("status pekerjaan", () => {
   it("label baru", () => {
     expect(LABEL_STATUS.selesai).toBe("Siap Diambil");
     expect(LABEL_STATUS.dibayar).toBe("Lunas");
-    expect(LABEL_STATUS.menunggu_sparepart).toBe("Menunggu Sparepart");
+    expect(LABEL_STATUS.menunggu_sparepart).toBe("Menunggu Spare Part");
   });
-  it("tunggu sparepart hanya dari dikerjakan", () => {
+  it("tunggu spare part hanya dari dikerjakan", () => {
     expect(bisaTungguSparepart("dikerjakan")).toBe(true);
     expect(bisaTungguSparepart("diterima")).toBe(false);
     expect(bisaTungguSparepart("selesai")).toBe(false);
@@ -170,10 +170,10 @@ describe("peringatan beranda", () => {
 
   it("margin tipis", () => {
     const p = hitungPeringatan([job({ id: "h", pelanggan: "Andi", perangkat: "HP", tarif_jasa: 200000 })], [keluar(180000, "h")], "2026-12-12");
-    expect(p.map((x) => x.pesan)).toContain("Servis HP Andi: sparepart Rp180.000, tagihan Rp200.000, untung hanya Rp20.000.");
+    expect(p.map((x) => x.pesan)).toContain("Servis HP Andi: spare part Rp180.000, tagihan Rp200.000, untung hanya Rp20.000.");
   });
 
-  it("sparepart ditagihkan tidak dianggap margin tipis", () => {
+  it("spare part ditagihkan tidak dianggap margin tipis", () => {
     const p = hitungPeringatan([job({ id: "h", tarif_jasa: 200000, harga_sparepart: 200000 })], [keluar(180000, "h")], "2026-12-12");
     expect(p).toHaveLength(0);
   });
@@ -204,9 +204,9 @@ describe("peringatan beranda", () => {
     expect(p.filter((x) => x.jenis === "piutang")).toHaveLength(0);
   });
 
-  it("tren sparepart naik 40%", () => {
+  it("tren spare part naik 40%", () => {
     const t = [keluar(140000, null, "2026-12-10"), keluar(100000, null, "2026-12-01")];
-    expect(hitungPeringatan([], t, "2026-12-12").map((x) => x.pesan)).toEqual(["Pengeluaran sparepart minggu ini naik 40%."]);
+    expect(hitungPeringatan([], t, "2026-12-12").map((x) => x.pesan)).toEqual(["Pengeluaran spare part minggu ini naik 40%."]);
   });
 
   it("tanpa data minggu lalu tidak ada tren", () => {
@@ -294,7 +294,7 @@ describe("janji selesai", () => {
 
   it("lewat janji 2 hari", () => {
     const p = hitungPeringatan([job({ janji_selesai: "2026-12-13" })], [], "2026-12-15");
-    expect(p).toEqual([{ jenis: "janji", jobId: "x", pesan: "Servis TV LED Bu Rina lewat janji 2 hari (janji 13 Des 2026)." }]);
+    expect(p).toEqual([{ jenis: "janji", jobId: "x", pesan: "Servis TV LED Bu Rina lewat jadwal pengambilan 2 hari (13 Des 2026)." }]);
   });
 
   it("janji hari ini dan pekerjaan siap diambil tidak diperingatkan", () => {
@@ -314,7 +314,7 @@ describe("janji selesai", () => {
   });
 
   it("validasi janji", () => {
-    expect(tolakJanji("2026-12-09", "2026-12-10")).toBe("Janji selesai tidak boleh sebelum tanggal masuk");
+    expect(tolakJanji("2026-12-09", "2026-12-10")).toBe("Jadwal pengambilan tidak boleh sebelum tanggal masuk");
     expect(tolakJanji("2026-12-10", "2026-12-10")).toBeNull();
     expect(tolakJanji(null, "2026-12-10")).toBeNull();
     const dasar = { pelanggan: "A", perangkat: "B", tarif_jasa: "0" };
@@ -361,6 +361,13 @@ describe("pakai stok", () => {
   it("margin tipis karena stok", () => {
     const job: Pekerjaan = { id: "hp", pelanggan: "Andi", perangkat: "HP", status: "dikerjakan", tarif_jasa: 200000, harga_sparepart: 0, tanggal_selesai: null };
     const p = hitungPeringatan([job], [], "2026-12-15", [{ job_id: "hp", qty: 1, harga_beli: 180000 }]);
-    expect(p.map((x) => x.pesan)).toEqual(["Servis HP Andi: sparepart Rp180.000, tagihan Rp200.000, untung hanya Rp20.000."]);
+    expect(p.map((x) => x.pesan)).toEqual(["Servis HP Andi: spare part Rp180.000, tagihan Rp200.000, untung hanya Rp20.000."]);
+  });
+});
+
+describe("label kategori", () => {
+  it("Sparepart tampil Spare Part, lainnya apa adanya", () => {
+    expect(labelKategori("Sparepart")).toBe("Spare Part");
+    expect(labelKategori("Operasional")).toBe("Operasional");
   });
 });

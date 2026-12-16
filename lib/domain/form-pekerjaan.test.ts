@@ -6,14 +6,14 @@ const pesan = (r: { success: boolean; error?: { issues: { message: string }[] } 
 describe("form pekerjaan", () => {
   const dasar = { pelanggan: "Bu Rina", perangkat: "TV LED 32 inci", tarif_jasa: "150000" };
 
-  it("harga sparepart default Rp0 dan data penerimaan opsional", () => {
+  it("harga spare part default Rp0 dan data penerimaan opsional", () => {
     const r = FormPekerjaan.parse(dasar);
     expect(r.harga_sparepart).toBe(0);
     expect(r.merek_tipe).toBeNull();
   });
 
-  it("harga sparepart negatif ditolak", () => {
-    expect(pesan(FormPekerjaan.safeParse({ ...dasar, harga_sparepart: "-5000" }))).toBe("Harga sparepart tidak boleh negatif");
+  it("harga spare part negatif ditolak", () => {
+    expect(pesan(FormPekerjaan.safeParse({ ...dasar, harga_sparepart: "-5000" }))).toBe("Harga spare part tidak boleh negatif");
   });
 
   it("nama pelanggan wajib", () => {

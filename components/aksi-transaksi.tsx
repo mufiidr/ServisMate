@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { hapusTransaksi, lunasiUtang, ubahTransaksi, type HasilAksi } from "@/app/actions";
 import { Ikon } from "@/components/ikon";
 import { PilihMetode } from "@/components/panel-pembayaran";
-import { KATEGORI_KELUAR, KATEGORI_MASUK, KATEGORI_PRIBADI, rupiah, TEMPAT_BELANJA, type MetodeBayar } from "@/lib/domain/uang";
+import { KATEGORI_KELUAR, KATEGORI_MASUK, KATEGORI_PRIBADI, labelKategori, rupiah, TEMPAT_BELANJA, type MetodeBayar } from "@/lib/domain/uang";
 
 /** Checkbox "Belum dibayar (tempo)"; hanya dirender untuk Pengeluaran. */
 export function CentangTempo({ awal = false }: { awal?: boolean }) {
@@ -135,7 +135,7 @@ export function AksiTransaksi({
             >
               {opsiKategori.map((k) => (
                 <option key={k} value={k}>
-                  {k}
+                  {labelKategori(k)}
                 </option>
               ))}
             </select>
@@ -147,7 +147,7 @@ export function AksiTransaksi({
               type="text"
               list={`tempat-${tx.id}`}
               defaultValue={tx.toko ?? ""}
-              placeholder={tipe === "keluar" ? "Toko Sparepart" : "Nama pelanggan"}
+              placeholder={tipe === "keluar" ? "Toko Spare Part" : "Nama pelanggan"}
               className="input min-h-10 text-sm"
             />
             <datalist id={`tempat-${tx.id}`}>
@@ -220,7 +220,7 @@ export function AksiTransaksi({
     return (
       <div className="space-y-2 rounded-xl bg-red-50 p-3 ring-1 ring-red-200">
         <p className="text-xs font-medium text-red-900">
-          Hapus transaksi <strong>{tx.toko || tx.kategori}</strong> ({rupiah(tx.total)})?
+          Hapus transaksi <strong>{tx.toko || labelKategori(tx.kategori)}</strong> ({rupiah(tx.total)})?
         </p>
         {galatHapus && (
           <p role="alert" className="text-xs text-red-700">

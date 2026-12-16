@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nomorWa, notaTersedia, teksNota, teksPengingatAmbil, teksTandaTerima, urlWa, type DataNota } from "./pesan-pelanggan";
+import { nomorLokal, nomorWa, normalNomor, notaTersedia, teksNota, teksPengingatAmbil, teksTandaTerima, urlWa, type DataNota } from "./pesan-pelanggan";
 
 const nota = (p: Partial<DataNota>): DataNota => ({
   pelanggan: "Bu Rina", perangkat: "TV LED 32 inci", kerusakan: null, status: "selesai",
@@ -16,10 +16,10 @@ describe("nomor WhatsApp", () => {
 });
 
 describe("nota tagihan", () => {
-  it("nota dengan sparepart", () => {
+  it("nota dengan spare part", () => {
     const t = teksNota(nota({ hargaSparepart: 120000 }));
     expect(t).toContain("Jasa servis: Rp150.000");
-    expect(t).toContain("Sparepart: Rp120.000");
+    expect(t).toContain("Spare Part: Rp120.000");
     expect(t).toContain("Total Tagihan: Rp270.000");
     expect(t).toContain("Status: Menunggu Pembayaran");
   });
@@ -38,7 +38,7 @@ describe("nota tagihan", () => {
     expect(t).toContain("Status: LUNAS");
   });
 
-  it("nota tanpa sparepart", () => {
+  it("nota tanpa spare part", () => {
     const t = teksNota(nota({ tarifJasa: 100000, status: "dibayar" }));
     expect(t).toContain("Jasa servis: Rp100.000");
     expect(t).toContain("Total Tagihan: Rp100.000");
@@ -49,7 +49,7 @@ describe("nota tagihan", () => {
   it("pengeluaran tidak bocor: hanya nama item, tanpa harga modal dan toko", () => {
     const t = teksNota(nota({ hargaSparepart: 120000, namaSparepart: ["Kapasitor 450V"] }));
     expect(t).toContain("Kapasitor 450V");
-    expect(t).toContain("Sparepart: Rp120.000");
+    expect(t).toContain("Spare Part: Rp120.000");
     expect(t).not.toContain("Rp85.000");
     expect(t).not.toContain("Toko Jaya Elektronik");
   });
@@ -73,8 +73,8 @@ describe("tanda terima", () => {
     expect(t).toContain("Bu Rina");
     expect(t).toContain("TV LED 32 inci");
     expect(t).toContain("Tanggal masuk: 10 Des 2026");
-    expect(t).toContain("Merek/tipe: LG 32LM550");
-    expect(t).toContain("Kelengkapan: Remote, kabel power");
+    expect(t).toContain("Merek & Tipe: LG 32LM550");
+    expect(t).toContain("Kelengkapan Unit: Remote, kabel power");
     expect(t).not.toContain("IMEI");
     expect(t).not.toContain("Perkiraan selesai");
   });
@@ -96,5 +96,23 @@ describe("pengingat ambil", () => {
   });
   it("tanpa nominal bila tidak ada tagihan", () => {
     expect(teksPengingatAmbil({ ...dasar, belumDibayar: 0 })).not.toContain("Rp");
+  });
+});
+
+describe("nomor telepon +62", () => {
+  it("menormalkan ke format internasional", () => {
+    expect(normalNomor("081234567890")).toBe("+6281234567890");
+    expect(normalNomor("+62 812-3456-7890")).toBe("+6281234567890");
+    expect(normalNomor("81234567890")).toBe("+6281234567890");
+    expect(normalNomor("")).toBeNull();
+    expect(normalNomor(null)).toBeNull();
+  });
+  it("memecah nomor lama untuk form ubah", () => {
+    expect(nomorLokal("0812345")).toBe("812345");
+    expect(nomorLokal("+62812345")).toBe("812345");
+    expect(nomorLokal(null)).toBe("");
+  });
+  it("tautan WA tetap benar untuk nomor tersimpan", () => {
+    expect(nomorWa(normalNomor("081234567890"))).toBe("6281234567890");
   });
 });

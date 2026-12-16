@@ -57,7 +57,7 @@ export function PanelGaransi({ jobId, garansiHingga, klaim }: Props) {
             <input name="keluhan" className="input" placeholder="Mis. TV mati lagi setelah 3 hari" required />
           </label>
           <label className="block">
-            <span className="label">Biaya tambahan sparepart (Rp)</span>
+            <span className="label">Biaya tambahan spare part (Rp)</span>
             <input
               name="biaya_tambahan"
               type="number"
