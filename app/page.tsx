@@ -6,9 +6,19 @@ import { Ikon, type NamaIkon } from "@/components/ikon";
 import { KartuPertanyaan } from "@/components/kartu-pertanyaan";
 import { PasangPwa } from "@/components/pasang-pwa";
 import { TombolIsiContoh } from "@/components/tombol-contoh";
+<<<<<<< HEAD
 import { pertanyaanMenunggu, semuaPekerjaan, transaksiRingkas } from "@/lib/data";
 import { hitungPeringatan, hitungRingkasanKeuntungan, namaPekerjaan, type RingkasanKeuntungan } from "@/lib/domain/pekerjaan";
 import { hariIni, rupiah, tanggalId } from "@/lib/domain/uang";
+=======
+import { pemakaianStok, pertanyaanMenunggu, semuaPekerjaan, transaksiRingkas } from "@/lib/data";
+import {
+  hitungPeringatan, hitungRingkasanKeuntungan, namaPekerjaan, sisaTagihan, STATUS_AKTIF, type Peringatan, type RingkasanKeuntungan, type StatusPekerjaan,
+} from "@/lib/domain/pekerjaan";
+import { hariIni, rupiah, tanggalId } from "@/lib/domain/uang";
+import { totalUtang } from "@/lib/domain/utang";
+import { nomorWa, teksPengingatAmbil, urlWa } from "@/lib/domain/pesan-pelanggan";
+>>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94
 
 export default function Beranda() {
   return (
@@ -27,12 +37,35 @@ const PERINGATAN: Record<"piutang" | "margin" | "tren", { ikon: NamaIkon; warna:
 async function IsiBeranda() {
   const [jobs, transaksi, pertanyaan] = await Promise.all([semuaPekerjaan(), transaksiRingkas(), pertanyaanMenunggu()]);
   const hari = hariIni(); // setelah IO, agar tidak ikut prerender
+<<<<<<< HEAD
   const belumLunas = jobs.filter((j) => j.status !== "dibayar");
   const hitung = (s: string) => jobs.filter((j) => j.status === s).length;
   const jumlah = { dikerjakan: hitung("dikerjakan"), selesai: hitung("selesai"), dibayar: hitung("dibayar") };
   const belumDibayar = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + j.tarif_jasa, 0);
   const keuntungan = hitungRingkasanKeuntungan(jobs, transaksi);
   const peringatan = hitungPeringatan(belumLunas, transaksi, hari);
+=======
+  const belumLunas = jobs.filter((j) => (STATUS_AKTIF as readonly string[]).includes(j.status));
+  const hitung = (...s: StatusPekerjaan[]) => jobs.filter((j) => s.includes(j.status)).length;
+  const jumlah = {
+    dikerjakan: hitung("diterima", "dikerjakan", "menunggu_sparepart"),
+    selesai: hitung("selesai"),
+    dibayar: hitung("dibayar"),
+  };
+  const belumDibayar = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + Math.max(sisaTagihan(j, transaksi), 0), 0);
+  const keuntungan = hitungRingkasanKeuntungan(jobs, transaksi, pakai);
+  const peringatan = hitungPeringatan(belumLunas, transaksi, hari, pakai);
+  const utang = totalUtang(transaksi);
+  // Tautan "Ingatkan via WA" untuk barang belum diambil; hanya bila no. HP terisi (spec beranda-peringatan).
+  const waPengingat = (jobId?: string) => {
+    const j = jobs.find((x) => x.id === jobId);
+    if (!j?.tanggal_selesai || !nomorWa(j.no_hp)) return null;
+    const teks = teksPengingatAmbil({
+      pelanggan: j.pelanggan, perangkat: j.perangkat, tanggalSelesai: j.tanggal_selesai, belumDibayar: Math.max(sisaTagihan(j, transaksi), 0),
+    });
+    return urlWa(j.no_hp, teks);
+  };
+>>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94
   const opsiPekerjaan = belumLunas.map((j) => ({ id: j.id, nama: namaPekerjaan(j) }));
 
   return (
@@ -135,10 +168,14 @@ function Hero({
   const kasNegatif = keuntungan.labaKas < 0;
 
   return (
+<<<<<<< HEAD
     <section className="pola-gelap hiasan-sirkuit -mx-4 -mt-4 rounded-b-[28px] px-5 pt-2 pb-5 lg:mx-0 lg:mt-0 lg:flex lg:items-center lg:justify-between lg:gap-6 lg:rounded-3xl lg:px-7 lg:py-6">
+=======
+    <section className="pola-gelap hiasan-sirkuit -mx-4 -mt-4 rounded-b-[28px] px-5 pt-2 pb-5 md:mx-0 md:mt-0 md:rounded-3xl md:px-7 md:py-6 lg:flex lg:items-center lg:justify-between lg:gap-6">
+>>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94
       <div className="min-w-0 flex-1">
         <p className="text-xs font-medium tracking-wide text-white/70">Ringkasan · {tanggal}</p>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-3.5 lg:mt-2.5 lg:justify-start">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-3.5 md:mt-2.5 md:justify-start">
           <Link href="/pekerjaan" className="min-w-0">
             <p className="text-sm text-white/80">Belum dibayar pelanggan</p>
             <p className="angka truncate text-[1.95rem] leading-tight font-bold xl:text-[2.25rem]">
@@ -146,7 +183,10 @@ function Hero({
             </p>
             <p className="text-xs text-kuning">{menungguBayar} pekerjaan menunggu pembayaran</p>
           </Link>
+<<<<<<< HEAD
 
+=======
+>>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94
           <Link href="/pekerjaan" className="shrink-0 rounded-2xl bg-white/10 px-3.5 py-2 text-center ring-1 ring-white/15 hover:bg-white/15 sm:order-last">
             <p className="angka text-2xl font-bold">
               <AngkaBergulir nilai={aktif} format="angka" />
@@ -175,7 +215,11 @@ function Hero({
         </div>
       </div>
 
+<<<<<<< HEAD
       <div className="mt-5 grid grid-cols-2 gap-3 lg:mt-0 lg:shrink-0">
+=======
+      <div className="mt-5 grid grid-cols-2 gap-3 lg:mt-0 lg:w-80 lg:shrink-0">
+>>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94
         <Link href="/catat?tab=foto" className="tombol-aksen min-h-12 whitespace-nowrap">
           <Ikon nama="kamera" /> Foto Struk
         </Link>
@@ -190,7 +234,7 @@ function Hero({
 function KerangkaBeranda() {
   return (
     <>
-      <section className="pola-gelap hiasan-sirkuit -mx-4 -mt-4 space-y-3 rounded-b-[28px] px-5 pt-2 pb-5 lg:mx-0 lg:mt-0 lg:rounded-3xl lg:px-7 lg:py-6" aria-busy>
+      <section className="pola-gelap hiasan-sirkuit -mx-4 -mt-4 space-y-3 rounded-b-[28px] px-5 pt-2 pb-5 md:mx-0 md:mt-0 md:rounded-3xl md:px-7 md:py-6" aria-busy>
         <div className="h-3 w-32 animate-pulse rounded bg-white/15" />
         <div className="h-10 w-48 animate-pulse rounded-lg bg-white/15" />
         <div className="grid grid-cols-2 gap-3 pt-2 lg:max-w-sm">

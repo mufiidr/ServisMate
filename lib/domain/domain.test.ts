@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { putuskan, totalCocok, type FaktaOtonomi } from "./otonomi";
+<<<<<<< HEAD
 import { hitungPeringatan, hitungRingkasanKeuntungan, labelUntung, untungPekerjaan, type Pekerjaan, type TransaksiRingkas } from "./pekerjaan";
 import { rupiah, tanggalId } from "./uang";
+=======
+import { FormPekerjaan } from "./form-pekerjaan";
+import {
+  bisaBatal, bisaTungguSparepart, hitungPeringatan, hitungRingkasanKeuntungan, LABEL_STATUS, labelUntung, rencanaBatal, sisaTagihan, STATUS_AKTIF, STATUS_BERIKUTNYA,
+  modalStokPekerjaan, sudahDibayar, tolakJanji, tolakPakaiStok, tolakPembayaran, tolakTagihanBaru, totalTagihan, untungPekerjaan, type Pekerjaan, type TransaksiRingkas,
+} from "./pekerjaan";
+import { diambilPribadi, pengeluaranUsaha, ringkasMetode, tolakKaitanPribadi, rupiah, tanggalId } from "./uang";
+import { peringatanUtang, tempoDariForm, totalUtang } from "./utang";
+>>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94
 
 const keluar = (total: number, job_id: string | null, tanggal = "2026-12-10", kategori = "Sparepart"): TransaksiRingkas => ({
   total, job_id, tanggal, kategori, tipe: "keluar", menunggu_konfirmasi: false,
@@ -90,8 +100,8 @@ describe("peringatan beranda", () => {
 describe("ringkasan keuntungan beranda", () => {
   it("menghitung pemasukan, pengeluaran, laba kas, dan estimasi untung pekerjaan", () => {
     const jobs = [
-      { id: "a", tarif_jasa: 250000 },
-      { id: "b", tarif_jasa: 300000 },
+      { id: "a", tarif_jasa: 250000, harga_sparepart: 0 },
+      { id: "b", tarif_jasa: 300000, harga_sparepart: 0 },
     ];
     const t: TransaksiRingkas[] = [
       { tanggal: "2026-12-10", total: 250000, tipe: "masuk", kategori: "Ongkos Servis", job_id: "a", menunggu_konfirmasi: false },
@@ -99,13 +109,144 @@ describe("ringkasan keuntungan beranda", () => {
       keluar(35000, "b"),
       keluar(20000, null),
       { ...keluar(99999, "b"), menunggu_konfirmasi: true },
+      keluar(50000, null, "2026-12-10", "Ambil Pribadi"),
     ];
-    expect(hitungRingkasanKeuntungan(jobs, t)).toEqual({
+    // Ambil Pribadi bukan biaya usaha; modal stok mengurangi untung pekerjaan.
+    expect(hitungRingkasanKeuntungan(jobs, t, [{ job_id: "b", qty: 1, harga_beli: 10000 }])).toEqual({
       pemasukan: 250000,
       pengeluaran: 205000,
       labaKas: 45000,
-      untungPekerjaan: 365000,
+      untungPekerjaan: 355000,
     });
   });
 });
 
+<<<<<<< HEAD
+=======
+describe("utang ke toko", () => {
+  const tempo = (total: number, toko: string | null, tanggal: string, p: Partial<TransaksiRingkas> = {}): TransaksiRingkas => ({
+    ...keluar(total, null, tanggal), toko, tempo: true, tempo_lunas: null, ...p,
+  });
+
+  it("checkbox tempo diabaikan untuk pemasukan", () => {
+    expect(tempoDariForm("keluar", "on")).toBe(true);
+    expect(tempoDariForm("keluar", null)).toBe(false);
+    expect(tempoDariForm("masuk", "on")).toBe(false);
+  });
+
+  it("total utang aktif", () => {
+    const t = [
+      tempo(450000, "Toko Sinar", "2026-12-10"),
+      tempo(100000, "Toko Jaya", "2026-12-11"),
+      tempo(999000, "Toko Lama", "2026-11-01", { tempo_lunas: "2026-12-01" }),
+      keluar(85000, null),
+    ];
+    expect(totalUtang(t)).toBe(550000);
+  });
+
+  it("peringatan utang 14 hari per toko", () => {
+    const t = [tempo(300000, "Toko Sinar", "2026-12-01"), tempo(150000, "toko sinar ", "2026-12-12")];
+    expect(peringatanUtang(t, "2026-12-15")).toEqual([
+      { toko: "Toko Sinar", pesan: "Utang ke Toko Sinar Rp450.000, sudah 14 hari belum dibayar." },
+    ]);
+  });
+
+  it("utang baru dan utang lunas tidak diperingatkan", () => {
+    const t = [tempo(100000, "Toko Jaya", "2026-12-10"), tempo(500000, "Toko Lama", "2026-11-01", { tempo_lunas: "2026-12-01" })];
+    expect(peringatanUtang(t, "2026-12-15")).toEqual([]);
+  });
+
+  it("utang belum lunas tidak mengurangi uang per metode", () => {
+    const t = [tempo(450000, "Toko Sinar", "2026-12-10"), tempo(100000, "Toko Jaya", "2026-12-10", { tempo_lunas: "2026-12-12" })];
+    expect(ringkasMetode(t, "2026-12")).toEqual({ tunai: -100000, nonTunai: 0 });
+  });
+
+  it("peringatan utang masuk ke hitungPeringatan", () => {
+    expect(hitungPeringatan([], [tempo(300000, "Toko Sinar", "2026-12-01")], "2026-12-15").map((x) => x.jenis)).toEqual(["utang"]);
+  });
+
+  it("untung pekerjaan tetap memotong modal tempo", () => {
+    const job = { id: "k", tarif_jasa: 300000, harga_sparepart: 0 };
+    expect(labelUntung(untungPekerjaan(job, [{ ...tempo(120000, "Toko Sinar", "2026-12-10"), job_id: "k" }]))).toBe("Untung Rp180.000");
+  });
+});
+
+describe("janji selesai", () => {
+  const job = (p: Partial<Pekerjaan>): Pekerjaan => ({
+    id: "x", pelanggan: "Bu Rina", perangkat: "TV LED", status: "dikerjakan", tarif_jasa: 0, harga_sparepart: 0, tanggal_selesai: null, ...p,
+  });
+  const jenis = (j: Pekerjaan) => hitungPeringatan([j], [], "2026-12-15").map((x) => x.jenis);
+
+  it("lewat janji 2 hari", () => {
+    const p = hitungPeringatan([job({ janji_selesai: "2026-12-13" })], [], "2026-12-15");
+    expect(p).toEqual([{ jenis: "janji", jobId: "x", pesan: "Servis TV LED Bu Rina lewat janji 2 hari (janji 13 Des 2026)." }]);
+  });
+
+  it("janji hari ini dan pekerjaan siap diambil tidak diperingatkan", () => {
+    expect(jenis(job({ janji_selesai: "2026-12-15" }))).toEqual([]);
+    expect(jenis(job({ status: "selesai", tanggal_selesai: "2026-12-14", janji_selesai: "2026-12-14" }))).toEqual([]);
+  });
+
+  it("barang belum diambil 30 hari, setelah piutang pekerjaan yang sama", () => {
+    const p = hitungPeringatan(
+      [job({ pelanggan: "Pak Budi", perangkat: "Kulkas", status: "selesai", tarif_jasa: 300000, tanggal_selesai: "2026-11-15" })], [], "2026-12-15");
+    expect(p.map((x) => x.jenis)).toEqual(["piutang", "belum_diambil"]);
+    expect(p[1].pesan).toBe("Kulkas Pak Budi belum diambil 30 hari.");
+  });
+
+  it("10 hari belum diambil tidak diperingatkan", () => {
+    expect(jenis(job({ status: "selesai", tanggal_selesai: "2026-12-05" }))).toEqual([]);
+  });
+
+  it("validasi janji", () => {
+    expect(tolakJanji("2026-12-09", "2026-12-10")).toBe("Janji selesai tidak boleh sebelum tanggal masuk");
+    expect(tolakJanji("2026-12-10", "2026-12-10")).toBeNull();
+    expect(tolakJanji(null, "2026-12-10")).toBeNull();
+    const dasar = { pelanggan: "A", perangkat: "B", tarif_jasa: "0" };
+    expect(FormPekerjaan.parse({ ...dasar, janji_selesai: "" }).janji_selesai).toBeNull();
+    expect(FormPekerjaan.parse({ ...dasar, janji_selesai: "2026-12-18" }).janji_selesai).toBe("2026-12-18");
+    expect(FormPekerjaan.safeParse({ ...dasar, janji_selesai: "18/12/2026" }).success).toBe(false);
+  });
+});
+
+describe("ambil pribadi", () => {
+  const tx = (total: number, tipe: "masuk" | "keluar", kategori: string, menunggu_konfirmasi = false) => ({ total, tipe, kategori, menunggu_konfirmasi });
+  it("laporan bulanan memisahkan pribadi dari biaya usaha", () => {
+    const t = [
+      tx(1000000, "masuk", "Ongkos Servis"), tx(400000, "keluar", "Sparepart"),
+      tx(150000, "keluar", "Ambil Pribadi"), tx(999000, "keluar", "Ambil Pribadi", true),
+    ];
+    expect(pengeluaranUsaha(t)).toBe(400000);
+    expect(1000000 - pengeluaranUsaha(t)).toBe(600000);
+    expect(diambilPribadi(t)).toBe(150000);
+  });
+  it("ambil pribadi tidak bisa dikaitkan ke pekerjaan", () => {
+    expect(tolakKaitanPribadi("Ambil Pribadi", "job-1")).toBe("Ambil pribadi tidak bisa dikaitkan ke pekerjaan");
+    expect(tolakKaitanPribadi("Ambil Pribadi", null)).toBeNull();
+    expect(tolakKaitanPribadi("Sparepart", "job-1")).toBeNull();
+  });
+});
+
+describe("pakai stok", () => {
+  it("untung dipotong modal stok", () => {
+    const job = { id: "k", tarif_jasa: 250000, harga_sparepart: 0 };
+    const tx = [{ tanggal: "2026-12-10", total: 50000, tipe: "keluar" as const, kategori: "Sparepart", job_id: "k", menunggu_konfirmasi: false }];
+    const pakai = [{ job_id: "k", qty: 2, harga_beli: 15000 }, { job_id: "lain", qty: 9, harga_beli: 1000 }];
+    expect(modalStokPekerjaan("k", pakai)).toBe(30000);
+    expect(labelUntung(untungPekerjaan(job, tx, pakai))).toBe("Untung Rp170.000");
+    expect(untungPekerjaan(job, tx)).toBe(200000);
+  });
+
+  it("validasi pakai stok", () => {
+    expect(tolakPakaiStok("dikerjakan", "Kapasitor 2uF", 1, 2)).toBe("Stok Kapasitor 2uF hanya tersisa 1");
+    expect(tolakPakaiStok("dikerjakan", "Kapasitor 2uF", 3, 2)).toBeNull();
+    expect(tolakPakaiStok("dibayar", "Kapasitor 2uF", 3, 1)).toBe("Pekerjaan ini sudah tidak bisa diubah.");
+  });
+
+  it("margin tipis karena stok", () => {
+    const job: Pekerjaan = { id: "hp", pelanggan: "Andi", perangkat: "HP", status: "dikerjakan", tarif_jasa: 200000, harga_sparepart: 0, tanggal_selesai: null };
+    const p = hitungPeringatan([job], [], "2026-12-15", [{ job_id: "hp", qty: 1, harga_beli: 180000 }]);
+    expect(p.map((x) => x.pesan)).toEqual(["Servis HP Andi: sparepart Rp180.000, tagihan Rp200.000, untung hanya Rp20.000."]);
+  });
+});
+>>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94

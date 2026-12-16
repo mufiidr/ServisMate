@@ -1,4 +1,9 @@
+<<<<<<< HEAD
 import { rupiah, selisihHari, tambahHari } from "./uang";
+=======
+import { pengeluaranUsaha, rupiah, selisihHari, tambahHari, tanggalId, type MetodeBayar } from "./uang";
+import { peringatanUtang } from "./utang";
+>>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94
 
 export type StatusPekerjaan = "dikerjakan" | "selesai" | "dibayar";
 
@@ -108,19 +113,15 @@ export type RingkasanKeuntungan = {
   untungPekerjaan: number;
 };
 
-/** Ringkasan keuntungan kas (masuk - keluar final) dan estimasi total untung seluruh pekerjaan. */
+/** Ringkasan keuntungan kas (masuk - biaya usaha final, tanpa Ambil Pribadi) dan estimasi total untung seluruh pekerjaan. */
 export function hitungRingkasanKeuntungan(
-  jobs: Pick<Pekerjaan, "id" | "tarif_jasa">[],
+  jobs: (Pick<Pekerjaan, "id"> & Tagihan)[],
   transaksi: TransaksiRingkas[],
+  pemakaian: PemakaianStok[] = [],
 ): RingkasanKeuntungan {
-  let pemasukan = 0;
-  let pengeluaran = 0;
-  for (const t of transaksi) {
-    if (t.menunggu_konfirmasi) continue;
-    if (t.tipe === "masuk") pemasukan += t.total;
-    else if (t.tipe === "keluar") pengeluaran += t.total;
-  }
-  const untungPekerjaanTotal = jobs.reduce((n, j) => n + untungPekerjaan(j, transaksi), 0);
+  const pemasukan = transaksi.filter((t) => t.tipe === "masuk" && !t.menunggu_konfirmasi).reduce((n, t) => n + t.total, 0);
+  const pengeluaran = pengeluaranUsaha(transaksi);
+  const untungPekerjaanTotal = jobs.reduce((n, j) => n + untungPekerjaan(j, transaksi, pemakaian), 0);
   return {
     pemasukan,
     pengeluaran,
@@ -129,3 +130,24 @@ export function hitungRingkasanKeuntungan(
   };
 }
 
+<<<<<<< HEAD
+=======
+/** Pesan penolakan pembayaran, atau null bila boleh dicatat (spec pembayaran-pekerjaan). */
+export function tolakPembayaran(status: StatusPekerjaan, tagihan: number, sisa: number, nominal: number): string | null {
+  if (status === "dibayar" || status === "batal") return "Pekerjaan ini sudah tidak menerima pembayaran.";
+  if (tagihan <= 0) return "Isi tarif jasa atau harga sparepart dulu sebelum mencatat pembayaran";
+  if (nominal > sisa) return `Pembayaran melebihi sisa tagihan ${rupiah(Math.max(sisa, 0))}`;
+  return null;
+}
+
+/** Saat batal: ongkos cek dipotong dari pembayaran yang sudah masuk. */
+export function rencanaBatal(ongkosCek: number, dibayar: number): { masuk: number; kembali: number } {
+  const kurang = ongkosCek - dibayar;
+  return { masuk: Math.max(kurang, 0), kembali: Math.max(-kurang, 0) };
+}
+
+/** Pesan penolakan bila tagihan baru di bawah yang sudah dibayar, atau null. */
+export function tolakTagihanBaru(tagihanBaru: number, dibayar: number): string | null {
+  return tagihanBaru < dibayar ? `Total tagihan tidak boleh lebih kecil dari yang sudah dibayar (${rupiah(dibayar)})` : null;
+}
+>>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94

@@ -5,7 +5,12 @@ import { PanelEksporLaporan } from "@/components/panel-ekspor-laporan";
 import { BarisTransaksi, Judul, Kosong, Memuat } from "@/components/umum";
 import { kategoriKustom, semuaPekerjaan, transaksi } from "@/lib/data";
 import { namaPekerjaan } from "@/lib/domain/pekerjaan";
+<<<<<<< HEAD
 import { hariIni } from "@/lib/domain/uang";
+=======
+import { diambilPribadi, hariIni, ringkasMetode, rupiah } from "@/lib/domain/uang";
+import { utangAktif } from "@/lib/domain/utang";
+>>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94
 
 export const metadata = { title: "Riwayat" };
 
@@ -46,6 +51,13 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
     if (cari && !(t.toko ?? "").toLowerCase().includes(cari) && !t.transaction_items.some((i) => i.nama_item.toLowerCase().includes(cari))) return false;
     return true;
   });
+<<<<<<< HEAD
+=======
+  // Utang tertua di atas (spec riwayat: Filter utang toko); daftar sudah urut tanggal terbaru dulu.
+  if (filter === "utang") daftar.reverse();
+  const metodeBulanIni = ringkasMetode(semua, hari.slice(0, 7));
+  const pribadiBulanIni = diambilPribadi(semua.filter((t) => t.tanggal.startsWith(hari.slice(0, 7))));
+>>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94
 
   return (
     <>
@@ -75,6 +87,29 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
         </nav>
       </div>
 
+<<<<<<< HEAD
+=======
+      <section aria-label="Uang bersih bulan ini per metode" className="space-y-1.5">
+      <p className="text-xs font-semibold text-slate-600">Uang bersih bulan ini (masuk − keluar)</p>
+      <dl className="grid grid-cols-2 gap-2">
+        <div className="kartu py-3">
+          <dt className="text-xs text-slate-500">Tunai <span className="sr-only">bulan ini</span></dt>
+          <dd className="angka text-lg font-bold text-brand">{rupiah(metodeBulanIni.tunai)}</dd>
+        </div>
+        <div className="kartu py-3">
+          <dt className="text-xs text-slate-500">Transfer/QRIS <span className="sr-only">bulan ini</span></dt>
+          <dd className="angka text-lg font-bold text-brand">{rupiah(metodeBulanIni.nonTunai)}</dd>
+        </div>
+      </dl>
+      {pribadiBulanIni > 0 && (
+        <p className="flex items-center justify-between rounded-xl bg-white px-4 py-2.5 text-sm ring-1 ring-brand/10">
+          <span className="text-slate-600">Diambil pribadi bulan ini</span>
+          <span className="angka font-bold text-slate-900">{rupiah(pribadiBulanIni)}</span>
+        </p>
+      )}
+      </section>
+
+>>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94
       <PanelEksporLaporan transaksi={daftar} semuaTransaksi={semua} jobs={jobs} hariIni={hari} />
 
       {daftar.length ? (
