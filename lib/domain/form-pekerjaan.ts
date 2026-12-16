@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { STATUS_BISA_DIUBAH } from "./pekerjaan";
+import { normalNomor } from "./pesan-pelanggan";
 
 const teksOpsional = z.string().trim().max(200).optional().transform((s) => s || null);
 
@@ -8,18 +9,18 @@ const rupiahBulat = (pesanNegatif: string) =>
 
 const dasar = {
   pelanggan: z.string().trim().min(1, "Nama pelanggan wajib diisi").max(100),
-  no_hp: teksOpsional,
+  no_hp: teksOpsional.transform(normalNomor),
   perangkat: z.string().trim().min(1, "Perangkat wajib diisi").max(100),
   kerusakan: teksOpsional,
   tarif_jasa: rupiahBulat("Tarif tidak boleh negatif"),
-  harga_sparepart: rupiahBulat("Harga sparepart tidak boleh negatif").default(0),
+  harga_sparepart: rupiahBulat("Harga spare part tidak boleh negatif").default(0),
   merek_tipe: teksOpsional,
   nomor_seri: teksOpsional,
   kelengkapan: teksOpsional,
   kondisi_awal: teksOpsional,
   foto_perangkat: teksOpsional,
   // "" dari input date kosong -> null; dibandingkan dengan tanggal masuk di server (tolakJanji).
-  janji_selesai: z.union([z.literal(""), z.iso.date("Tanggal janji selesai tidak valid")]).optional().transform((s) => s || null),
+  janji_selesai: z.union([z.literal(""), z.iso.date("Tanggal jadwal pengambilan tidak valid")]).optional().transform((s) => s || null),
 };
 
 export const FormPekerjaan = z.object(dasar);

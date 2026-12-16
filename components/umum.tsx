@@ -1,7 +1,7 @@
 import { AksiTransaksi } from "@/components/aksi-transaksi";
 import { Ikon } from "@/components/ikon";
 import { LABEL_STATUS, type StatusPekerjaan } from "@/lib/domain/pekerjaan";
-import { LABEL_METODE, rupiah, tanggalId } from "@/lib/domain/uang";
+import { labelKategori, LABEL_METODE, rupiah, tanggalId } from "@/lib/domain/uang";
 import type { Langkah, Transaksi } from "@/lib/data";
 
 export function Memuat({ baris = 3 }: { baris?: number }) {
@@ -95,9 +95,9 @@ export function BarisTransaksi({
             <Ikon nama={masuk ? "masuk" : t.input_method === "foto" ? "struk" : "keluar"} className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="leading-snug font-semibold break-words text-slate-900">{t.toko || t.transaction_items[0]?.nama_item || t.kategori}</p>
+            <p className="leading-snug font-semibold break-words text-slate-900">{t.toko || t.transaction_items[0]?.nama_item || labelKategori(t.kategori)}</p>
             <p className="mt-0.5 text-xs text-slate-500">
-              {tanggalId(t.tanggal)} · {t.kategori} · {SUMBER[t.input_method]} · {LABEL_METODE[t.metode ?? "tunai"]}
+              {tanggalId(t.tanggal)} · {labelKategori(t.kategori)} · {SUMBER[t.input_method]} · {LABEL_METODE[t.metode ?? "tunai"]}
             </p>
             {t.jobs && (
               <p className="mt-1 flex items-center gap-1 text-xs font-medium text-brand">

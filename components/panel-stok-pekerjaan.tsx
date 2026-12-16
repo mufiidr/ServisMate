@@ -39,7 +39,7 @@ export function PanelStokPekerjaan({ jobId, pemakaian, stok, bisaUbah }: Props) 
           </span>
           <div>
             <h2 id="judul-stok-pekerjaan" className="font-display text-sm font-bold text-brand">
-              Sparepart dari stok
+              Spare part dari stok
             </h2>
             <p className="text-xs text-slate-500">Modalnya ikut memotong untung pekerjaan</p>
           </div>
@@ -84,14 +84,14 @@ export function PanelStokPekerjaan({ jobId, pemakaian, stok, bisaUbah }: Props) 
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-slate-500">Belum ada sparepart dari stok.</p>
+        <p className="text-sm text-slate-500">Belum ada spare part dari stok.</p>
       )}
 
       {buka && (
         <form action={aksi} className="space-y-3 rounded-xl bg-latar p-3 ring-1 ring-brand/10">
           <input type="hidden" name="job_id" value={jobId} />
           <label className="block">
-            <span className="label">Sparepart *</span>
+            <span className="label">Spare Part *</span>
             <select name="stock_item_id" required className="input">
               {stok.map((s) => (
                 <option key={s.id} value={s.id}>

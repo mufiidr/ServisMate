@@ -254,7 +254,7 @@ async function simpan(args: ArgsSimpan, mintaTanya: boolean, ctx: Konteks, repo:
         pilihan: [
           ...opsiPekerjaan,
           { label: "Pekerjaan lain", nilai: "lain" },
-          { label: "Stok sparepart (tanpa pekerjaan)", nilai: "stok" },
+          { label: "Stok spare part (tanpa pekerjaan)", nilai: "stok" },
           ...(keputusan === "berisiko" ? [{ label: "Batalkan", nilai: "batal" }] : []),
         ],
       };

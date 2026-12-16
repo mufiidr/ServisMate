@@ -4,6 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { hapusPekerjaan, ubahPekerjaan, type HasilAksi } from "@/app/actions";
 import { Ikon } from "@/components/ikon";
+import { IsianPerangkat, IsianRupiah, IsianTelepon } from "@/components/isian-pekerjaan";
 import { IsianTandaTerima, PESAN_FOTO_GAGAL, siapkanFotoPerangkat } from "@/components/isian-tanda-terima";
 import { LABEL_STATUS, STATUS_BISA_DIUBAH, type StatusPekerjaan } from "@/lib/domain/pekerjaan";
 
@@ -59,42 +60,17 @@ export function AksiPekerjaan({
         <input type="hidden" name="id" value={job.id} />
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <label className="block">
-            <span className="label text-xs">Pelanggan *</span>
+            <span className="label text-xs">Nama Pelanggan *</span>
             <input name="pelanggan" type="text" required defaultValue={job.pelanggan} className="input min-h-10 text-sm" />
           </label>
-          <label className="block">
-            <span className="label text-xs">No. HP</span>
-            <input name="no_hp" type="tel" defaultValue={job.no_hp ?? ""} className="input min-h-10 text-sm" />
-          </label>
-          <label className="block">
-            <span className="label text-xs">Perangkat *</span>
-            <input name="perangkat" type="text" required defaultValue={job.perangkat} className="input min-h-10 text-sm" />
-          </label>
-          <label className="block">
-            <span className="label text-xs">Tarif jasa (Rp)</span>
-            <input
-              name="tarif_jasa"
-              type="number"
-              min={0}
-              required
-              readOnly={terkunci}
-              defaultValue={job.tarif_jasa}
-              className="input min-h-10 text-sm"
-            />
-          </label>
-          <label className="block">
-            <span className="label text-xs">Harga sparepart ke pelanggan (Rp)</span>
-            <input
-              name="harga_sparepart"
-              type="number"
-              min={0}
-              readOnly={terkunci}
-              defaultValue={job.harga_sparepart}
-              className="input min-h-10 text-sm"
-            />
-          </label>
+          <IsianTelepon awal={job.no_hp} ringkas />
+          <div className="sm:col-span-2">
+            <IsianPerangkat awal={job.perangkat} ringkas />
+          </div>
+          <IsianRupiah nama="tarif_jasa" label="Tarif Jasa" awal={job.tarif_jasa} readOnly={terkunci} ringkas />
+          <IsianRupiah nama="harga_sparepart" label="Harga Spare Part" awal={job.harga_sparepart} readOnly={terkunci} ringkas />
           <label className="block sm:col-span-2">
-            <span className="label text-xs">Janji selesai</span>
+            <span className="label text-xs">Jadwal Pengambilan</span>
             <input name="janji_selesai" type="date" defaultValue={job.janji_selesai ?? ""} className="input min-h-10 text-sm" />
           </label>
           <label className="block sm:col-span-2">

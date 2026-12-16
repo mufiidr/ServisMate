@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { AngkaBergulir } from "@/components/angka-bergulir";
 import { GrafikStatus } from "@/components/grafik-status";
 import { Ikon, type NamaIkon } from "@/components/ikon";
 import { KartuPertanyaan } from "@/components/kartu-pertanyaan";
 import { PasangPwa } from "@/components/pasang-pwa";
 import { TombolIsiContoh } from "@/components/tombol-contoh";
+import { TombolMata } from "@/components/tombol-mata";
 import { pemakaianStok, pertanyaanMenunggu, semuaPekerjaan, transaksiRingkas } from "@/lib/data";
 import {
   hitungPeringatan, hitungRingkasanKeuntungan, namaPekerjaan, sisaTagihan, STATUS_AKTIF, type Peringatan, type RingkasanKeuntungan, type StatusPekerjaan,
@@ -41,7 +42,11 @@ async function IsiBeranda() {
     selesai: hitung("selesai"),
     dibayar: hitung("dibayar"),
   };
-  const belumDibayar = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + Math.max(sisaTagihan(j, transaksi), 0), 0);
+  const piutang = jobs
+    .filter((j) => j.status === "selesai")
+    .map((j) => ({ id: j.id, nama: namaPekerjaan(j), sisa: sisaTagihan(j, transaksi) }))
+    .filter((p) => p.sisa > 0)
+    .sort((a, b) => b.sisa - a.sisa);
   const keuntungan = hitungRingkasanKeuntungan(jobs, transaksi, pakai);
   const peringatan = hitungPeringatan(belumLunas, transaksi, hari, pakai);
   const utang = totalUtang(transaksi);
@@ -60,11 +65,12 @@ async function IsiBeranda() {
     <>
       <Hero
         tanggal={tanggalId(hari)}
-        belumDibayar={belumDibayar}
-        menungguBayar={jumlah.selesai}
-        aktif={jumlah.dikerjakan}
         keuntungan={keuntungan}
       />
+      {/* shortcut: kartu dirender dua kali (HP di bawah saldo, desktop di kolom kanan); satukan bila tata letak beranda jadi satu grid. */}
+      <div className="lg:hidden">
+        <KartuBelumDibayar piutang={piutang} />
+      </div>
 
       {jobs.length === 0 ? (
         <div className="space-y-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
@@ -132,6 +138,9 @@ async function IsiBeranda() {
           </div>
 
           <div className="space-y-5 lg:col-span-5">
+            <div className="hidden lg:block">
+              <KartuBelumDibayar piutang={piutang} />
+            </div>
             {utang > 0 && (
               <Link href="/riwayat?filter=utang" className="kartu flex items-center gap-3 p-4 hover:bg-latar/60">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-oranye-50 text-oranye-tua">
@@ -153,7 +162,10 @@ async function IsiBeranda() {
           <div className="lg:col-span-7">
             <GrafikStatus jumlah={jumlah} />
           </div>
-          <div className="lg:col-span-5">
+          <div className="space-y-5 lg:col-span-5">
+            <div className="hidden lg:block">
+              <KartuBelumDibayar piutang={piutang} />
+            </div>
             <PasangPwa ringkas />
           </div>
         </div>
@@ -162,58 +174,58 @@ async function IsiBeranda() {
   );
 }
 
-function Hero({
-  tanggal,
-  belumDibayar,
-  menungguBayar,
-  aktif,
-  keuntungan,
-}: {
-  tanggal: string;
-  belumDibayar: number;
-  menungguBayar: number;
-  aktif: number;
-  keuntungan: RingkasanKeuntungan;
-}) {
-  const kasNegatif = keuntungan.labaKas < 0;
+/** Nominal kartu saldo; diganti "Rp •••••" saat tombol mata aktif (spec beranda-peringatan). */
+function Nominal({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <span className="group-data-[sembunyi=true]:hidden">{children}</span>
+      <span className="hidden group-data-[sembunyi=true]:inline">Rp •••••</span>
+    </>
+  );
+}
+
+/** Kartu saldo bergaya bank digital (spec beranda-peringatan: Kartu saldo keuntungan bersih). */
+function Hero({ tanggal, keuntungan }: { tanggal: string; keuntungan: RingkasanKeuntungan }) {
+  const rugi = keuntungan.labaKas < 0;
+  const arus = [
+    { label: "Uang Masuk", nilai: keuntungan.pemasukan, ikon: "masuk", warna: "bg-emerald-400/20 text-emerald-300" },
+    { label: "Uang Keluar", nilai: keuntungan.pengeluaran, ikon: "keluar", warna: "bg-rose-400/20 text-rose-300" },
+  ] as const;
 
   return (
-    <section className="pola-gelap hiasan-sirkuit -mx-4 -mt-4 rounded-b-[28px] px-5 pt-2 pb-5 md:mx-0 md:mt-0 md:rounded-3xl md:px-7 md:py-6 lg:flex lg:items-center lg:justify-between lg:gap-6">
+    <section
+      data-saldo
+      data-sembunyi="false"
+      aria-label="Saldo keuntungan"
+      className="group pola-gelap hiasan-sirkuit -mx-4 -mt-4 rounded-b-[28px] px-5 pt-2 pb-5 md:mx-0 md:mt-0 md:rounded-3xl md:px-7 md:py-6 lg:flex lg:items-end lg:justify-between lg:gap-8"
+    >
       <div className="min-w-0 flex-1">
         <p className="text-xs font-medium tracking-wide text-white/70">Ringkasan · {tanggal}</p>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-3.5 md:mt-2.5 md:justify-start">
-          <Link href="/pekerjaan" className="min-w-0">
-            <p className="text-sm text-white/80">Belum dibayar pelanggan</p>
-            <p className="angka truncate text-[1.95rem] leading-tight font-bold xl:text-[2.25rem]">
-              <AngkaBergulir nilai={belumDibayar} format="rupiah" />
-            </p>
-            <p className="text-xs text-kuning">{menungguBayar} pekerjaan menunggu pembayaran</p>
-          </Link>
-          <Link href="/pekerjaan" className="shrink-0 rounded-2xl bg-white/10 px-3.5 py-2 text-center ring-1 ring-white/15 hover:bg-white/15 sm:order-last">
-            <p className="angka text-2xl font-bold">
-              <AngkaBergulir nilai={aktif} format="angka" />
-            </p>
-            <p className="text-[11px] text-white/80">sedang dikerjakan</p>
-          </Link>
+        <div className="mt-3 flex items-center gap-1">
+          <p className="text-sm font-medium text-white/85">{rugi ? "Rugi Bersih" : "Keuntungan Bersih"}</p>
+          <TombolMata />
+        </div>
+        <p className={`angka truncate text-[2.2rem] leading-tight font-bold md:text-[2.6rem] ${rugi ? "text-rose-300" : "text-white"}`}>
+          <Nominal>
+            <AngkaBergulir nilai={keuntungan.labaKas} format="rupiah" />
+          </Nominal>
+        </p>
+        <p className="mt-0.5 text-xs text-white/70">
+          Untung dari pekerjaan <span className="angka font-semibold text-kuning"><Nominal>{rupiah(keuntungan.untungPekerjaan)}</Nominal></span>
+        </p>
 
-          <Link
-            href="/riwayat"
-            className="w-full min-w-0 border-t border-white/15 pt-3 sm:w-auto sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5"
-          >
-            <p className="text-sm text-white/80">
-              {kasNegatif ? "Rugi kas bersih" : "Keuntungan bersih (kas)"}
-            </p>
-            <p className={`angka truncate text-[1.95rem] leading-tight font-bold xl:text-[2.25rem] ${kasNegatif ? "text-rose-300" : "text-emerald-300"}`}>
-              <AngkaBergulir nilai={keuntungan.labaKas} format="rupiah" />
-            </p>
-            <p className="flex flex-wrap items-center gap-x-2 text-xs text-white/75">
-              <span>Untung kerja {rupiah(keuntungan.untungPekerjaan)}</span>
-              <span aria-hidden>·</span>
-              <span>Masuk {rupiah(keuntungan.pemasukan)}</span>
-              <span aria-hidden>·</span>
-              <span>Keluar {rupiah(keuntungan.pengeluaran)}</span>
-            </p>
-          </Link>
+        <div className="mt-4 grid grid-cols-2 gap-2.5 lg:max-w-md">
+          {arus.map((a) => (
+            <Link key={a.label} href="/riwayat" className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-white/10 px-3 py-2.5 ring-1 ring-white/15 hover:bg-white/15">
+              <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${a.warna}`}>
+                <Ikon nama={a.ikon} className="h-4 w-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[11px] text-white/70">{a.label}</span>
+                <span className="angka block truncate text-sm font-bold"><Nominal>{rupiah(a.nilai)}</Nominal></span>
+              </span>
+            </Link>
+          ))}
         </div>
       </div>
 
@@ -225,6 +237,38 @@ function Hero({
           <Ikon nama="mikrofon" /> Catat Suara
         </Link>
       </div>
+    </section>
+  );
+}
+
+/** Piutang pelanggan di luar kartu saldo (spec beranda-peringatan: Kartu belum dibayar pelanggan). */
+function KartuBelumDibayar({ piutang }: { piutang: { id: string; nama: string; sisa: number }[] }) {
+  if (!piutang.length) return null;
+  const total = piutang.reduce((n, p) => n + p.sisa, 0);
+  return (
+    <section aria-labelledby="judul-piutang" className="kartu">
+      <div className="flex items-baseline justify-between">
+        <h2 id="judul-piutang" className="judul-bagian">
+          Belum Dibayar Pelanggan
+        </h2>
+        <Link href="/pekerjaan" className="text-sm font-semibold text-brand">
+          Lihat semua
+        </Link>
+      </div>
+      <p className="angka mt-3 text-2xl font-bold text-slate-900">{rupiah(total)}</p>
+      <p className="text-xs text-oranye-tua">{piutang.length} pekerjaan menunggu pembayaran</p>
+      <ul className="mt-3 divide-y divide-slate-100">
+        {piutang.slice(0, 3).map((p) => (
+          <li key={p.id}>
+            <Link href={`/pekerjaan/${p.id}`} className="flex items-center gap-3 py-2.5 text-sm hover:text-brand">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-oranye" aria-hidden />
+              <span className="min-w-0 flex-1 truncate text-slate-700">{p.nama}</span>
+              <span className="angka font-semibold text-slate-900">{rupiah(p.sisa)}</span>
+              <Ikon nama="kanan" className="h-4 w-4 shrink-0 text-slate-400" />
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

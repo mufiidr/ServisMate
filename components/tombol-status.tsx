@@ -48,7 +48,7 @@ export function TombolStatus({ jobId, status }: { jobId: string; status: StatusP
       <div className="flex gap-2">
         {bisaTungguSparepart(status) && (
           <button type="button" className="tombol-garis min-h-11 flex-1 text-sm" disabled={proses} onClick={() => jalankan(() => tungguSparepart(jobId))}>
-            Tunggu Sparepart
+            Tunggu Spare Part
           </button>
         )}
         {bisaBatal(status) && !batal && (

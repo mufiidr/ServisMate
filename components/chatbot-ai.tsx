@@ -13,7 +13,7 @@ type Pesan = {
 const PROMPT_CEPAT = [
   {
     label: "Analisis menyeluruh",
-    teks: "Analisis seluruh kondisi usaha saya sekarang: pemasukan, pengeluaran, keuntungan bersih, piutang pelanggan, margin tipis, stok sparepart, dan saran praktis.",
+    teks: "Analisis seluruh kondisi usaha saya sekarang: pemasukan, pengeluaran, keuntungan bersih, piutang pelanggan, margin tipis, stok spare part, dan saran praktis.",
   },
   {
     label: "Piutang belum dibayar",
@@ -25,7 +25,7 @@ const PROMPT_CEPAT = [
   },
   {
     label: "Cek stok & belanja",
-    teks: "Cek sisa stok sparepart saya dan beri saran penghematan belanja dari riwayat transaksi.",
+    teks: "Cek sisa stok spare part saya dan beri saran penghematan belanja dari riwayat transaksi.",
   },
 ] as const;
 
@@ -258,7 +258,7 @@ export function ChatbotAi() {
                   <div className="rounded-2xl rounded-bl-sm bg-white p-3.5 text-sm leading-relaxed text-slate-700 ring-1 ring-brand/10">
                     <p className="font-semibold text-brand">Halo! Saya Asisten AI ServisMate.</p>
                     <p className="mt-1">
-                      Saya membaca seluruh data pekerjaan, transaksi masuk/keluar, piutang, stok sparepart, garansi, dan aturan toko Anda. Tanya apa saja atau pilih analisis cepat di bawah:
+                      Saya membaca seluruh data pekerjaan, transaksi masuk/keluar, piutang, stok spare part, garansi, dan aturan toko Anda. Tanya apa saja atau pilih analisis cepat di bawah:
                     </p>
                   </div>
 

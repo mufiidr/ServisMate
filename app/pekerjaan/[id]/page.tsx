@@ -74,7 +74,7 @@ async function Isi({
             <span className="flex items-center gap-1">
               <Ikon nama="kalender" className="h-3.5 w-3.5" /> Masuk {tanggalId(job.tanggal_masuk)}
             </span>
-            {job.janji_selesai && janjiAktif(job.status) && <span className="font-semibold text-kuning">Janji {tanggalId(job.janji_selesai)}</span>}
+            {job.janji_selesai && janjiAktif(job.status) && <span className="font-semibold text-kuning">Jadwal ambil {tanggalId(job.janji_selesai)}</span>}
             {job.tanggal_selesai && <span>Selesai {tanggalId(job.tanggal_selesai)}</span>}
             {job.garansi_hingga && (
               <span className="flex items-center gap-1 text-kuning">
@@ -91,7 +91,7 @@ async function Isi({
             <dd className="angka text-lg font-bold">{rupiah(job.tarif_jasa)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-white/70">Sparepart</dt>
+            <dt className="text-xs text-white/70">Spare Part</dt>
             <dd className="angka text-lg font-bold">{rupiah(job.harga_sparepart)}</dd>
           </div>
           <div>
