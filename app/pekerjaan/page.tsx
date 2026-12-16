@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import { AksiPekerjaan } from "@/components/aksi-pekerjaan";
 import { Ikon } from "@/components/ikon";
 import { Judul, Kosong, LencanaStatus, Memuat } from "@/components/umum";
-import { pemakaianStok, semuaPekerjaan, transaksiRingkas } from "@/lib/data";
-import { janjiAktif, labelUntung, namaPekerjaan, untungPekerjaan } from "@/lib/domain/pekerjaan";
+import { semuaPekerjaan, transaksiRingkas } from "@/lib/data";
+import { labelUntung, namaPekerjaan, untungPekerjaan } from "@/lib/domain/pekerjaan";
 import { tanggalId } from "@/lib/domain/uang";
 
 export const metadata = { title: "Pekerjaan" };
@@ -30,7 +30,7 @@ export default function HalamanPekerjaan() {
 }
 
 async function Daftar() {
-  const [jobs, transaksi, pakai] = await Promise.all([semuaPekerjaan(), transaksiRingkas(), pemakaianStok()]);
+  const [jobs, transaksi] = await Promise.all([semuaPekerjaan(), transaksiRingkas()]);
   if (!jobs.length)
     return (
       <Kosong ikon="kunci" judul="Belum ada pekerjaan">
@@ -40,7 +40,7 @@ async function Daftar() {
   return (
     <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 lg:gap-4">
       {jobs.map((j) => {
-        const untung = untungPekerjaan(j, transaksi, pakai);
+        const untung = untungPekerjaan(j, transaksi);
         return (
           <li key={j.id} className="kartu flex flex-col justify-between gap-3 transition hover:ring-brand/25">
             <Link href={`/pekerjaan/${j.id}`} className="block">
@@ -52,12 +52,21 @@ async function Daftar() {
               <div className="mt-3 flex items-center justify-between border-t border-dashed border-slate-200 pt-3 text-sm">
                 <span className="flex items-center gap-1.5 text-slate-500">
                   <Ikon nama="kalender" className="h-4 w-4" /> {tanggalId(j.tanggal_masuk)}
-                  {j.janji_selesai && janjiAktif(j.status) && <span className="font-medium text-oranye-tua">· Janji {tanggalId(j.janji_selesai)}</span>}
                 </span>
                 <span className={`angka font-bold ${untung < 0 ? "text-red-700" : "text-brand"}`}>{labelUntung(untung)}</span>
               </div>
             </Link>
-            <AksiPekerjaan job={j} />
+            <AksiPekerjaan
+              job={{
+                id: j.id,
+                pelanggan: j.pelanggan,
+                no_hp: j.no_hp,
+                perangkat: j.perangkat,
+                kerusakan: j.kerusakan,
+                tarif_jasa: j.tarif_jasa,
+                status: j.status,
+              }}
+            />
           </li>
         );
       })}

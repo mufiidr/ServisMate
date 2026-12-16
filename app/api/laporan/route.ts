@@ -7,7 +7,6 @@ const InputLaporan = z.object({
   periode: z.string().trim().min(1).max(60),
   pemasukan: z.number().min(0),
   pengeluaran: z.number().min(0),
-  pribadi: z.number().min(0).default(0),
   labaBersih: z.number(),
   piutang: z.number().min(0),
   pekerjaanSelesai: z.number().int().min(0),
@@ -46,7 +45,6 @@ Susun ringkasan eksekutif singkat (maksimal 2 paragraf padat, bahasa formal-rama
 - Total Pemasukan Usaha: ${rupiah(d.pemasukan)}
 - Total Pengeluaran Operasional & Sparepart: ${rupiah(d.pengeluaran)}
 - Estimasi Laba Bersih Usaha: ${rupiah(d.labaBersih)}
-- Diambil Pribadi oleh Pemilik (prive, bukan biaya usaha dan tidak mengurangi laba): ${rupiah(d.pribadi)}
 - Piutang Pelanggan Berjalan: ${rupiah(d.piutang)}
 - Pekerjaan Servis Selesai/Dibayar: ${d.pekerjaanSelesai} pekerjaan (${d.jumlahTransaksi} transaksi tercatat)
 

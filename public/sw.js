@@ -1,6 +1,6 @@
 // Service worker ServisMate: app shell offline sederhana (design keputusan 9).
 const CACHE = "servismate-v1";
-const ASET = ["/offline", "/ikon/logo.png", "/manifest.webmanifest"];
+const ASET = ["/offline", "/ikon/ikon.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASET)).then(() => self.skipWaiting()));

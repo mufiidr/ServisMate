@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jalankanAgen, type JobAktif, type Llm, type PanggilanTool, type Repo, type TransaksiBaru } from "./agen";
+import { jalankanAgen, type Llm, type PanggilanTool, type Repo, type TransaksiBaru } from "./agen";
 import { AgenError } from "./error";
 
 const JOB_TV = { id: "tv", pelanggan: "Bu Rina", perangkat: "TV", kerusakan: "mati total, bagian power" };
@@ -17,7 +17,7 @@ const STRUK = {
   confidence: 0.9,
 };
 
-function repoTiruan(opsi: { aturan?: string; duplikat?: boolean; jobs?: JobAktif[] } = {}) {
+function repoTiruan(opsi: { aturan?: string; duplikat?: boolean; jobs?: typeof JOB_TV[] } = {}) {
   const tersimpan: TransaksiBaru[] = [];
   const repo: Repo = {
     jobsAktif: async () => opsi.jobs ?? [JOB_TV, JOB_KULKAS],
@@ -54,21 +54,6 @@ const alurFoto = (akhir: PanggilanTool) => [
 ];
 
 describe("agen pencatat", () => {
-  it("pekerjaan menunggu sparepart jadi kandidat → yakin bila satu-satunya", async () => {
-    const { repo, tersimpan } = repoTiruan({ aturan: "Sparepart", jobs: [{ ...JOB_KULKAS, status: "menunggu_sparepart" }] });
-    const hasil = await jalankanAgen({ jenis: "foto", path: "u/1.jpg" }, repo, llmTiruan(alurFoto(simpan(["kulkas"]))));
-    expect(hasil.keputusan).toBe("yakin");
-    expect(tersimpan[0].job_id).toBe("kulkas");
-  });
-
-  it("id pekerjaan batal/lunas (tidak ada di daftar aktif) diabaikan → ragu", async () => {
-    // Repo hanya mengembalikan STATUS_AKTIF, jadi pekerjaan TV yang batal tidak ada di daftar.
-    const { repo, tersimpan } = repoTiruan({ aturan: "Sparepart", jobs: [{ ...JOB_KULKAS, status: "dikerjakan" }] });
-    const hasil = await jalankanAgen({ jenis: "foto", path: "u/1.jpg" }, repo, llmTiruan(alurFoto(simpan(["tv"]))));
-    expect(hasil.keputusan).toBe("ragu");
-    expect(tersimpan[0].job_id).toBeNull();
-  });
-
   it("toko baru → ragu, kartu pertanyaan dengan tebakan dan alasan", async () => {
     const { repo, tersimpan } = repoTiruan();
     const hasil = await jalankanAgen({ jenis: "foto", path: "u/1.jpg" }, repo, llmTiruan(alurFoto(simpan(["tv"]))));
@@ -146,45 +131,6 @@ describe("agen pencatat", () => {
     );
     expect(hasil.keputusan).toBe("yakin");
     expect(tersimpan[0]).toMatchObject({ total: 15000, job_id: "kulkas", toko: null, tipe: "keluar", input_method: "chat", tanggal: "2026-12-12" });
-  });
-
-  it("ambil pribadi lewat chat → yakin, tanpa pekerjaan, dengan jejak agen", async () => {
-    const { repo, tersimpan } = repoTiruan();
-    const hasil = await jalankanAgen(
-      { jenis: "chat", teks: "ambil 50 ribu buat makan" },
-      repo,
-      llmTiruan([
-        [{ name: "cari_pekerjaan_aktif", args: {} }],
-        [{ name: "simpan_transaksi", args: { total: 50000, kategori: "Ambil Pribadi", kandidat_job_ids: [], alasan: "untuk makan" } }],
-      ]),
-      new Date("2026-12-15T03:00:00Z"),
-    );
-    expect(hasil.keputusan).toBe("yakin");
-    expect(hasil.pesan).toContain("sebagai uang pribadi");
-    expect(tersimpan[0]).toMatchObject({ total: 50000, kategori: "Ambil Pribadi", job_id: null, menunggu_konfirmasi: false, pertanyaan: null });
-    expect(tersimpan[0].langkah.map((l) => l.aksi)).toContain("Dicatat sebagai uang pribadi, tidak dikaitkan ke pekerjaan");
-  });
-
-  it("model mengaitkan ambil pribadi ke pekerjaan → tetap tanpa pekerjaan", async () => {
-    const { repo, tersimpan } = repoTiruan();
-    await jalankanAgen(
-      { jenis: "chat", teks: "ambil 50 ribu buat makan" },
-      repo,
-      llmTiruan([[{ name: "simpan_transaksi", args: { total: 50000, kategori: "Ambil Pribadi", kandidat_job_ids: ["kulkas"], alasan: "" } }]]),
-    );
-    expect(tersimpan[0]).toMatchObject({ job_id: null, menunggu_konfirmasi: false });
-  });
-
-  it("ambil pribadi 1,5 juta → berisiko, minta konfirmasi", async () => {
-    const { repo, tersimpan } = repoTiruan();
-    const hasil = await jalankanAgen(
-      { jenis: "chat", teks: "ambil 1,5 juta buat bayar kontrakan" },
-      repo,
-      llmTiruan([[{ name: "simpan_transaksi", args: { total: 1500000, kategori: "Ambil Pribadi", kandidat_job_ids: [], alasan: "" } }]]),
-    );
-    expect(hasil.keputusan).toBe("berisiko");
-    expect(tersimpan[0]).toMatchObject({ job_id: null, menunggu_konfirmasi: true });
-    expect(tersimpan[0].pertanyaan?.pilihan.map((p) => p.nilai)).toEqual(["simpan", "batal"]);
   });
 
   it("id pekerjaan karangan model diabaikan", async () => {

@@ -157,7 +157,7 @@ export function ChatbotAi() {
       });
       const data = (await res.json().catch(() => null)) as { balasan?: string; error?: string } | null;
       if (!res.ok || !data?.balasan) {
-        setGalat(data?.error || "Gagal mendapatkan jawaban dari Asisten AI.");
+        setGalat(data?.error || `Gagal mendapatkan jawaban dari Asisten AI (HTTP ${res.status}).`);
         return;
       }
 

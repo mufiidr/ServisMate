@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { semuaPekerjaan, transaksiRingkas } from "@/lib/data";
-import { sisaTagihan } from "@/lib/domain/pekerjaan";
-import { diambilPribadi, hariIni, pengeluaranUsaha, rupiah, tambahHari } from "@/lib/domain/uang";
+import { hariIni, rupiah, tambahHari } from "@/lib/domain/uang";
 import { denganPengguna } from "@/lib/supabase/server";
 
 /**
@@ -22,14 +21,13 @@ export async function GET(req: Request) {
 
     const txMinggu = tx.filter((t) => !t.menunggu_konfirmasi && t.tanggal >= mingguMulai && t.tanggal <= hari);
     const pendapatan = txMinggu.filter((t) => t.tipe === "masuk").reduce((n, t) => n + t.total, 0);
-    const pengeluaran = pengeluaranUsaha(txMinggu);
-    const pribadi = diambilPribadi(txMinggu);
+    const pengeluaran = txMinggu.filter((t) => t.tipe === "keluar").reduce((n, t) => n + t.total, 0);
     const untung = pendapatan - pengeluaran;
-    const piutang = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + Math.max(sisaTagihan(j, tx), 0), 0);
+    const piutang = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + j.tarif_jasa, 0);
 
     const isi = {
       periode: `${mingguMulai} s.d. ${hari}`,
-      ringkas: `Pendapatan ${rupiah(pendapatan)}, pengeluaran usaha ${rupiah(pengeluaran)}, untung bersih ${rupiah(untung)}, piutang ${rupiah(piutang)}, diambil pribadi ${rupiah(pribadi)}.`,
+      ringkas: `Pendapatan ${rupiah(pendapatan)}, pengeluaran ${rupiah(pengeluaran)}, untung bersih ${rupiah(untung)}, piutang ${rupiah(piutang)}.`,
     };
 
     await ctx.supabase.from("weekly_summaries").insert({

@@ -5,10 +5,8 @@ import { useRouter } from "next/navigation";
 import { catatCepat } from "@/app/actions";
 import { Ikon, type NamaIkon } from "@/components/ikon";
 import { KartuPertanyaan, type DataPertanyaan, type OpsiPekerjaan } from "@/components/kartu-pertanyaan";
-import { CentangTempo } from "@/components/aksi-transaksi";
-import { PilihMetode } from "@/components/panel-pembayaran";
 import { kompresGambar } from "@/lib/foto";
-import { hariIni, KATEGORI_KELUAR, KATEGORI_MASUK, KATEGORI_PRIBADI, rupiah, TEMPAT_BELANJA } from "@/lib/domain/uang";
+import { hariIni, KATEGORI_KELUAR, KATEGORI_MASUK, rupiah, TEMPAT_BELANJA } from "@/lib/domain/uang";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
 type Tab = "foto" | "chat" | "cepat";
@@ -257,7 +255,6 @@ function CatatCepat({
   const [hasil, aksi, proses] = useActionState(catatCepat, null);
   const [tipe, setTipe] = useState<"keluar" | "masuk">("keluar");
   const [total, setTotal] = useState(0);
-  const [pribadi, setPribadi] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const bawaan = tipe === "keluar" ? KATEGORI_KELUAR : KATEGORI_MASUK;
   const tambahan = tipe === "keluar" ? kustomKeluar : kustomMasuk;
@@ -267,7 +264,6 @@ function CatatCepat({
     if (hasil?.ok) {
       form.current?.reset();
       setTotal(0); // eslint-disable-line react-hooks/set-state-in-effect -- reset setelah aksi server sukses
-      setPribadi(false);
     }
   }, [hasil]);
 
@@ -278,7 +274,7 @@ function CatatCepat({
           <legend className="label">Jenis</legend>
           {(["keluar", "masuk"] as const).map((t) => (
             <label key={t} className={`tombol cursor-pointer ring-1 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-brand ${tipe === t ? "bg-brand text-white ring-brand" : "bg-white text-slate-700 ring-slate-300"}`}>
-              <input type="radio" name="tipe" value={t} checked={tipe === t} onChange={() => { setTipe(t); setPribadi(false); }} className="sr-only" />
+              <input type="radio" name="tipe" value={t} checked={tipe === t} onChange={() => setTipe(t)} className="sr-only" />
               <Ikon nama={t} className="h-4 w-4" /> {t === "keluar" ? "Pengeluaran" : "Pemasukan"}
             </label>
           ))}
@@ -302,7 +298,7 @@ function CatatCepat({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="label">Kategori</span>
-            <select name="kategori" className="input" key={tipe} onChange={(e) => setPribadi(e.target.value === KATEGORI_PRIBADI)}>
+            <select name="kategori" className="input" key={tipe}>
               {kategori.map((k) => (
                 <option key={k}>{k}</option>
               ))}
@@ -315,9 +311,6 @@ function CatatCepat({
           </label>
         </div>
 
-        <PilihMetode />
-        {tipe === "keluar" && <CentangTempo />}
-
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="label">{tipe === "keluar" ? "Tempat belanja" : "Dari"}</span>
@@ -329,10 +322,6 @@ function CatatCepat({
             </datalist>
           </label>
 
-          {/* Ambil Pribadi tidak pernah dikaitkan ke pekerjaan (spec uang-pribadi). */}
-          {pribadi ? (
-            <input type="hidden" name="job_id" value="" />
-          ) : (
           <label className="block">
             <span className="label">Untuk pekerjaan (opsional)</span>
             <select name="job_id" className="input" defaultValue="">
@@ -343,11 +332,7 @@ function CatatCepat({
                 </option>
               ))}
             </select>
-            {tipe === "masuk" && (
-              <span className="mt-1 block text-xs text-slate-500">Pemasukan yang dikaitkan ke pekerjaan dihitung sebagai pembayaran pelanggan.</span>
-            )}
           </label>
-          )}
         </div>
 
         {hasil && (

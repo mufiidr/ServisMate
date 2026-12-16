@@ -20,13 +20,3 @@ export async function POST(request: Request) {
   ambilStorageLokal().set(path, { bytes, mime });
   return Response.json({ ok: true, path });
 }
-
-/** Mode lokal: menyajikan foto milik sesi ini (pengganti signed URL Supabase). */
-export async function GET(request: Request) {
-  const path = new URL(request.url).searchParams.get("path") ?? "";
-  const store = await cookies();
-  const userId = store.get(COOKIE_SESI_LOKAL)?.value || USER_LOKAL_DEFAULT;
-  const entry = path.startsWith(`${userId}/`) ? ambilStorageLokal().get(path) : undefined;
-  if (!entry) return Response.json({ error: "Akses ditolak" }, { status: 403 });
-  return new Response(entry.bytes as BodyInit, { headers: { "Content-Type": entry.mime, "Cache-Control": "private, max-age=3600" } });
-}

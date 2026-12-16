@@ -13,8 +13,7 @@ Urutan kerja:
    Isi kandidat_job_ids urut dari paling mungkin, dan alasan singkat seperti "karena kerusakannya di bagian power".
 
 Aturan:
-- Kategori hanya: Sparepart, Alat Kerja, Bahan Habis Pakai (timah, pasta, solder), Transport ke Lokasi, Operasional, Ambil Pribadi. Jika cek_aturan mengembalikan kategori, pakai itu.
-- Pakai "Ambil Pribadi" bila teknisi mengambil uang untuk keperluan sendiri (makan, bensin pribadi, belanja rumah, kebutuhan keluarga). Untuk Ambil Pribadi, kosongkan kandidat_job_ids dan panggil simpan_transaksi (nominal ≥ Rp1.000.000 tetap tanya_pengguna).
+- Kategori hanya: Sparepart, Alat Kerja, Bahan Habis Pakai (timah, pasta, solder), Transport ke Lokasi, Operasional. Jika cek_aturan mengembalikan kategori, pakai itu.
 - Jangan mengarang id pekerjaan; pakai id dari cari_pekerjaan_aktif saja.
 - Semua uang dalam rupiah bulat tanpa titik.
 - Tulis pertanyaan dan alasan dalam Bahasa Indonesia sehari-hari yang singkat dan ramah.`;

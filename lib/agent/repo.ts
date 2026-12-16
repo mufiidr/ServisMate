@@ -1,6 +1,5 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { STATUS_AKTIF } from "@/lib/domain/pekerjaan";
 import type { Repo } from "./agen";
 import { AgenError } from "./error";
 
@@ -16,9 +15,9 @@ export function repoSupabase(supabase: SupabaseClient, userId: string): Repo {
     async jobsAktif() {
       const { data, error } = await supabase
         .from("jobs")
-        .select("id, pelanggan, perangkat, kerusakan, status")
-        // Termasuk siap diambil yang belum lunas (sparepart bisa dibayar belakangan); batal dan lunas tidak.
-        .in("status", [...STATUS_AKTIF])
+        .select("id, pelanggan, perangkat, kerusakan")
+        // Pekerjaan selesai tapi belum dibayar masih bisa menerima biaya (mis. sparepart dibayar belakangan).
+        .in("status", ["dikerjakan", "selesai"])
         .order("created_at", { ascending: false });
       gagal("jobs", error);
       return data ?? [];

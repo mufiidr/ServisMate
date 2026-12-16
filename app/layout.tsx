@@ -15,7 +15,6 @@ export const metadata: Metadata = {
   title: { default: "ServisMate", template: "%s · ServisMate" },
   description: "Rekan AI untuk pembukuan teknisi servis elektronik",
   appleWebApp: { capable: true, title: "ServisMate", statusBarStyle: "default" },
-  icons: { icon: "/ikon/logo.png", apple: "/ikon/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#10375c", width: "device-width", initialScale: 1 };
@@ -24,7 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className={`${inter.variable} ${display.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">
-        <div className="mx-auto flex min-h-dvh max-w-md flex-col md:max-w-3xl lg:max-w-none lg:flex-row">
+        <div className="mx-auto flex min-h-dvh max-w-md flex-col lg:max-w-none lg:flex-row">
           <header className="pola-gelap sticky top-0 z-10 px-4 pt-3 pb-3 lg:hidden print:hidden">
             <Link href="/" className="flex w-fit items-center gap-2.5">
               <Logo />

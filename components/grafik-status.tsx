@@ -3,15 +3,14 @@ import Link from "next/link";
 type Jumlah = { dikerjakan: number; selesai: number; dibayar: number };
 
 /*
- * Batang bertumpuk tunggal: bagian-dari-keseluruhan untuk 3 tahap pekerjaan
- * (Diterima, Dikerjakan, dan Menunggu Sparepart digabung jadi "Sedang dikerjakan"; Batal tidak dihitung).
+ * Batang bertumpuk tunggal: bagian-dari-keseluruhan untuk 3 tahap pekerjaan.
  * Palet divalidasi (dataviz validate_palette): CVD lolos; kuning & oranye < 3:1 terhadap putih,
  * jadi legenda berlabel + angka selalu tampil (bukan warna saja) dan ada celah 2px antar-segmen.
  */
 const TAHAP = [
-  { kunci: "dikerjakan", label: "Sedang dikerjakan", warna: "bg-kuning" },
-  { kunci: "selesai", label: "Siap diambil", warna: "bg-oranye" },
-  { kunci: "dibayar", label: "Lunas", warna: "bg-brand" },
+  { kunci: "dikerjakan", label: "Dikerjakan", warna: "bg-kuning" },
+  { kunci: "selesai", label: "Menunggu bayar", warna: "bg-oranye" },
+  { kunci: "dibayar", label: "Dibayar", warna: "bg-brand" },
 ] as const;
 
 export function GrafikStatus({ jumlah }: { jumlah: Jumlah }) {
