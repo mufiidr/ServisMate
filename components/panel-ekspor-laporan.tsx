@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Ikon } from "@/components/ikon";
 import type { Job, Transaksi } from "@/lib/data";
-import { rupiah, tanggalId } from "@/lib/domain/uang";
+import { sisaTagihan } from "@/lib/domain/pekerjaan";
+import { diambilPribadi, pengeluaranUsaha, rupiah, tanggalId } from "@/lib/domain/uang";
 
 type Props = {
   transaksi: Transaksi[];
@@ -35,12 +36,17 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
   const txBulan = txFinal.filter((t) => t.tanggal.startsWith(bulanIni));
 
   const pemasukanBulan = txBulan.filter((t) => t.tipe === "masuk").reduce((n, t) => n + t.total, 0);
-  const pengeluaranBulan = txBulan.filter((t) => t.tipe === "keluar").reduce((n, t) => n + t.total, 0);
+  // Ambil Pribadi bukan biaya usaha: laba hanya dikurangi pengeluaran usaha (spec uang-pribadi).
+  const pengeluaranBulan = pengeluaranUsaha(txBulan);
+  const pribadiBulan = diambilPribadi(txBulan);
   const labaBulan = pemasukanBulan - pengeluaranBulan;
 
   const totalPemasukan = txFinal.filter((t) => t.tipe === "masuk").reduce((n, t) => n + t.total, 0);
+  // Arus kas mencakup semua uang keluar, termasuk yang diambil pribadi.
   const totalPengeluaran = txFinal.filter((t) => t.tipe === "keluar").reduce((n, t) => n + t.total, 0);
-  const piutangBerjalan = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + j.tarif_jasa, 0);
+  const totalPengeluaranUsaha = pengeluaranUsaha(txFinal);
+  const totalPribadi = diambilPribadi(txFinal);
+  const piutangBerjalan = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + Math.max(sisaTagihan(j, sumberLaporan), 0), 0);
   const pekerjaanSelesai = jobs.filter((j) => j.status === "selesai" || j.status === "dibayar").length;
 
   function unduhCsv() {
@@ -73,8 +79,9 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
       `LAPORAN ARUS KAS USAHA SERVIS ELEKTRONIK`,
       `Periode: ${labelBulan} (dicetak ${tanggalId(hariIni)})`,
       `- Pemasukan Bulan Ini: ${rupiah(pemasukanBulan)}`,
-      `- Pengeluaran Bulan Ini: ${rupiah(pengeluaranBulan)}`,
-      `- Estimasi Laba Bersih Bulan Ini: ${rupiah(labaBulan)}`,
+      `- Pengeluaran Usaha Bulan Ini: ${rupiah(pengeluaranBulan)}`,
+      `- Estimasi Laba Usaha Bulan Ini: ${rupiah(labaBulan)}`,
+      pribadiBulan > 0 ? `- Diambil Pribadi Bulan Ini: ${rupiah(pribadiBulan)}` : "",
       `- Pekerjaan Selesai/Dibayar: ${pekerjaanSelesai} pekerjaan`,
       `- Piutang Pelanggan Berjalan: ${rupiah(piutangBerjalan)}`,
       `- Total Arus Kas Tercatat: +${rupiah(totalPemasukan)} / -${rupiah(totalPengeluaran)}`,
@@ -104,8 +111,9 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
         body: JSON.stringify({
           periode: labelBulan,
           pemasukan: pemasukanBulan || totalPemasukan,
-          pengeluaran: pengeluaranBulan || totalPengeluaran,
-          labaBersih: txBulan.length ? labaBulan : totalPemasukan - totalPengeluaran,
+          pengeluaran: txBulan.length ? pengeluaranBulan : totalPengeluaranUsaha,
+          pribadi: txBulan.length ? pribadiBulan : totalPribadi,
+          labaBersih: txBulan.length ? labaBulan : totalPemasukan - totalPengeluaranUsaha,
           piutang: piutangBerjalan,
           pekerjaanSelesai,
           jumlahTransaksi: txFinal.length,
@@ -165,11 +173,11 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
               <dd className="angka mt-0.5 font-bold text-brand">{rupiah(pemasukanBulan)}</dd>
             </div>
             <div className="rounded-xl bg-latar p-3 ring-1 ring-brand/10">
-              <dt className="text-[11px] text-slate-500">Pengeluaran bulan ini</dt>
+              <dt className="text-[11px] text-slate-500">Pengeluaran usaha bulan ini</dt>
               <dd className="angka mt-0.5 font-bold text-slate-900">{rupiah(pengeluaranBulan)}</dd>
             </div>
             <div className="rounded-xl bg-latar p-3 ring-1 ring-brand/10">
-              <dt className="text-[11px] text-slate-500">Estimasi laba bersih</dt>
+              <dt className="text-[11px] text-slate-500">Estimasi laba usaha</dt>
               <dd className={`angka mt-0.5 font-bold ${labaBulan < 0 ? "text-red-700" : "text-emerald-700"}`}>
                 {rupiah(labaBulan)}
               </dd>
@@ -178,6 +186,12 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
               <dt className="text-[11px] text-slate-500">Piutang pelanggan</dt>
               <dd className="angka mt-0.5 font-bold text-oranye-tua">{rupiah(piutangBerjalan)}</dd>
             </div>
+            {pribadiBulan > 0 && (
+              <div className="col-span-2 rounded-xl bg-latar p-3 ring-1 ring-brand/10">
+                <dt className="text-[11px] text-slate-500">Diambil pribadi bulan ini (bukan biaya usaha)</dt>
+                <dd className="angka mt-0.5 font-bold text-slate-900">{rupiah(pribadiBulan)}</dd>
+              </div>
+            )}
           </dl>
 
           <p className="text-xs text-slate-600">

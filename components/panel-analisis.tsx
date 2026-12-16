@@ -9,8 +9,11 @@ export type DataPekerjaanAnalisis = {
   perangkat: string;
   status: string;
   tarif_jasa: number;
+  harga_sparepart: number;
   tanggal_masuk: string;
   tanggal_selesai: string | null;
+  /** Tagihan yang belum dibayar (sudah dikurangi DP/cicilan). */
+  sisa_tagihan: number;
 };
 
 export type DataTransaksiAnalisis = {
@@ -104,7 +107,7 @@ export function PanelAnalisis({ pekerjaan, transaksi, konteks }: Props) {
           </span>
           <div className="min-w-0">
             <h2 className="font-display text-sm font-bold text-brand">Ringkasan Keuangan AI</h2>
-            <p className="truncate text-xs text-slate-500">
+            <p className="text-xs text-slate-500">
               {konteks ?? "Laba bersih, peringatan piutang & saran kas"}
             </p>
           </div>

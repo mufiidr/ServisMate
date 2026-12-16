@@ -1,6 +1,7 @@
 import { ApiError, GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { diambilPribadi, pengeluaranUsaha, rupiah } from "@/lib/domain/uang";
 
 const InputAnalisis = z.object({
   pekerjaan: z.array(z.record(z.string(), z.unknown())).max(200).default([]),
@@ -24,6 +25,17 @@ export async function POST(req: Request) {
     );
   }
 
+  // Angka usaha vs pribadi dihitung server agar model tidak menganggap Ambil Pribadi sebagai biaya (spec uang-pribadi).
+  const TxRingkas = z.object({
+    total: z.number(), tipe: z.enum(["masuk", "keluar"]), kategori: z.string(), menunggu_konfirmasi: z.boolean().default(false),
+  });
+  const txSah = transaksi.flatMap((t) => {
+    const r = TxRingkas.safeParse(t);
+    return r.success ? [r.data] : [];
+  });
+  const usaha = pengeluaranUsaha(txSah);
+  const pribadi = diambilPribadi(txSah);
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
@@ -46,6 +58,11 @@ Berdasarkan data pekerjaan dan riwayat transaksi berikut, buat analisis ringkas 
 1. Ringkasan pemasukan, pengeluaran sparepart, dan estimasi laba bersih.
 2. Peringatan jika ada margin keuntungan yang terlalu tipis atau piutang pelanggan yang belum dibayar.
 3. Satu saran praktis singkat untuk meningkatkan arus kas.
+
+Total tagihan pekerjaan = tarif_jasa + harga_sparepart (harga sparepart ke pelanggan). sisa_tagihan = tagihan yang belum dibayar setelah dikurangi DP/cicilan; pakai sisa_tagihan untuk piutang. Pemasukan yang punya job_id adalah pembayaran pelanggan untuk pekerjaan itu. Status "selesai" berarti siap diambil tetapi belum dibayar, "dibayar" berarti lunas, "batal" berarti dibatalkan (tarif_jasa = ongkos cek).
+
+Transaksi berkategori "Ambil Pribadi" adalah uang usaha yang diambil pemilik untuk keperluan sendiri: bukan biaya usaha dan tidak mengurangi laba. Sebutkan terpisah sebagai "diambil pribadi".
+Total pengeluaran usaha (sudah tanpa Ambil Pribadi): ${rupiah(usaha)}. Total diambil pribadi: ${rupiah(pribadi)}.
 
 Data Pekerjaan: ${JSON.stringify(pekerjaan)}
 Data Transaksi: ${JSON.stringify(transaksi)}`;
