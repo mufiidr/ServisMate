@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   kategoriKustom,
+  pemakaianStok,
   pertanyaanMenunggu,
   semuaAturan,
   semuaPekerjaan,
@@ -13,9 +14,12 @@ import {
   hitungPeringatan,
   hitungRingkasanKeuntungan,
   pengeluaranPekerjaan,
+  sisaTagihan,
+  STATUS_AKTIF,
   untungPekerjaan,
 } from "@/lib/domain/pekerjaan";
-import { hariIni, rupiah } from "@/lib/domain/uang";
+import { diambilPribadi, hariIni, rupiah } from "@/lib/domain/uang";
+import { totalUtang } from "@/lib/domain/utang";
 
 const PesanRiwayat = z.object({
   peran: z.enum(["pengguna", "asisten"]),
@@ -48,24 +52,27 @@ export async function POST(req: Request) {
   const { pesan, halaman, riwayat } = parsed.data;
 
   // Ambil seluruh konteks usaha terbaru langsung di server agar akurat dari halaman mana pun.
-  const [jobs, tx, stok, aturan, pertanyaan, kustom] = await Promise.all([
+  const [jobs, tx, stok, aturan, pertanyaan, kustom, pakai] = await Promise.all([
     semuaPekerjaan(),
     transaksi({ batas: 200 }),
     semuaStok(),
     semuaAturan(),
     pertanyaanMenunggu(),
     kategoriKustom(),
+    pemakaianStok(),
   ]);
 
   const hari = hariIni();
-  const ringkasan = hitungRingkasanKeuntungan(jobs, tx);
+  const ringkasan = hitungRingkasanKeuntungan(jobs, tx, pakai);
+  // Sama dengan beranda: piutang = sisa tagihan pekerjaan selesai (sudah dikurangi DP/cicilan).
   const belumDibayar = jobs
     .filter((j) => j.status === "selesai")
-    .reduce((n, j) => n + j.tarif_jasa, 0);
+    .reduce((n, j) => n + Math.max(sisaTagihan(j, tx), 0), 0);
   const peringatan = hitungPeringatan(
-    jobs.filter((j) => j.status !== "dibayar"),
+    jobs.filter((j) => (STATUS_AKTIF as readonly string[]).includes(j.status)),
     tx,
     hari,
+    pakai,
   );
 
   const ringkasanPekerjaan = jobs.map((j) => ({
@@ -75,8 +82,10 @@ export async function POST(req: Request) {
     kerusakan: j.kerusakan,
     status: j.status,
     tarif_jasa: j.tarif_jasa,
+    harga_sparepart: j.harga_sparepart,
+    sisa_tagihan: sisaTagihan(j, tx),
     pengeluaran_terkait: pengeluaranPekerjaan(j.id, tx),
-    estimasi_untung: untungPekerjaan(j, tx),
+    estimasi_untung: untungPekerjaan(j, tx, pakai),
     tanggal_masuk: j.tanggal_masuk,
     tanggal_selesai: j.tanggal_selesai,
     garansi_hingga: j.garansi_hingga ?? null,
@@ -99,12 +108,14 @@ export async function POST(req: Request) {
     halaman_aktif_pengguna: halaman ?? "/",
     ringkasan_keuangan: {
       total_pemasukan_kas: ringkasan.pemasukan,
-      total_pengeluaran_kas: ringkasan.pengeluaran,
+      total_pengeluaran_usaha_kas: ringkasan.pengeluaran,
+      diambil_pribadi: diambilPribadi(tx),
+      utang_ke_toko: totalUtang(tx),
       laba_bersih_kas: ringkasan.labaKas,
       estimasi_untung_semua_pekerjaan: ringkasan.untungPekerjaan,
       piutang_belum_dibayar: belumDibayar,
       jumlah_pekerjaan: {
-        dikerjakan: jobs.filter((j) => j.status === "dikerjakan").length,
+        aktif: jobs.filter((j) => (STATUS_AKTIF as readonly string[]).includes(j.status) && j.status !== "selesai").length,
         selesai_belum_dibayar: jobs.filter((j) => j.status === "selesai").length,
         dibayar: jobs.filter((j) => j.status === "dibayar").length,
       },
@@ -133,7 +144,8 @@ Aturan jawaban:
 2. Selalu format nominal uang dengan format Rupiah Indonesia seperti Rp150.000 atau -Rp30.000.
 3. Jawab secara jujur HANYA berdasarkan data aktual di bawah ini. Jika data kosong atau belum ada catatan untuk topik tertentu, katakan dengan jelas bahwa belum ada datanya.
 4. Untuk permintaan analisis menyeluruh, susun poin-poin singkat yang terstruktur (ringkasan kas & untung, piutang/margin kritis, stok & saran praktis).
-5. Gunakan format markdown ringan (bullet \`-\` dan **tebal** untuk angka/nama penting), maksimal sekitar 4–6 poin agar nyaman dibaca di layar HP.
+5. Kategori "Ambil Pribadi" adalah uang usaha yang diambil pemilik: bukan biaya usaha dan tidak mengurangi laba. Total tagihan pekerjaan = tarif_jasa + harga_sparepart; pakai sisa_tagihan untuk piutang.
+6. Gunakan format markdown ringan (bullet \`-\` dan **tebal** untuk angka/nama penting), maksimal sekitar 4–6 poin agar nyaman dibaca di layar HP.
 
 DATA AKTUAL SERVISMATE:
 ${JSON.stringify(konteksUsaha)}`;

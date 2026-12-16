@@ -1,17 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { putuskan, totalCocok, type FaktaOtonomi } from "./otonomi";
-<<<<<<< HEAD
-import { hitungPeringatan, hitungRingkasanKeuntungan, labelUntung, untungPekerjaan, type Pekerjaan, type TransaksiRingkas } from "./pekerjaan";
-import { rupiah, tanggalId } from "./uang";
-=======
 import { FormPekerjaan } from "./form-pekerjaan";
 import {
-  bisaBatal, bisaTungguSparepart, hitungPeringatan, LABEL_STATUS, labelUntung, rencanaBatal, sisaTagihan, STATUS_AKTIF, STATUS_BERIKUTNYA,
+  bisaBatal, bisaTungguSparepart, hitungPeringatan, hitungRingkasanKeuntungan, LABEL_STATUS, labelUntung, rencanaBatal, sisaTagihan, STATUS_AKTIF, STATUS_BERIKUTNYA,
   modalStokPekerjaan, sudahDibayar, tolakJanji, tolakPakaiStok, tolakPembayaran, tolakTagihanBaru, totalTagihan, untungPekerjaan, type Pekerjaan, type TransaksiRingkas,
 } from "./pekerjaan";
 import { diambilPribadi, pengeluaranUsaha, ringkasMetode, tolakKaitanPribadi, rupiah, tanggalId } from "./uang";
 import { peringatanUtang, tempoDariForm, totalUtang } from "./utang";
->>>>>>> 6eccb487198b5161bd443314f01c080b7c271c7c
 
 const keluar = (total: number, job_id: string | null, tanggal = "2026-12-10", kategori = "Sparepart"): TransaksiRingkas => ({
   total, job_id, tanggal, kategori, tipe: "keluar", menunggu_konfirmasi: false,
@@ -219,12 +214,11 @@ describe("peringatan beranda", () => {
   });
 });
 
-<<<<<<< HEAD
 describe("ringkasan keuntungan beranda", () => {
   it("menghitung pemasukan, pengeluaran, laba kas, dan estimasi untung pekerjaan", () => {
     const jobs = [
-      { id: "a", tarif_jasa: 250000 },
-      { id: "b", tarif_jasa: 300000 },
+      { id: "a", tarif_jasa: 250000, harga_sparepart: 0 },
+      { id: "b", tarif_jasa: 300000, harga_sparepart: 0 },
     ];
     const t: TransaksiRingkas[] = [
       { tanggal: "2026-12-10", total: 250000, tipe: "masuk", kategori: "Ongkos Servis", job_id: "a", menunggu_konfirmasi: false },
@@ -232,17 +226,18 @@ describe("ringkasan keuntungan beranda", () => {
       keluar(35000, "b"),
       keluar(20000, null),
       { ...keluar(99999, "b"), menunggu_konfirmasi: true },
+      keluar(50000, null, "2026-12-10", "Ambil Pribadi"),
     ];
-    expect(hitungRingkasanKeuntungan(jobs, t)).toEqual({
+    // Ambil Pribadi bukan biaya usaha; modal stok mengurangi untung pekerjaan.
+    expect(hitungRingkasanKeuntungan(jobs, t, [{ job_id: "b", qty: 1, harga_beli: 10000 }])).toEqual({
       pemasukan: 250000,
       pengeluaran: 205000,
       labaKas: 45000,
-      untungPekerjaan: 365000,
+      untungPekerjaan: 355000,
     });
   });
 });
 
-=======
 describe("utang ke toko", () => {
   const tempo = (total: number, toko: string | null, tanggal: string, p: Partial<TransaksiRingkas> = {}): TransaksiRingkas => ({
     ...keluar(total, null, tanggal), toko, tempo: true, tempo_lunas: null, ...p,
@@ -369,4 +364,3 @@ describe("pakai stok", () => {
     expect(p.map((x) => x.pesan)).toEqual(["Servis HP Andi: sparepart Rp180.000, tagihan Rp200.000, untung hanya Rp20.000."]);
   });
 });
->>>>>>> 6eccb487198b5161bd443314f01c080b7c271c7c

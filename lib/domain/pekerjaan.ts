@@ -1,4 +1,4 @@
-import { rupiah, selisihHari, tambahHari, tanggalId, type MetodeBayar } from "./uang";
+import { pengeluaranUsaha, rupiah, selisihHari, tambahHari, tanggalId, type MetodeBayar } from "./uang";
 import { peringatanUtang } from "./utang";
 
 export type StatusPekerjaan = "diterima" | "dikerjakan" | "menunggu_sparepart" | "selesai" | "dibayar" | "batal";
@@ -183,7 +183,6 @@ export function hitungPeringatan(jobs: Pekerjaan[], transaksi: TransaksiRingkas[
   return hasil;
 }
 
-<<<<<<< HEAD
 export type RingkasanKeuntungan = {
   pemasukan: number;
   pengeluaran: number;
@@ -191,19 +190,15 @@ export type RingkasanKeuntungan = {
   untungPekerjaan: number;
 };
 
-/** Ringkasan keuntungan kas (masuk - keluar final) dan estimasi total untung seluruh pekerjaan. */
+/** Ringkasan keuntungan kas (masuk - biaya usaha final, tanpa Ambil Pribadi) dan estimasi total untung seluruh pekerjaan. */
 export function hitungRingkasanKeuntungan(
-  jobs: Pick<Pekerjaan, "id" | "tarif_jasa">[],
+  jobs: (Pick<Pekerjaan, "id"> & Tagihan)[],
   transaksi: TransaksiRingkas[],
+  pemakaian: PemakaianStok[] = [],
 ): RingkasanKeuntungan {
-  let pemasukan = 0;
-  let pengeluaran = 0;
-  for (const t of transaksi) {
-    if (t.menunggu_konfirmasi) continue;
-    if (t.tipe === "masuk") pemasukan += t.total;
-    else if (t.tipe === "keluar") pengeluaran += t.total;
-  }
-  const untungPekerjaanTotal = jobs.reduce((n, j) => n + untungPekerjaan(j, transaksi), 0);
+  const pemasukan = transaksi.filter((t) => t.tipe === "masuk" && !t.menunggu_konfirmasi).reduce((n, t) => n + t.total, 0);
+  const pengeluaran = pengeluaranUsaha(transaksi);
+  const untungPekerjaanTotal = jobs.reduce((n, j) => n + untungPekerjaan(j, transaksi, pemakaian), 0);
   return {
     pemasukan,
     pengeluaran,
@@ -212,7 +207,6 @@ export function hitungRingkasanKeuntungan(
   };
 }
 
-=======
 /** Pesan penolakan pembayaran, atau null bila boleh dicatat (spec pembayaran-pekerjaan). */
 export function tolakPembayaran(status: StatusPekerjaan, tagihan: number, sisa: number, nominal: number): string | null {
   if (status === "dibayar" || status === "batal") return "Pekerjaan ini sudah tidak menerima pembayaran.";
@@ -231,4 +225,3 @@ export function rencanaBatal(ongkosCek: number, dibayar: number): { masuk: numbe
 export function tolakTagihanBaru(tagihanBaru: number, dibayar: number): string | null {
   return tagihanBaru < dibayar ? `Total tagihan tidak boleh lebih kecil dari yang sudah dibayar (${rupiah(dibayar)})` : null;
 }
->>>>>>> 6eccb487198b5161bd443314f01c080b7c271c7c

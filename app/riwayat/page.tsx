@@ -4,7 +4,7 @@ import { Ikon } from "@/components/ikon";
 import { PanelEksporLaporan } from "@/components/panel-ekspor-laporan";
 import { BarisTransaksi, Judul, Kosong, Memuat } from "@/components/umum";
 import { kategoriKustom, semuaPekerjaan, transaksi } from "@/lib/data";
-import { namaPekerjaan, sisaTagihan } from "@/lib/domain/pekerjaan";
+import { namaPekerjaan } from "@/lib/domain/pekerjaan";
 import { diambilPribadi, hariIni, ringkasMetode, rupiah } from "@/lib/domain/uang";
 import { utangAktif } from "@/lib/domain/utang";
 
@@ -49,33 +49,10 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
     if (cari && !(t.toko ?? "").toLowerCase().includes(cari) && !t.transaction_items.some((i) => i.nama_item.toLowerCase().includes(cari))) return false;
     return true;
   });
-<<<<<<< HEAD
-=======
   // Utang tertua di atas (spec riwayat: Filter utang toko); daftar sudah urut tanggal terbaru dulu.
   if (filter === "utang") daftar.reverse();
-  const dataPekerjaanAnalisis = jobs.map((j) => ({
-    id: j.id,
-    pelanggan: j.pelanggan,
-    perangkat: j.perangkat,
-    status: j.status,
-    tarif_jasa: j.tarif_jasa,
-    harga_sparepart: j.harga_sparepart,
-    tanggal_masuk: j.tanggal_masuk,
-    tanggal_selesai: j.tanggal_selesai,
-    sisa_tagihan: sisaTagihan(j, semua),
-  }));
   const metodeBulanIni = ringkasMetode(semua, hari.slice(0, 7));
   const pribadiBulanIni = diambilPribadi(semua.filter((t) => t.tanggal.startsWith(hari.slice(0, 7))));
-  const dataTransaksiAnalisis = daftar.map((t) => ({
-    tanggal: t.tanggal,
-    total: t.total,
-    kategori: t.kategori,
-    tipe: t.tipe,
-    job_id: t.job_id,
-    menunggu_konfirmasi: t.menunggu_konfirmasi,
-    toko: t.toko,
-  }));
->>>>>>> 6eccb487198b5161bd443314f01c080b7c271c7c
 
   return (
     <>
@@ -105,9 +82,6 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
         </nav>
       </div>
 
-<<<<<<< HEAD
-      <PanelEksporLaporan transaksi={daftar} semuaTransaksi={semua} jobs={jobs} hariIni={hari} />
-=======
       <section aria-label="Uang bersih bulan ini per metode" className="space-y-1.5">
       <p className="text-xs font-semibold text-slate-600">Uang bersih bulan ini (masuk − keluar)</p>
       <dl className="grid grid-cols-2 gap-2">
@@ -128,20 +102,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
       )}
       </section>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-5">
-        <div className="lg:col-span-7">
-          <PanelAnalisis
-            key={`${filter}-${cari}-${daftar.length}`}
-            pekerjaan={dataPekerjaanAnalisis}
-            transaksi={dataTransaksiAnalisis}
-            konteks={`Analisis ${daftar.length} transaksi aktif`}
-          />
-        </div>
-        <div className="lg:col-span-5">
-          <PanelEksporLaporan transaksi={daftar} semuaTransaksi={semua} jobs={jobs} hariIni={hari} />
-        </div>
-      </div>
->>>>>>> 6eccb487198b5161bd443314f01c080b7c271c7c
+      <PanelEksporLaporan transaksi={daftar} semuaTransaksi={semua} jobs={jobs} hariIni={hari} />
 
       {daftar.length ? (
         <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-4">
