@@ -5,12 +5,8 @@ import { PanelEksporLaporan } from "@/components/panel-ekspor-laporan";
 import { BarisTransaksi, Judul, Kosong, Memuat } from "@/components/umum";
 import { kategoriKustom, semuaPekerjaan, transaksi } from "@/lib/data";
 import { namaPekerjaan } from "@/lib/domain/pekerjaan";
-<<<<<<< HEAD
-import { hariIni } from "@/lib/domain/uang";
-=======
 import { diambilPribadi, hariIni, ringkasMetode, rupiah } from "@/lib/domain/uang";
 import { utangAktif } from "@/lib/domain/utang";
->>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94
 
 export const metadata = { title: "Riwayat" };
 
@@ -19,6 +15,7 @@ const FILTER = [
   { kunci: "dicek", label: "Perlu Dicek" },
   { kunci: "hari", label: "Hari Ini" },
   { kunci: "bulan", label: "Bulan Ini" },
+  { kunci: "utang", label: "Utang Toko" },
 ] as const;
 
 export default function Riwayat({ searchParams }: PageProps<"/riwayat">) {
@@ -48,16 +45,14 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
     if (filter === "dicek" && t.status !== "perlu_dicek") return false;
     if (filter === "hari" && t.tanggal !== hari) return false;
     if (filter === "bulan" && t.tanggal.slice(0, 7) !== hari.slice(0, 7)) return false;
+    if (filter === "utang" && !utangAktif(t)) return false;
     if (cari && !(t.toko ?? "").toLowerCase().includes(cari) && !t.transaction_items.some((i) => i.nama_item.toLowerCase().includes(cari))) return false;
     return true;
   });
-<<<<<<< HEAD
-=======
   // Utang tertua di atas (spec riwayat: Filter utang toko); daftar sudah urut tanggal terbaru dulu.
   if (filter === "utang") daftar.reverse();
   const metodeBulanIni = ringkasMetode(semua, hari.slice(0, 7));
   const pribadiBulanIni = diambilPribadi(semua.filter((t) => t.tanggal.startsWith(hari.slice(0, 7))));
->>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94
 
   return (
     <>
@@ -87,8 +82,6 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
         </nav>
       </div>
 
-<<<<<<< HEAD
-=======
       <section aria-label="Uang bersih bulan ini per metode" className="space-y-1.5">
       <p className="text-xs font-semibold text-slate-600">Uang bersih bulan ini (masuk − keluar)</p>
       <dl className="grid grid-cols-2 gap-2">
@@ -109,7 +102,6 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
       )}
       </section>
 
->>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94
       <PanelEksporLaporan transaksi={daftar} semuaTransaksi={semua} jobs={jobs} hariIni={hari} />
 
       {daftar.length ? (
@@ -119,7 +111,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
           ))}
         </div>
       ) : (
-        <Kosong ikon="daftar" judul="Belum ada transaksi di sini">
+        <Kosong ikon="daftar" judul={filter === "utang" ? "Tidak ada utang ke toko." : "Belum ada transaksi di sini"}>
           <Link href="/catat" className="tombol-utama w-full sm:w-auto">
             <Ikon nama="plus" /> Catat sekarang
           </Link>

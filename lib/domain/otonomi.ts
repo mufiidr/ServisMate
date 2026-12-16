@@ -16,10 +16,13 @@ export type FaktaOtonomi = {
   totalCocok: boolean;
   duplikat: boolean;
   total: number;
+  /** Kategori final "Ambil Pribadi": tidak butuh pekerjaan (design tambah-catat-prive keputusan 3). */
+  pribadi: boolean;
 };
 
 export function putuskan(f: FaktaOtonomi): Keputusan {
   if (f.duplikat || f.total >= BATAS_NOMINAL_BESAR) return "berisiko";
+  if (f.pribadi) return f.sumber === "chat" ? "yakin" : "ragu";
   if (f.jumlahKandidat !== 1) return "ragu";
   if (f.confidence < BATAS_CONFIDENCE || f.adaItemRagu || !f.totalCocok) return "ragu";
   if (f.sumber === "foto" && !f.aturanAda) return "ragu";

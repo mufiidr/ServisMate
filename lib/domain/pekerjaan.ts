@@ -1,23 +1,45 @@
-<<<<<<< HEAD
-import { rupiah, selisihHari, tambahHari } from "./uang";
-=======
 import { pengeluaranUsaha, rupiah, selisihHari, tambahHari, tanggalId, type MetodeBayar } from "./uang";
 import { peringatanUtang } from "./utang";
->>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94
 
-export type StatusPekerjaan = "dikerjakan" | "selesai" | "dibayar";
+export type StatusPekerjaan = "diterima" | "dikerjakan" | "menunggu_sparepart" | "selesai" | "dibayar" | "batal";
 
 export const LABEL_STATUS: Record<StatusPekerjaan, string> = {
+  diterima: "Diterima",
   dikerjakan: "Dikerjakan",
-  selesai: "Selesai",
-  dibayar: "Dibayar",
+  menunggu_sparepart: "Menunggu Sparepart",
+  selesai: "Siap Diambil",
+  dibayar: "Lunas",
+  batal: "Batal",
 };
 
+/** Transisi tombol utama (design.md keputusan 1). Lunas dan Batal adalah status akhir. */
 export const STATUS_BERIKUTNYA: Record<StatusPekerjaan, StatusPekerjaan | null> = {
+  diterima: "dikerjakan",
   dikerjakan: "selesai",
+  menunggu_sparepart: "dikerjakan",
   selesai: "dibayar",
   dibayar: null,
+  batal: null,
 };
+
+/** Pekerjaan yang masih bisa menerima pengeluaran dan menjadi kandidat agen. */
+export const STATUS_AKTIF = ["diterima", "dikerjakan", "menunggu_sparepart", "selesai"] as const satisfies readonly StatusPekerjaan[];
+
+/** Status yang boleh dipilih di form ubah; Lunas dan Batal hanya lewat tombol karena mencatat pemasukan. */
+export const STATUS_BISA_DIUBAH = STATUS_AKTIF;
+
+export const bisaTungguSparepart = (status: StatusPekerjaan) => status === "dikerjakan";
+export const bisaBatal = (status: StatusPekerjaan) => status !== "dibayar" && status !== "batal";
+
+/** Status yang masih dikerjakan, sebelum Siap Diambil: janji selesai masih relevan (spec pekerjaan-servis: Janji selesai). */
+export const janjiAktif = (status: StatusPekerjaan) => status === "diterima" || status === "dikerjakan" || status === "menunggu_sparepart";
+
+export const BATAS_BELUM_DIAMBIL_HARI = 30;
+
+/** Pesan penolakan janji selesai, atau null bila boleh disimpan. */
+export function tolakJanji(janji: string | null, tanggalMasuk: string): string | null {
+  return janji && janji < tanggalMasuk ? "Janji selesai tidak boleh sebelum tanggal masuk" : null;
+}
 
 export type Pekerjaan = {
   id: string;
@@ -25,8 +47,17 @@ export type Pekerjaan = {
   perangkat: string;
   status: StatusPekerjaan;
   tarif_jasa: number;
+  harga_sparepart: number;
   tanggal_selesai: string | null;
+  janji_selesai?: string | null;
 };
+
+type Tagihan = Pick<Pekerjaan, "tarif_jasa" | "harga_sparepart">;
+
+/** Total tagihan ke pelanggan = tarif jasa + harga sparepart ke pelanggan. */
+export function totalTagihan(job: Tagihan): number {
+  return job.tarif_jasa + job.harga_sparepart;
+}
 
 export type TransaksiRingkas = {
   tanggal: string;
@@ -35,6 +66,10 @@ export type TransaksiRingkas = {
   kategori: string;
   job_id: string | null;
   menunggu_konfirmasi: boolean;
+  metode?: MetodeBayar;
+  toko?: string | null;
+  tempo?: boolean;
+  tempo_lunas?: string | null;
 };
 
 /** Pengeluaran final yang dikaitkan ke pekerjaan; transaksi yang masih menunggu konfirmasi tidak dihitung. */
@@ -44,9 +79,35 @@ export function pengeluaranPekerjaan(jobId: string, transaksi: TransaksiRingkas[
     .reduce((n, t) => n + t.total, 0);
 }
 
-/** Untung = tarif jasa − pengeluaran terkait (design.md keputusan 3). */
-export function untungPekerjaan(job: Pick<Pekerjaan, "id" | "tarif_jasa">, transaksi: TransaksiRingkas[]): number {
-  return job.tarif_jasa - pengeluaranPekerjaan(job.id, transaksi);
+/** Uang dari pelanggan yang sudah masuk: pemasukan final yang dikaitkan ke pekerjaan (DP, cicilan, pelunasan). */
+export function sudahDibayar(jobId: string, transaksi: TransaksiRingkas[]): number {
+  return transaksi
+    .filter((t) => t.job_id === jobId && t.tipe === "masuk" && !t.menunggu_konfirmasi)
+    .reduce((n, t) => n + t.total, 0);
+}
+
+/** Sisa tagihan = total tagihan − sudah dibayar. */
+export function sisaTagihan(job: Pick<Pekerjaan, "id"> & Tagihan, transaksi: TransaksiRingkas[]): number {
+  return totalTagihan(job) - sudahDibayar(job.id, transaksi);
+}
+
+/** Untung = total tagihan − pengeluaran terkait. */
+export type PemakaianStok = { job_id: string; qty: number; harga_beli: number };
+
+/** Modal sparepart dari stok yang dipakai pekerjaan ini (spec untung-pekerjaan); bukan arus kas. */
+export function modalStokPekerjaan(jobId: string, pemakaian: PemakaianStok[]): number {
+  return pemakaian.filter((p) => p.job_id === jobId).reduce((n, p) => n + p.qty * p.harga_beli, 0);
+}
+
+/** Pesan penolakan pemakaian stok, atau null bila boleh (spec stok-sparepart). */
+export function tolakPakaiStok(status: StatusPekerjaan, nama: string, sisa: number, qty: number): string | null {
+  if (status === "dibayar" || status === "batal") return "Pekerjaan ini sudah tidak bisa diubah.";
+  if (qty > sisa) return `Stok ${nama} hanya tersisa ${sisa}`;
+  return null;
+}
+
+export function untungPekerjaan(job: Pick<Pekerjaan, "id"> & Tagihan, transaksi: TransaksiRingkas[], pemakaian: PemakaianStok[] = []): number {
+  return totalTagihan(job) - pengeluaranPekerjaan(job.id, transaksi) - modalStokPekerjaan(job.id, pemakaian);
 }
 
 export function labelUntung(untung: number): string {
@@ -57,33 +118,47 @@ export function namaPekerjaan(job: Pick<Pekerjaan, "perangkat" | "pelanggan">): 
   return `Servis ${job.perangkat} ${job.pelanggan}`;
 }
 
-export type Peringatan = { jenis: "piutang" | "margin" | "tren"; pesan: string; jobId?: string };
+export type Peringatan = { jenis: "piutang" | "margin" | "tren" | "utang" | "janji" | "belum_diambil"; pesan: string; jobId?: string };
 
 /** Peringatan proaktif beranda (spec beranda-peringatan). */
-export function hitungPeringatan(jobs: Pekerjaan[], transaksi: TransaksiRingkas[], hariIni: string): Peringatan[] {
+export function hitungPeringatan(jobs: Pekerjaan[], transaksi: TransaksiRingkas[], hariIni: string, pemakaian: PemakaianStok[] = []): Peringatan[] {
   const hasil: Peringatan[] = [];
 
   for (const job of jobs) {
     if (job.status === "selesai" && job.tanggal_selesai) {
       const hari = selisihHari(job.tanggal_selesai, hariIni);
-      if (hari >= 3) {
+      const sisa = sisaTagihan(job, transaksi);
+      if (hari >= 3 && sisa > 0) {
         hasil.push({
           jenis: "piutang",
           jobId: job.id,
-          pesan: `${namaPekerjaan(job)} selesai ${hari} hari lalu, belum dibayar ${rupiah(job.tarif_jasa)}.`,
+          pesan: `${namaPekerjaan(job)} selesai ${hari} hari lalu, belum dibayar ${rupiah(sisa)}.`,
         });
       }
+      // Tepat setelah piutang pekerjaan yang sama (design tambah-janji-selesai keputusan 2).
+      if (hari >= BATAS_BELUM_DIAMBIL_HARI) {
+        hasil.push({ jenis: "belum_diambil", jobId: job.id, pesan: `${job.perangkat} ${job.pelanggan} belum diambil ${hari} hari.` });
+      }
+    }
+    if (janjiAktif(job.status) && job.janji_selesai && job.janji_selesai < hariIni) {
+      hasil.push({
+        jenis: "janji",
+        jobId: job.id,
+        pesan: `${namaPekerjaan(job)} lewat janji ${selisihHari(job.janji_selesai, hariIni)} hari (janji ${tanggalId(job.janji_selesai)}).`,
+      });
     }
   }
 
   for (const job of jobs) {
-    const keluar = pengeluaranPekerjaan(job.id, transaksi);
-    const untung = job.tarif_jasa - keluar;
-    if (keluar > 0 && job.tarif_jasa > 0 && untung < job.tarif_jasa * 0.2) {
+    if (job.status === "batal") continue;
+    const keluar = pengeluaranPekerjaan(job.id, transaksi) + modalStokPekerjaan(job.id, pemakaian);
+    const tagihan = totalTagihan(job);
+    const untung = tagihan - keluar;
+    if (keluar > 0 && tagihan > 0 && untung < tagihan * 0.2) {
       hasil.push({
         jenis: "margin",
         jobId: job.id,
-        pesan: `${namaPekerjaan(job)}: sparepart ${rupiah(keluar)}, tarif ${rupiah(job.tarif_jasa)}, ${untung < 0 ? `rugi ${rupiah(-untung)}` : `untung hanya ${rupiah(untung)}`}.`,
+        pesan: `${namaPekerjaan(job)}: sparepart ${rupiah(keluar)}, tagihan ${rupiah(tagihan)}, ${untung < 0 ? `rugi ${rupiah(-untung)}` : `untung hanya ${rupiah(untung)}`}.`,
       });
     }
   }
@@ -102,6 +177,8 @@ export function hitungPeringatan(jobs: Pekerjaan[], transaksi: TransaksiRingkas[
     const naik = Math.round(((ini - lalu) / lalu) * 100);
     if (naik >= 30) hasil.push({ jenis: "tren", pesan: `Pengeluaran sparepart minggu ini naik ${naik}%.` });
   }
+
+  for (const u of peringatanUtang(transaksi, hariIni)) hasil.push({ jenis: "utang", pesan: u.pesan });
 
   return hasil;
 }
@@ -130,8 +207,6 @@ export function hitungRingkasanKeuntungan(
   };
 }
 
-<<<<<<< HEAD
-=======
 /** Pesan penolakan pembayaran, atau null bila boleh dicatat (spec pembayaran-pekerjaan). */
 export function tolakPembayaran(status: StatusPekerjaan, tagihan: number, sisa: number, nominal: number): string | null {
   if (status === "dibayar" || status === "batal") return "Pekerjaan ini sudah tidak menerima pembayaran.";
@@ -150,4 +225,3 @@ export function rencanaBatal(ongkosCek: number, dibayar: number): { masuk: numbe
 export function tolakTagihanBaru(tagihanBaru: number, dibayar: number): string | null {
   return tagihanBaru < dibayar ? `Total tagihan tidak boleh lebih kecil dari yang sudah dibayar (${rupiah(dibayar)})` : null;
 }
->>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94

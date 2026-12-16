@@ -1,14 +1,14 @@
 import type { Content, FunctionDeclaration } from "@google/genai";
-import { namaPekerjaan } from "../domain/pekerjaan";
+import { namaPekerjaan, type StatusPekerjaan } from "../domain/pekerjaan";
 import { putuskan, totalCocok, type Keputusan } from "../domain/otonomi";
-import { hariIni, rupiah } from "../domain/uang";
+import { hariIni, KATEGORI_PRIBADI, rupiah } from "../domain/uang";
 import { AgenError } from "./error";
 import { ArgsCekAturan, ArgsCekDuplikat, ArgsSimpan, HasilBacaStruk, toJson } from "./skema";
 import { INSTRUKSI_SISTEM } from "./instruksi";
 
 export const MAKS_LANGKAH = 8;
 
-export type JobAktif = { id: string; pelanggan: string; perangkat: string; kerusakan: string | null };
+export type JobAktif = { id: string; pelanggan: string; perangkat: string; kerusakan: string | null; status?: StatusPekerjaan };
 
 export type Pilihan = { label: string; nilai: string };
 
@@ -57,7 +57,7 @@ export type HasilAgen = {
 
 const TOOLS: FunctionDeclaration[] = [
   { name: "baca_struk", description: "Membaca foto struk yang dikirim teknisi: toko, tanggal, item, total, keyakinan. Hanya untuk input foto." },
-  { name: "cari_pekerjaan_aktif", description: "Daftar pekerjaan servis yang sedang dikerjakan (id, pelanggan, perangkat, kerusakan)." },
+  { name: "cari_pekerjaan_aktif", description: "Daftar pekerjaan servis aktif: diterima, dikerjakan, menunggu sparepart, atau siap diambil (id, pelanggan, perangkat, kerusakan, status). Pekerjaan menunggu sparepart paling mungkin menerima struk sparepart." },
   { name: "cek_aturan", description: "Cek apakah toko ini pernah dikategorikan teknisi.", parametersJsonSchema: toJson(ArgsCekAturan) },
   { name: "cek_duplikat", description: "Cari transaksi dengan toko, tanggal, dan total yang sama.", parametersJsonSchema: toJson(ArgsCekDuplikat) },
   { name: "simpan_transaksi", description: "Simpan pengeluaran dan kaitkan ke pekerjaan. Server tetap menerapkan aturan otonomi dan bisa mengubahnya menjadi pertanyaan.", parametersJsonSchema: toJson(ArgsSimpan) },
@@ -179,9 +179,13 @@ async function simpan(args: ArgsSimpan, mintaTanya: boolean, ctx: Konteks, repo:
   const total = foto?.total_amount ?? args.total;
 
   const jobs = ctx.jobs ?? (await repo.jobsAktif());
-  const kandidat = args.kandidat_job_ids.map((id) => jobs.find((j) => j.id === id)).filter((j): j is JobAktif => Boolean(j));
   const kategoriAturan = toko ? await repo.aturan(toko) : null;
   const kategori = kategoriAturan ?? args.kategori;
+  // Ambil Pribadi tidak pernah dikaitkan ke pekerjaan, apa pun tebakan model (spec agen-pencatat).
+  const pribadi = kategori === KATEGORI_PRIBADI;
+  const kandidat = pribadi
+    ? []
+    : args.kandidat_job_ids.map((id) => jobs.find((j) => j.id === id)).filter((j): j is JobAktif => Boolean(j));
   const duplikat = toko ? Boolean(await repo.cariDuplikat(toko, tanggal, total)) : false;
   const adaItemRagu = foto?.items.some((i) => i.is_uncertain) ?? false;
   const cocok = foto?.cocok ?? true;
@@ -195,6 +199,7 @@ async function simpan(args: ArgsSimpan, mintaTanya: boolean, ctx: Konteks, repo:
     totalCocok: cocok,
     duplikat,
     total,
+    pribadi,
   });
   if (mintaTanya && keputusan === "yakin") keputusan = "ragu";
 
@@ -208,6 +213,7 @@ async function simpan(args: ArgsSimpan, mintaTanya: boolean, ctx: Konteks, repo:
 
   const langkah = [...ctx.langkah];
   if (tebakan) langkah.push({ aksi: `Mencocokkan ke ${namaPekerjaan(tebakan)}`, selesai: true });
+  if (pribadi) langkah.push({ aksi: "Dicatat sebagai uang pribadi, tidak dikaitkan ke pekerjaan", selesai: true });
   langkah.push(yakin ? { aksi: "Menyimpan otomatis", selesai: true } : { aksi: "Menunggu konfirmasi Anda", selesai: false });
 
   const ringkasItem = items[0]?.nama_item ? `${items[0].nama_item} ` : "";
@@ -226,6 +232,13 @@ async function simpan(args: ArgsSimpan, mintaTanya: boolean, ctx: Konteks, repo:
         pertanyaan: `Struk ini mirip dengan yang sudah dicatat (${rupiah(total)}, ${toko}). Tetap simpan?`,
         alasan: "Toko, tanggal, dan total sama dengan transaksi yang sudah ada.",
         pilihan: [{ label: "Tetap simpan", nilai: "simpan" }, { label: "Batalkan", nilai: "batal" }],
+      };
+    } else if (pribadi) {
+      pertanyaan = {
+        jenis: "konfirmasi",
+        pertanyaan: `${ringkasItem}${rupiah(total)}${dariToko} dicatat sebagai uang pribadi. Benar?`,
+        alasan: keputusan === "berisiko" ? "Agen bertanya karena nominal di atas Rp1.000.000 wajib dikonfirmasi." : "Agen bertanya karena uang pribadi dari struk perlu dipastikan.",
+        pilihan: [{ label: "Ya, uang pribadi", nilai: "simpan" }, { label: "Batalkan", nilai: "batal" }],
       };
     } else {
       pertanyaan = {
@@ -253,7 +266,7 @@ async function simpan(args: ArgsSimpan, mintaTanya: boolean, ctx: Konteks, repo:
     toko,
     total,
     kategori,
-    job_id: yakin ? tebakan!.id : null,
+    job_id: yakin && !pribadi ? tebakan!.id : null,
     receipt_id: foto?.receiptId ?? null,
     tipe: "keluar",
     input_method: ctx.input.jenis,
@@ -269,7 +282,7 @@ async function simpan(args: ArgsSimpan, mintaTanya: boolean, ctx: Konteks, repo:
     pertanyaanId,
     keputusan,
     pesan: yakin
-      ? `Tercatat otomatis: ${ringkasItem}${rupiah(total)}${dariToko} untuk ${namaPekerjaan(tebakan!)}.`
+      ? `Tercatat otomatis: ${ringkasItem}${rupiah(total)}${dariToko} ${pribadi ? "sebagai uang pribadi" : `untuk ${namaPekerjaan(tebakan!)}`}.`
       : pertanyaan!.pertanyaan,
   };
 }

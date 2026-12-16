@@ -1,0 +1,17 @@
+# Rahasia tidak boleh masuk image; GEMINI_API_KEY diberikan saat container jalan (env_file).
+.env
+.env.*
+
+node_modules
+.next
+.git
+.vercel
+docs
+openspec
+.claude
+.agents
+supabase
+*.md
+*.png
+Dockerfile
+compose.yaml
