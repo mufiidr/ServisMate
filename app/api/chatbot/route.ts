@@ -33,6 +33,9 @@ const InputChatbot = z.object({
 });
 
 export const maxDuration = 30;
+// Semua panggilan AI berbagi satu jatah waktu agar selesai sebelum platform memutus di 30 detik (HTTP 504).
+const JATAH_MS = 25_000;
+const SISA_MINIMUM_MS = 3_000;
 
 function infoErrorGemini(error: unknown) {
   const errObj = error as { status?: number; statusCode?: number; body?: unknown };
@@ -48,6 +51,8 @@ function infoErrorGemini(error: unknown) {
 const KUNCI_TIDAK_VALID = { error: "GEMINI_API_KEY tidak valid. Periksa kembali kunci di pengaturan Secrets." };
 
 export async function POST(req: Request) {
+  const batasAkhir = Date.now() + JATAH_MS;
+  const sisaWaktu = () => batasAkhir - Date.now();
   const body = await req.json().catch(() => null);
   const parsed = InputChatbot.safeParse(body);
   if (!parsed.success) {
@@ -190,12 +195,10 @@ ${JSON.stringify(konteksUsaha)}`;
   let balasan: string | undefined;
   let galatTerakhir: unknown;
   try {
-    const interaction = await ai.interactions.create({
-      model,
-      input: turnInput,
-      system_instruction: systemInstruction,
-      store: false,
-    });
+    const interaction = await ai.interactions.create(
+      { model, input: turnInput, system_instruction: systemInstruction, store: false },
+      { timeout_ms: Math.max(sisaWaktu() - SISA_MINIMUM_MS, 1_000) },
+    );
     balasan = interaction.output_text?.trim();
   } catch (err) {
     galatTerakhir = err;
@@ -210,8 +213,9 @@ ${JSON.stringify(konteksUsaha)}`;
     ];
     const cadangan = new Set([process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash", "gemini-2.5-flash"]);
     for (const m of cadangan) {
+      if (sisaWaktu() < SISA_MINIMUM_MS) break;
       try {
-        const res = await ai.models.generateContent({ model: m, contents, config: { systemInstruction, httpOptions: { timeout: 25_000 } } });
+        const res = await ai.models.generateContent({ model: m, contents, config: { systemInstruction, httpOptions: { timeout: sisaWaktu() - 500 } } });
         balasan = res.text?.trim();
         if (balasan) break;
       } catch (err) {
@@ -222,6 +226,10 @@ ${JSON.stringify(konteksUsaha)}`;
   }
 
   if (balasan) return NextResponse.json({ balasan });
+  if (sisaWaktu() < SISA_MINIMUM_MS) {
+    console.error("Chatbot AI kehabisan waktu:", galatTerakhir);
+    return NextResponse.json({ error: "Asisten AI sedang lambat merespons. Coba lagi sebentar lagi." }, { status: 504 });
+  }
   if (!galatTerakhir) return NextResponse.json({ error: "AI tidak mengembalikan jawaban. Coba lagi." }, { status: 502 });
 
   const info = infoErrorGemini(galatTerakhir);
