@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/ikon";
 import { NavBawah, NavBawahAktif, NavSamping, NavSampingAktif } from "@/components/nav-bawah";
+import { ChatbotAi } from "@/components/chatbot-ai";
 import { DaftarkanSW } from "@/components/daftarkan-sw";
 import "./globals.css";
 
@@ -47,6 +48,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <NavBawahAktif />
           </Suspense>
         </div>
+        <Suspense fallback={null}>
+          <ChatbotAi />
+        </Suspense>
         <DaftarkanSW />
       </body>
     </html>

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Ikon } from "@/components/ikon";
-import { PanelAnalisis } from "@/components/panel-analisis";
 import { PanelEksporLaporan } from "@/components/panel-ekspor-laporan";
 import { BarisTransaksi, Judul, Kosong, Memuat } from "@/components/umum";
 import { kategoriKustom, semuaPekerjaan, transaksi } from "@/lib/data";
@@ -47,24 +46,6 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
     if (cari && !(t.toko ?? "").toLowerCase().includes(cari) && !t.transaction_items.some((i) => i.nama_item.toLowerCase().includes(cari))) return false;
     return true;
   });
-  const dataPekerjaanAnalisis = jobs.map((j) => ({
-    id: j.id,
-    pelanggan: j.pelanggan,
-    perangkat: j.perangkat,
-    status: j.status,
-    tarif_jasa: j.tarif_jasa,
-    tanggal_masuk: j.tanggal_masuk,
-    tanggal_selesai: j.tanggal_selesai,
-  }));
-  const dataTransaksiAnalisis = daftar.map((t) => ({
-    tanggal: t.tanggal,
-    total: t.total,
-    kategori: t.kategori,
-    tipe: t.tipe,
-    job_id: t.job_id,
-    menunggu_konfirmasi: t.menunggu_konfirmasi,
-    toko: t.toko,
-  }));
 
   return (
     <>
@@ -94,19 +75,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
         </nav>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-5">
-        <div className="lg:col-span-7">
-          <PanelAnalisis
-            key={`${filter}-${cari}-${daftar.length}`}
-            pekerjaan={dataPekerjaanAnalisis}
-            transaksi={dataTransaksiAnalisis}
-            konteks={`Analisis ${daftar.length} transaksi aktif`}
-          />
-        </div>
-        <div className="lg:col-span-5">
-          <PanelEksporLaporan transaksi={daftar} semuaTransaksi={semua} jobs={jobs} hariIni={hari} />
-        </div>
-      </div>
+      <PanelEksporLaporan transaksi={daftar} semuaTransaksi={semua} jobs={jobs} hariIni={hari} />
 
       {daftar.length ? (
         <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-4">

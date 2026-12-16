@@ -33,6 +33,9 @@ const PATH = {
   hapus: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
   hp: "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2",
   dokumen: "M6 3h9l4 4v14H6zM15 3v4h4M9 12h6M9 16h6",
+  chatbot: "M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H9l-5 4V6zM9 9.5h.01M15 9.5h.01M9.5 13a3.5 3.5 0 0 0 5 0",
+  tutup: "M6 6l12 12M18 6L6 18",
+  ulang: "M4 12a8 8 0 0 1 13.7-5.7L20 8M20 4v4h-4M20 12a8 8 0 0 1-13.7 5.7L4 16M4 20v-4h4",
 } as const;
 
 export type NamaIkon = keyof typeof PATH;

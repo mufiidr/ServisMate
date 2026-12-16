@@ -100,3 +100,32 @@ export function hitungPeringatan(jobs: Pekerjaan[], transaksi: TransaksiRingkas[
 
   return hasil;
 }
+
+export type RingkasanKeuntungan = {
+  pemasukan: number;
+  pengeluaran: number;
+  labaKas: number;
+  untungPekerjaan: number;
+};
+
+/** Ringkasan keuntungan kas (masuk - keluar final) dan estimasi total untung seluruh pekerjaan. */
+export function hitungRingkasanKeuntungan(
+  jobs: Pick<Pekerjaan, "id" | "tarif_jasa">[],
+  transaksi: TransaksiRingkas[],
+): RingkasanKeuntungan {
+  let pemasukan = 0;
+  let pengeluaran = 0;
+  for (const t of transaksi) {
+    if (t.menunggu_konfirmasi) continue;
+    if (t.tipe === "masuk") pemasukan += t.total;
+    else if (t.tipe === "keluar") pengeluaran += t.total;
+  }
+  const untungPekerjaanTotal = jobs.reduce((n, j) => n + untungPekerjaan(j, transaksi), 0);
+  return {
+    pemasukan,
+    pengeluaran,
+    labaKas: pemasukan - pengeluaran,
+    untungPekerjaan: untungPekerjaanTotal,
+  };
+}
+

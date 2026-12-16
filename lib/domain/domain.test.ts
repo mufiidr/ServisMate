@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { putuskan, totalCocok, type FaktaOtonomi } from "./otonomi";
-import { hitungPeringatan, labelUntung, untungPekerjaan, type Pekerjaan, type TransaksiRingkas } from "./pekerjaan";
+import { hitungPeringatan, hitungRingkasanKeuntungan, labelUntung, untungPekerjaan, type Pekerjaan, type TransaksiRingkas } from "./pekerjaan";
 import { rupiah, tanggalId } from "./uang";
 
 const keluar = (total: number, job_id: string | null, tanggal = "2026-12-10", kategori = "Sparepart"): TransaksiRingkas => ({
@@ -86,3 +86,26 @@ describe("peringatan beranda", () => {
     expect(hitungPeringatan([], [keluar(140000, null, "2026-12-10")], "2026-12-12")).toHaveLength(0);
   });
 });
+
+describe("ringkasan keuntungan beranda", () => {
+  it("menghitung pemasukan, pengeluaran, laba kas, dan estimasi untung pekerjaan", () => {
+    const jobs = [
+      { id: "a", tarif_jasa: 250000 },
+      { id: "b", tarif_jasa: 300000 },
+    ];
+    const t: TransaksiRingkas[] = [
+      { tanggal: "2026-12-10", total: 250000, tipe: "masuk", kategori: "Ongkos Servis", job_id: "a", menunggu_konfirmasi: false },
+      keluar(150000, "a"),
+      keluar(35000, "b"),
+      keluar(20000, null),
+      { ...keluar(99999, "b"), menunggu_konfirmasi: true },
+    ];
+    expect(hitungRingkasanKeuntungan(jobs, t)).toEqual({
+      pemasukan: 250000,
+      pengeluaran: 205000,
+      labaKas: 45000,
+      untungPekerjaan: 365000,
+    });
+  });
+});
+
