@@ -37,7 +37,7 @@ Kode KF mengacu ke proposal teknis V4 §2.1. Prioritas mengikuti proposal §7.
 | 17 | `pakai-stok-ke-pekerjaan` (stok sisa sudah ada; change ini melengkapi pemakaian stok) | KF-20 | Bila sempat | 6 | backend-architect | 🟦 |
 | 18 | `tambah-pelacak-garansi` | KF-18 | Bila sempat | 6 | backend-architect | ⬜ |
 | 19 | `tambah-laporan-modal` | KF-17 | Bila sempat | 6 | backend-architect | ⬜ |
-| 20 | `tambah-ringkasan-mingguan` | KF-21 | Bila sempat | 6 | devops-engineer | ⬜ |
+| 20 | `tambah-ringkasan-mingguan` | KF-21 | Bila sempat | 6 | devops-engineer, backend-architect | 🟦 |
 
 Change #1–#11 sedang dikerjakan bersama sebagai satu change: angun-mvp-servismate.
 

@@ -7,11 +7,11 @@ import { KartuPertanyaan } from "@/components/kartu-pertanyaan";
 import { PasangPwa } from "@/components/pasang-pwa";
 import { TombolIsiContoh } from "@/components/tombol-contoh";
 import { TombolMata } from "@/components/tombol-mata";
-import { pemakaianStok, pertanyaanMenunggu, semuaPekerjaan, transaksiRingkas } from "@/lib/data";
+import { pemakaianStok, pertanyaanMenunggu, ringkasanMingguanTerakhir, semuaPekerjaan, transaksiRingkas, type RingkasanMingguan } from "@/lib/data";
 import {
   hitungPeringatan, hitungRingkasanKeuntungan, namaPekerjaan, sisaTagihan, STATUS_AKTIF, type Peringatan, type RingkasanKeuntungan, type StatusPekerjaan,
 } from "@/lib/domain/pekerjaan";
-import { hariIni, rupiah, tanggalId } from "@/lib/domain/uang";
+import { hariIni, rupiah, tambahHari, tanggalId } from "@/lib/domain/uang";
 import { totalUtang } from "@/lib/domain/utang";
 import { nomorWa, teksPengingatAmbil, urlWa } from "@/lib/domain/pesan-pelanggan";
 
@@ -33,7 +33,9 @@ const PERINGATAN: Record<Peringatan["jenis"], { ikon: NamaIkon; warna: string }>
 };
 
 async function IsiBeranda() {
-  const [jobs, transaksi, pertanyaan, pakai] = await Promise.all([semuaPekerjaan(), transaksiRingkas(), pertanyaanMenunggu(), pemakaianStok()]);
+  const [jobs, transaksi, pertanyaan, pakai, mingguan] = await Promise.all([
+    semuaPekerjaan(), transaksiRingkas(), pertanyaanMenunggu(), pemakaianStok(), ringkasanMingguanTerakhir(),
+  ]);
   const hari = hariIni(); // setelah IO, agar tidak ikut prerender
   const belumLunas = jobs.filter((j) => (STATUS_AKTIF as readonly string[]).includes(j.status));
   const hitung = (...s: StatusPekerjaan[]) => jobs.filter((j) => s.includes(j.status)).length;
@@ -71,6 +73,7 @@ async function IsiBeranda() {
       <div className="lg:hidden">
         <KartuBelumDibayar piutang={piutang} />
       </div>
+      <KartuRingkasanMingguan ringkasan={mingguan} />
 
       {jobs.length === 0 ? (
         <div className="space-y-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
@@ -269,6 +272,35 @@ function KartuBelumDibayar({ piutang }: { piutang: { id: string; nama: string; s
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** Ringkasan minggu lalu dari cron mingguan (spec ringkasan-mingguan); tidak tampil bila belum ada. */
+function KartuRingkasanMingguan({ ringkasan }: { ringkasan: RingkasanMingguan | null }) {
+  if (!ringkasan) return null;
+  const angka = [
+    ["Pendapatan", ringkasan.pendapatan],
+    ["Pengeluaran", ringkasan.pengeluaran],
+    ["Untung", ringkasan.untung],
+    ["Piutang", ringkasan.piutang],
+  ] as const;
+  return (
+    <section aria-labelledby="judul-mingguan" className="kartu">
+      <h2 id="judul-mingguan" className="judul-bagian">
+        Ringkasan minggu lalu
+      </h2>
+      <p className="mt-1 text-xs text-slate-500">
+        {tanggalId(ringkasan.minggu_mulai)} s.d. {tanggalId(tambahHari(ringkasan.minggu_mulai, 6))}
+      </p>
+      <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {angka.map(([label, nilai]) => (
+          <div key={label} className="rounded-xl bg-latar/60 p-3">
+            <dt className="text-xs text-slate-600">{label} </dt>
+            <dd className={`angka text-base font-bold ${nilai < 0 ? "text-oranye-tua" : "text-slate-900"}`}>{rupiah(nilai)}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }

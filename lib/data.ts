@@ -185,3 +185,26 @@ export async function klaimGaransi(jobId: string): Promise<KlaimGaransi[]> {
   if (error) return [];
   return (data ?? []) as KlaimGaransi[];
 }
+
+export type RingkasanMingguan = {
+  minggu_mulai: string;
+  pendapatan: number;
+  pengeluaran: number;
+  untung: number;
+  piutang: number;
+  isi: { periode?: string };
+};
+
+/** Ringkasan minggu terbaru milik pengguna (RLS), atau null bila belum ada (spec ringkasan-mingguan). */
+export async function ringkasanMingguanTerakhir(): Promise<RingkasanMingguan | null> {
+  const { supabase } = await denganPengguna();
+  const { data, error } = await supabase
+    .from("weekly_summaries")
+    .select("minggu_mulai, pendapatan, pengeluaran, untung, piutang, isi")
+    .order("minggu_mulai", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  // Ringkasan hanya pelengkap: gagal baca tidak boleh merusak Beranda.
+  if (error) return null;
+  return data as RingkasanMingguan | null;
+}
