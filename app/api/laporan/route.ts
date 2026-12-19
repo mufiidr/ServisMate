@@ -1,6 +1,7 @@
-import { ApiError, GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { AgenError } from "@/lib/agent/error";
+import { PESAN_KUNCI_SALAH, teksGemini } from "@/lib/agent/gemini";
 import { rupiah } from "@/lib/domain/uang";
 
 const InputLaporan = z.object({
@@ -23,24 +24,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Data ringkasan laporan tidak valid." }, { status: 400 });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return NextResponse.json(
-      { error: "Fitur AI belum aktif. Isi GEMINI_API_KEY di pengaturan Secrets terlebih dahulu." },
-      { status: 501 },
-    );
-  }
-
   const d = parsed.data;
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        "User-Agent": "aistudio-build",
-      },
-    },
-  });
-
   const prompt = `Kamu adalah konsultan keuangan UMKM untuk teknisi servis elektronik di Indonesia.
 Susun ringkasan eksekutif singkat (maksimal 2 paragraf padat, bahasa formal-ramah, mudah dibaca pihak bank/KUR) untuk lampiran pengajuan modal kerja atau KUR mikro berdasarkan pembukuan periode ${d.periode}:
 - Total Pemasukan Usaha: ${rupiah(d.pemasukan)}
@@ -52,35 +36,25 @@ Susun ringkasan eksekutif singkat (maksimal 2 paragraf padat, bahasa formal-rama
 
 Tekankan stabilitas perputaran usaha servis elektronik, keteraturan pencatatan transaksi digital, dan kelayakan arus kas untuk tambahan modal sparepart/alat kerja.`;
 
-  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-
   try {
-    const response = await ai.models.generateContent({
-      model,
-      contents: prompt,
-      config: { httpOptions: { timeout: 25_000 } },
-    });
-    const teks = response.text?.trim();
-    if (!teks) {
-      return NextResponse.json({ error: "AI tidak mengembalikan narasi laporan. Coba lagi." }, { status: 502 });
-    }
-    return NextResponse.json({ narasi: teks });
-  } catch (error) {
-    if (error instanceof ApiError) {
-      if ((error.status === 400 || error.status === 403) && /API.?key/i.test(error.message)) {
-        return NextResponse.json(
-          { error: "GEMINI_API_KEY tidak valid. Periksa kembali kunci di pengaturan Secrets." },
-          { status: 403 },
-        );
+    const narasi = await teksGemini({ contents: [{ role: "user", parts: [{ text: prompt }] }], batasAkhir: Date.now() + 25_000 });
+    return NextResponse.json({ narasi });
+  } catch (e) {
+    if (e instanceof AgenError) {
+      if (e.message === PESAN_KUNCI_SALAH) {
+        return NextResponse.json({ error: "GEMINI_API_KEY tidak valid. Periksa kembali kunci di pengaturan Secrets." }, { status: 403 });
       }
-      if (error.status === 429) {
-        return NextResponse.json(
-          { error: "Kuota AI sedang penuh atau server sibuk. Coba beberapa saat lagi." },
-          { status: 429 },
-        );
+      if (e.kode === "AI_BELUM_AKTIF") {
+        return NextResponse.json({ error: "Fitur AI belum aktif. Isi GEMINI_API_KEY di pengaturan Secrets terlebih dahulu." }, { status: 501 });
+      }
+      if (e.kode === "AI_SIBUK") {
+        return NextResponse.json({ error: "Kuota AI sedang penuh atau server sibuk. Coba beberapa saat lagi." }, { status: 429 });
+      }
+      if (e.kode === "AI_LAMBAT") {
+        return NextResponse.json({ error: "AI sedang lambat merespons. Coba lagi sebentar lagi." }, { status: 504 });
       }
     }
-    console.error("Laporan AI gagal:", error);
+    console.error("Laporan AI gagal:", e);
     return NextResponse.json({ error: "Gagal menyusun narasi laporan modal." }, { status: 500 });
   }
 }

@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { Ikon } from "@/components/ikon";
 import type { Job, Transaksi } from "@/lib/data";
-import { sisaTagihan } from "@/lib/domain/pekerjaan";
-import { diambilPribadi, labelKategori, pengeluaranUsaha, rupiah, tanggalId } from "@/lib/domain/uang";
+import { ringkasKeuangan } from "@/lib/domain/ringkasan";
+import { labelKategori, rupiah, tanggalId } from "@/lib/domain/uang";
 
 type Props = {
   transaksi: Transaksi[];
@@ -35,18 +35,20 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
   const txFinal = sumberLaporan.filter((t) => !t.menunggu_konfirmasi);
   const txBulan = txFinal.filter((t) => t.tanggal.startsWith(bulanIni));
 
-  const pemasukanBulan = txBulan.filter((t) => t.tipe === "masuk").reduce((n, t) => n + t.total, 0);
-  // Ambil Pribadi bukan biaya usaha: laba hanya dikurangi pengeluaran usaha (spec uang-pribadi).
-  const pengeluaranBulan = pengeluaranUsaha(txBulan);
-  const pribadiBulan = diambilPribadi(txBulan);
-  const labaBulan = pemasukanBulan - pengeluaranBulan;
+  // Satu sumber angka dengan Beranda dan Asisten AI (spec asisten-ai); draf tidak dihitung, Ambil Pribadi bukan biaya.
+  const bulan = ringkasKeuangan({ jobs, transaksi: sumberLaporan, bulan: bulanIni });
+  const semua = ringkasKeuangan({ jobs, transaksi: sumberLaporan });
+  const pemasukanBulan = bulan.pemasukan;
+  const pengeluaranBulan = bulan.pengeluaranUsaha;
+  const pribadiBulan = bulan.diambilPribadi;
+  const labaBulan = bulan.labaKas;
 
-  const totalPemasukan = txFinal.filter((t) => t.tipe === "masuk").reduce((n, t) => n + t.total, 0);
+  const totalPemasukan = semua.pemasukan;
   // Arus kas mencakup semua uang keluar, termasuk yang diambil pribadi.
   const totalPengeluaran = txFinal.filter((t) => t.tipe === "keluar").reduce((n, t) => n + t.total, 0);
-  const totalPengeluaranUsaha = pengeluaranUsaha(txFinal);
-  const totalPribadi = diambilPribadi(txFinal);
-  const piutangBerjalan = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + Math.max(sisaTagihan(j, sumberLaporan), 0), 0);
+  const totalPengeluaranUsaha = semua.pengeluaranUsaha;
+  const totalPribadi = semua.diambilPribadi;
+  const piutangBerjalan = semua.piutang;
   const pekerjaanSelesai = jobs.filter((j) => j.status === "selesai" || j.status === "dibayar").length;
 
   function unduhCsv() {
