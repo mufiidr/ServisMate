@@ -100,16 +100,18 @@ export function ChatbotAi() {
   const [pesan, setPesan] = useState<Pesan[]>([]);
   const [input, setInput] = useState("");
   const [memuat, setMemuat] = useState(false);
+  const [menunggu, setMenunggu] = useState(false); // belum ada potongan jawaban pertama
   const [galat, setGalat] = useState<string | null>(null);
 
   const daftarRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const idUrutanRef = useRef(0);
+  const panjangTerakhir = pesan.at(-1)?.teks.length; // gulir ikut jawaban yang sedang mengalir
 
   useEffect(() => {
     if (!terbuka) return;
     daftarRef.current?.scrollTo({ top: daftarRef.current.scrollHeight, behavior: "smooth" });
-  }, [terbuka, pesan.length, memuat]);
+  }, [terbuka, pesan.length, panjangTerakhir, memuat]);
 
   useEffect(() => {
     if (!terbuka) return;
@@ -144,6 +146,7 @@ export function ChatbotAi() {
     setInput("");
     setGalat(null);
     setMemuat(true);
+    setMenunggu(true);
 
     try {
       const res = await fetch("/api/chatbot", {
@@ -155,25 +158,41 @@ export function ChatbotAi() {
           riwayat: riwayatUntukApi,
         }),
       });
-      const data = (await res.json().catch(() => null)) as { balasan?: string; error?: string } | null;
-      if (!res.ok || !data?.balasan) {
+      // Error sebelum jawaban dimulai datang sebagai JSON; jawaban datang sebagai teks yang mengalir.
+      if (!res.ok || !res.body || !(res.headers.get("content-type") ?? "").startsWith("text/plain")) {
+        const data = (await res.json().catch(() => null)) as { error?: string } | null;
         setGalat(data?.error || `Gagal mendapatkan jawaban dari Asisten AI (HTTP ${res.status}).`);
         return;
       }
 
       idUrutanRef.current += 1;
-      setPesan((prev) => [
-        ...prev,
-        {
-          id: `a-${idUrutanRef.current}`,
-          peran: "asisten",
-          teks: data.balasan!,
-        },
-      ]);
+      const idBalasan = `a-${idUrutanRef.current}`;
+      const reader = res.body.getReader();
+      const dekoder = new TextDecoder();
+      let adaTeks = false;
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const potong = dekoder.decode(value, { stream: true });
+          if (!potong) continue;
+          if (!adaTeks) {
+            adaTeks = true;
+            setMenunggu(false);
+            setPesan((prev) => [...prev, { id: idBalasan, peran: "asisten", teks: potong }]);
+          } else {
+            setPesan((prev) => prev.map((m) => (m.id === idBalasan ? { ...m, teks: m.teks + potong } : m)));
+          }
+        }
+        if (!adaTeks) setGalat("AI tidak mengembalikan jawaban. Coba lagi.");
+      } catch {
+        setGalat("Jawaban terputus. Kirim ulang pertanyaanmu.");
+      }
     } catch {
       setGalat("Tidak dapat terhubung ke server. Periksa koneksi internetmu.");
     } finally {
       setMemuat(false);
+      setMenunggu(false);
     }
   }
 
@@ -258,7 +277,7 @@ export function ChatbotAi() {
                   <div className="rounded-2xl rounded-bl-sm bg-white p-3.5 text-sm leading-relaxed text-slate-700 ring-1 ring-brand/10">
                     <p className="font-semibold text-brand">Halo! Saya Asisten AI ServisMate.</p>
                     <p className="mt-1">
-                      Saya membaca seluruh data pekerjaan, transaksi masuk/keluar, piutang, stok spare part, garansi, dan aturan toko Anda. Tanya apa saja atau pilih analisis cepat di bawah:
+                      Saya membaca ringkasan usaha Anda: uang masuk/keluar, keuntungan, piutang, pekerjaan aktif, dan stok spare part. Tanya apa saja atau pilih analisis cepat di bawah:
                     </p>
                   </div>
 
@@ -299,7 +318,7 @@ export function ChatbotAi() {
                 </>
               )}
 
-              {memuat && (
+              {menunggu && (
                 <div className="mr-auto inline-flex items-center gap-2 rounded-2xl rounded-bl-sm bg-white px-3.5 py-2.5 text-xs font-medium text-slate-600 ring-1 ring-brand/10">
                   <span
                     aria-hidden

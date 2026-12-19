@@ -1,5 +1,5 @@
 import "server-only";
-import { ApiError, GoogleGenAI, type GenerateContentParameters } from "@google/genai";
+import { ApiError, GoogleGenAI, type Content, type GenerateContentParameters } from "@google/genai";
 import type { Llm } from "./agen";
 import { AgenError } from "./error";
 
@@ -8,35 +8,55 @@ Ambil nama toko, tanggal (YYYY-MM-DD), setiap item (nama, qty, harga satuan, sub
 Angka dalam rupiah bulat tanpa titik. Tandai is_uncertain=true untuk item yang angka atau namanya buram/ditebak.
 confidence = keyakinanmu terhadap total (0–1). Jika gambar bukan struk atau total tidak terbaca, isi terbaca=false.`;
 
-const BATAS_MS = 30_000; // satu panggilan Gemini; lebih lama dianggap sibuk agar UI tidak menggantung
+const BATAS_MS = 30_000; // satu panggilan Gemini agen; lebih lama dianggap sibuk agar UI tidak menggantung
+export const SISA_MINIMUM_MS = 3_000;
+export const PESAN_KUNCI_SALAH = "GEMINI_API_KEY tidak valid. Periksa kunci di .env.local.";
 
-function sibuk(e: unknown): boolean {
+export function sibuk(e: unknown): boolean {
   if (e instanceof ApiError) return [404, 429, 500, 502, 503, 504].includes(e.status); // 404 = model dipensiunkan Google
   const pesan = e instanceof Error ? e.message : String(e);
   return /RESOURCE_EXHAUSTED|UNAVAILABLE|fetch failed|ETIMEDOUT|ECONNRESET|abort|timed? ?out/i.test(pesan);
 }
 
-/** Gemini dengan model cadangan: gagal karena kuota/sibuk → model berikutnya → AI_SIBUK. */
-export function buatGemini(): Llm {
+const kunciSalah = (e: unknown) => e instanceof ApiError && (e.status === 400 || e.status === 403) && /API.?key/i.test(e.message);
+
+export const daftarModel = () => [process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash"];
+
+function klien() {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new AgenError("AI_BELUM_AKTIF");
-  const ai = new GoogleGenAI({ apiKey });
-  const models = [process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash"];
+  return new GoogleGenAI({ apiKey });
+}
 
-  async function panggil(req: Omit<GenerateContentParameters, "model">) {
-    for (const model of models) {
-      try {
-        return await ai.models.generateContent({ ...req, model });
-      } catch (e) {
-        if (e instanceof ApiError && (e.status === 400 || e.status === 403) && /API.?key/i.test(e.message)) {
-          throw new AgenError("AI_BELUM_AKTIF", "GEMINI_API_KEY tidak valid. Periksa kunci di .env.local.");
-        }
-        if (!sibuk(e)) throw e;
-        console.warn(`Gemini ${model} sibuk/kuota habis, mencoba model berikutnya.`, e instanceof Error ? e.message : e);
-      }
+/**
+ * Coba model berurutan dalam satu batas waktu: sibuk/kuota/timeout → model berikutnya.
+ * Sisa waktu < 3 detik → AI_LAMBAT; semua model sibuk → AI_SIBUK; kunci salah → berhenti.
+ */
+export async function cobaBerurutan<T>(
+  models: string[],
+  batasAkhir: number,
+  coba: (model: string, sisaMs: number) => Promise<T>,
+  sekarang: () => number = Date.now,
+): Promise<T> {
+  for (const model of models) {
+    const sisa = batasAkhir - sekarang();
+    if (sisa < SISA_MINIMUM_MS) throw new AgenError("AI_LAMBAT");
+    try {
+      return await coba(model, sisa);
+    } catch (e) {
+      if (kunciSalah(e)) throw new AgenError("AI_BELUM_AKTIF", PESAN_KUNCI_SALAH);
+      if (e instanceof AgenError || !sibuk(e)) throw e;
+      console.warn(`Gemini ${model} sibuk/kuota habis/lambat, mencoba model berikutnya.`, e instanceof Error ? e.message : e);
     }
-    throw new AgenError("AI_SIBUK");
   }
+  throw new AgenError(batasAkhir - sekarang() < SISA_MINIMUM_MS ? "AI_LAMBAT" : "AI_SIBUK");
+}
+
+/** Gemini dengan model cadangan untuk agen pencatat (tanpa batas waktu bersama). */
+export function buatGemini(): Llm {
+  const ai = klien();
+  const panggil = (req: Omit<GenerateContentParameters, "model">) =>
+    cobaBerurutan(daftarModel(), Number.POSITIVE_INFINITY, (model) => ai.models.generateContent({ ...req, model }));
 
   return {
     async giliran(contents, tools, system) {
@@ -57,4 +77,44 @@ export function buatGemini(): Llm {
       }
     },
   };
+}
+
+type PermintaanTeks = { system?: string; contents: Content[]; batasAkhir: number };
+
+/** Satu jawaban teks utuh, dipakai laporan. */
+export async function teksGemini({ system, contents, batasAkhir }: PermintaanTeks): Promise<string> {
+  const ai = klien();
+  return cobaBerurutan(daftarModel(), batasAkhir, async (model, sisa) => {
+    const res = await ai.models.generateContent({ model, contents, config: { systemInstruction: system, httpOptions: { timeout: sisa } } });
+    const teks = res.text?.trim();
+    if (!teks) throw new Error("UNAVAILABLE: jawaban kosong");
+    return teks;
+  });
+}
+
+/**
+ * Jawaban mengalir, dipakai chatbot. Fallback antar model hanya sebelum potongan pertama;
+ * setelah itu timer dilepas agar jawaban panjang tidak terpotong, dan error diteruskan ke pemanggil.
+ */
+export async function aliranGemini({ system, contents, batasAkhir }: PermintaanTeks): Promise<AsyncIterable<string>> {
+  const ai = klien();
+  return cobaBerurutan(daftarModel(), batasAkhir, async (model, sisa) => {
+    const batal = new AbortController();
+    const timer = setTimeout(() => batal.abort(new Error("timed out menunggu potongan pertama")), sisa);
+    try {
+      const stream = await ai.models.generateContentStream({ model, contents, config: { systemInstruction: system, abortSignal: batal.signal } });
+      const it = stream[Symbol.asyncIterator]();
+      let pertama = await it.next();
+      while (!pertama.done && !pertama.value.text) pertama = await it.next();
+      if (pertama.done) throw new Error("UNAVAILABLE: jawaban kosong");
+      clearTimeout(timer);
+      const awal = pertama.value.text ?? "";
+      return (async function* () {
+        yield awal;
+        for (let r = await it.next(); !r.done; r = await it.next()) if (r.value.text) yield r.value.text;
+      })();
+    } finally {
+      clearTimeout(timer);
+    }
+  });
 }
