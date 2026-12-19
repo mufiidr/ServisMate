@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hitungRingkasanKeuntungan, type TransaksiRingkas } from "./pekerjaan";
-import { BATAS_KONTEKS, konteksAsisten, ringkasKeuangan, type JobAsisten } from "./ringkasan";
+import { BATAS_KONTEKS, konteksAsisten, mingguLalu, ringkasKeuangan, susunRingkasanMingguan, type JobAsisten } from "./ringkasan";
+import { rupiah } from "./uang";
 
 const job = (id: string, status: JobAsisten["status"], tarif: number, masuk = "2026-12-01"): JobAsisten => ({
   id,
@@ -81,5 +82,63 @@ describe("konteksAsisten", () => {
       hariIni: "2026-12-19",
     });
     expect(k.pekerjaan_aktif.map((p) => p.pelanggan)).toEqual(["Pelanggan lama", "Pelanggan baru"]);
+  });
+});
+
+describe("mingguLalu", () => {
+  it.each([
+    ["2026-12-21", "2026-12-14", "2026-12-20"], // Senin
+    ["2026-12-24", "2026-12-14", "2026-12-20"], // Kamis
+    ["2026-12-27", "2026-12-14", "2026-12-20"], // Minggu
+    ["2027-01-04", "2026-12-28", "2027-01-03"], // pergantian tahun
+  ])("%s → %s s.d. %s", (hari, mulai, akhir) => {
+    expect(mingguLalu(hari)).toEqual({ mulai, akhir });
+  });
+});
+
+describe("ringkasKeuangan dengan rentang", () => {
+  const jobs = [job("a", "selesai", 300_000)];
+  const transaksi = [
+    tx({ tipe: "masuk", total: 100_000, tanggal: "2026-12-14" }),
+    tx({ tipe: "masuk", total: 999_000, tanggal: "2026-12-21" }),
+    tx({ tipe: "keluar", total: 100_000, tanggal: "2026-12-20" }),
+    tx({ tipe: "keluar", total: 50_000, kategori: "Ambil Pribadi", tanggal: "2026-12-15" }),
+    tx({ tipe: "keluar", total: 70_000, menunggu_konfirmasi: true, tanggal: "2026-12-15" }),
+  ];
+
+  it("arus kas hanya rentang, piutang dari seluruh data", () => {
+    const r = ringkasKeuangan({ jobs, transaksi, rentang: { dari: "2026-12-14", sampai: "2026-12-20" } });
+    expect(r.pemasukan).toBe(100_000);
+    expect(r.pengeluaranUsaha).toBe(100_000);
+    expect(r.diambilPribadi).toBe(50_000);
+    expect(r.piutang).toBe(300_000);
+  });
+
+  it("tanpa rentang hasil tidak berubah", () => {
+    expect(ringkasKeuangan({ jobs, transaksi }).pemasukan).toBe(1_099_000);
+  });
+});
+
+describe("susunRingkasanMingguan", () => {
+  const milik = <T,>(user_id: string, r: T) => ({ ...r, user_id });
+
+  it("menghitung tiap pengguna terpisah dan melewati yang tanpa data", () => {
+    const baris = susunRingkasanMingguan({
+      hari: "2026-12-21",
+      jobs: [milik("A", job("a", "selesai", 85_000))],
+      transaksi: [
+        milik("A", tx({ tipe: "masuk", total: 500_000, tanggal: "2026-12-16" })),
+        milik("A", tx({ tipe: "keluar", total: 100_000, tanggal: "2026-12-16" })),
+        milik("A", tx({ tipe: "keluar", total: 50_000, kategori: "Ambil Pribadi", tanggal: "2026-12-16" })),
+        milik("A", tx({ tipe: "keluar", total: 70_000, menunggu_konfirmasi: true, tanggal: "2026-12-16" })),
+        milik("B", tx({ tipe: "masuk", total: 200_000, tanggal: "2026-12-18" })),
+      ],
+    });
+    expect(baris).toHaveLength(2);
+    const a = baris.find((b) => b.user_id === "A")!;
+    expect(a).toMatchObject({ minggu_mulai: "2026-12-14", pendapatan: 500_000, pengeluaran: 100_000, untung: 400_000, piutang: 85_000 });
+    expect(a.isi.periode).toBe("2026-12-14 s.d. 2026-12-20");
+    expect(a.isi.ringkas).toContain(`diambil pribadi ${rupiah(50_000)}`);
+    expect(baris.find((b) => b.user_id === "B")!.pendapatan).toBe(200_000);
   });
 });

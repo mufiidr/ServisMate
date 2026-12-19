@@ -13,7 +13,7 @@ import {
   type PemakaianStok,
   type TransaksiRingkas,
 } from "./pekerjaan";
-import { diambilPribadi } from "./uang";
+import { diambilPribadi, rupiah, tambahHari } from "./uang";
 import { totalUtang } from "./utang";
 
 /** Batas daftar rinci yang dikirim ke AI (spec asisten-ai: Konteks yang dikirim ke AI dibatasi). */
@@ -36,11 +36,15 @@ type InputKeuangan = {
   pemakaian?: PemakaianStok[];
   /** YYYY-MM: arus kas hanya bulan ini. Piutang, utang, dan untung pekerjaan tetap dari seluruh transaksi. */
   bulan?: string;
+  /** Seperti `bulan`, tetapi untuk rentang tanggal YYYY-MM-DD inklusif (dipakai ringkasan mingguan). */
+  rentang?: { dari: string; sampai: string };
 };
 
-/** Satu sumber angka untuk Beranda, Asisten AI, dan ekspor laporan. Draf (menunggu konfirmasi) tidak dihitung. */
-export function ringkasKeuangan({ jobs, transaksi, pemakaian = [], bulan }: InputKeuangan): RingkasanKeuangan {
-  const kas = bulan ? transaksi.filter((t) => t.tanggal.startsWith(bulan)) : transaksi;
+/** Satu sumber angka untuk Beranda, Asisten AI, ekspor laporan, dan ringkasan mingguan. Draf tidak dihitung. */
+export function ringkasKeuangan({ jobs, transaksi, pemakaian = [], bulan, rentang }: InputKeuangan): RingkasanKeuangan {
+  const kas = transaksi.filter(
+    (t) => (!bulan || t.tanggal.startsWith(bulan)) && (!rentang || (t.tanggal >= rentang.dari && t.tanggal <= rentang.sampai)),
+  );
   const r = hitungRingkasanKeuntungan(jobs, kas, pemakaian);
   return {
     pemasukan: r.pemasukan,
@@ -49,8 +53,60 @@ export function ringkasKeuangan({ jobs, transaksi, pemakaian = [], bulan }: Inpu
     diambilPribadi: diambilPribadi(kas),
     utangKeToko: totalUtang(transaksi),
     piutang: jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + Math.max(sisaTagihan(j, transaksi), 0), 0),
-    untungPekerjaan: bulan ? hitungRingkasanKeuntungan(jobs, transaksi, pemakaian).untungPekerjaan : r.untungPekerjaan,
+    untungPekerjaan: bulan || rentang ? hitungRingkasanKeuntungan(jobs, transaksi, pemakaian).untungPekerjaan : r.untungPekerjaan,
   };
+}
+
+/** Senin s.d. Minggu dari minggu sebelum `hari` (YYYY-MM-DD, sudah zona WIB). */
+export function mingguLalu(hari: string): { mulai: string; akhir: string } {
+  const sejakSenin = (new Date(`${hari}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const mulai = tambahHari(hari, -sejakSenin - 7);
+  return { mulai, akhir: tambahHari(mulai, 6) };
+}
+
+export type BarisRingkasanMingguan = {
+  user_id: string;
+  minggu_mulai: string;
+  pendapatan: number;
+  pengeluaran: number;
+  untung: number;
+  piutang: number;
+  isi: { periode: string; ringkas: string };
+};
+
+type MilikPengguna = { user_id: string };
+
+/** Satu baris ringkasan minggu lalu untuk setiap pengguna yang punya pekerjaan atau transaksi. */
+export function susunRingkasanMingguan({
+  jobs,
+  transaksi,
+  hari,
+}: {
+  jobs: (Pekerjaan & MilikPengguna)[];
+  transaksi: (TransaksiRingkas & MilikPengguna)[];
+  hari: string;
+}): BarisRingkasanMingguan[] {
+  const { mulai, akhir } = mingguLalu(hari);
+  const pengguna = new Set([...jobs, ...transaksi].map((r) => r.user_id));
+  return [...pengguna].map((user_id) => {
+    const r = ringkasKeuangan({
+      jobs: jobs.filter((j) => j.user_id === user_id),
+      transaksi: transaksi.filter((t) => t.user_id === user_id),
+      rentang: { dari: mulai, sampai: akhir },
+    });
+    return {
+      user_id,
+      minggu_mulai: mulai,
+      pendapatan: r.pemasukan,
+      pengeluaran: r.pengeluaranUsaha,
+      untung: r.labaKas,
+      piutang: r.piutang,
+      isi: {
+        periode: `${mulai} s.d. ${akhir}`,
+        ringkas: `Pendapatan ${rupiah(r.pemasukan)}, pengeluaran usaha ${rupiah(r.pengeluaranUsaha)}, untung bersih ${rupiah(r.labaKas)}, piutang ${rupiah(r.piutang)}, diambil pribadi ${rupiah(r.diambilPribadi)}.`,
+      },
+    };
+  });
 }
 
 export type JobAsisten = Pekerjaan & { kerusakan: string | null; tanggal_masuk: string };

@@ -225,7 +225,8 @@ function compareVal(a: unknown, b: unknown, asc: boolean): number {
 }
 
 class MockQueryBuilder implements PromiseLike<HasilQuery> {
-  private aksi: "select" | "insert" | "update" | "delete" = "select";
+  private aksi: "select" | "insert" | "update" | "delete" | "upsert" = "select";
+  private konflik: string[] = [];
   private selectCols = "*";
   private selectOpts?: { count?: string; head?: boolean };
   private payload: Row | Row[] | null = null;
@@ -238,8 +239,13 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
 
   constructor(
     private readonly tabel: TabelNama,
-    private readonly userId: string,
+    /** null = mode admin (service role): tanpa filter pemilik. */
+    private readonly userId: string | null,
   ) {}
+
+  private pemilik(r: Row): string {
+    return this.userId ?? String(r.user_id);
+  }
 
   select(columns = "*", options?: { count?: string; head?: boolean }) {
     if (this.aksi === "select") {
@@ -255,6 +261,13 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
   insert(values: Row | Row[]) {
     this.aksi = "insert";
     this.payload = values;
+    return this;
+  }
+
+  upsert(values: Row | Row[], opts?: { onConflict?: string }) {
+    this.aksi = "upsert";
+    this.payload = values;
+    this.konflik = (opts?.onConflict ?? "id").split(",").map((c) => c.trim());
     return this;
   }
 
@@ -327,14 +340,25 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
   private jalankan(): HasilQuery {
     const db = ambilDb();
     const tabelData = db[this.tabel];
-    const cocok = (r: Row) => r.user_id === this.userId && this.filters.every((f) => f(r));
+    const cocok = (r: Row) => (this.userId === null || r.user_id === this.userId) && this.filters.every((f) => f(r));
+
+    if (this.aksi === "upsert") {
+      const daftar = Array.isArray(this.payload) ? this.payload : [this.payload ?? {}];
+      for (const d of daftar) {
+        const baris = denganDefault(this.tabel, d, this.pemilik(d));
+        const lama = tabelData.find((r) => this.konflik.every((c) => r[c] === baris[c]));
+        if (lama) Object.assign(lama, d);
+        else tabelData.push(baris);
+      }
+      return { data: null, error: null };
+    }
 
     if (this.aksi === "insert") {
       const daftar = Array.isArray(this.payload) ? this.payload : [this.payload ?? {}];
-      const baru = daftar.map((d) => denganDefault(this.tabel, d, this.userId));
+      const baru = daftar.map((d) => denganDefault(this.tabel, d, this.pemilik(d)));
       tabelData.push(...baru);
       if (!this.mengembalikan) return { data: null, error: null };
-      const rows = baru.map((r) => pilihKolom(this.tabel, r, this.selectCols, db, this.userId, this.urutanRelasi));
+      const rows = baru.map((r) => pilihKolom(this.tabel, r, this.selectCols, db, this.pemilik(r), this.urutanRelasi));
       return this.formatHasil(rows);
     }
 
@@ -348,7 +372,7 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
         }
       }
       if (!this.mengembalikan) return { data: null, error: null };
-      const rows = diubah.map((r) => pilihKolom(this.tabel, r, this.selectCols, db, this.userId, this.urutanRelasi));
+      const rows = diubah.map((r) => pilihKolom(this.tabel, r, this.selectCols, db, this.pemilik(r), this.urutanRelasi));
       return this.formatHasil(rows);
     }
 
@@ -402,7 +426,7 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
     if (this.selectOpts?.head) {
       return { data: null, error: null, count: this.selectOpts.count ? totalCount : null };
     }
-    const projected = rows.map((r) => pilihKolom(this.tabel, r, this.selectCols, db, this.userId, this.urutanRelasi));
+    const projected = rows.map((r) => pilihKolom(this.tabel, r, this.selectCols, db, this.pemilik(r), this.urutanRelasi));
     const res = this.formatHasil(projected);
     if (this.selectOpts?.count) res.count = totalCount;
     return res;
@@ -427,7 +451,7 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
   }
 }
 
-export function createMockSupabaseServer(userId: string) {
+export function createMockSupabaseServer(userId: string | null) {
   return {
     auth: {
       async getClaims() {

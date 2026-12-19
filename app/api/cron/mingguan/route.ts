@@ -1,57 +1,50 @@
 import { NextResponse } from "next/server";
-import { semuaPekerjaan, transaksiRingkas } from "@/lib/data";
-import { sisaTagihan } from "@/lib/domain/pekerjaan";
-import { diambilPribadi, hariIni, pengeluaranUsaha, rupiah, tambahHari } from "@/lib/domain/uang";
-import { denganPengguna } from "@/lib/supabase/server";
+import { mingguLalu, susunRingkasanMingguan } from "@/lib/domain/ringkasan";
+import type { Pekerjaan, TransaksiRingkas } from "@/lib/domain/pekerjaan";
+import { hariIni } from "@/lib/domain/uang";
+import { PESAN_KUNCI_ADMIN_KOSONG, supabaseAdmin } from "@/lib/supabase/admin";
+
+export const maxDuration = 60;
+
+type Milik = { user_id: string };
 
 /**
- * Ringkasan mingguan otomatis (KF-21 / Vercel Cron setiap Senin).
- * Menghitung pendapatan, pengeluaran, untung, dan piutang 7 hari terakhir dan menyimpannya ke weekly_summaries.
+ * Ringkasan mingguan otomatis (KF-21, spec ringkasan-mingguan). Dipanggil Vercel Cron setiap Senin 01.00 WIB.
+ * Menyusun ringkasan minggu lalu untuk setiap pengguna yang punya data, lalu menyimpannya ke weekly_summaries.
  */
 export async function GET(req: Request) {
   const cronSecret = process.env.CRON_SECRET;
-  const auth = req.headers.get("authorization");
-  if (cronSecret && auth !== `Bearer ${cronSecret}`) {
+  if (!cronSecret) return NextResponse.json({ error: "CRON_SECRET belum diisi." }, { status: 503 });
+  if (req.headers.get("authorization") !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: "Tidak diizinkan." }, { status: 401 });
   }
 
   try {
-    const [jobs, tx, ctx] = await Promise.all([semuaPekerjaan(), transaksiRingkas(), denganPengguna()]);
+    const db = supabaseAdmin();
+    // shortcut: semua baris dimuat sekaligus; ganti dengan paginasi per pengguna bila total baris melewati puluhan ribu.
+    const [jobs, tx] = await Promise.all([
+      db.from("jobs").select("*"),
+      db.from("transactions").select("user_id, tanggal, total, tipe, kategori, job_id, menunggu_konfirmasi, toko, tempo, tempo_lunas"),
+    ]);
+    if (jobs.error) throw new Error(jobs.error.message);
+    if (tx.error) throw new Error(tx.error.message);
+
     const hari = hariIni();
-    const mingguMulai = tambahHari(hari, -6);
-
-    const txMinggu = tx.filter((t) => !t.menunggu_konfirmasi && t.tanggal >= mingguMulai && t.tanggal <= hari);
-    const pendapatan = txMinggu.filter((t) => t.tipe === "masuk").reduce((n, t) => n + t.total, 0);
-    const pengeluaran = pengeluaranUsaha(txMinggu);
-    const pribadi = diambilPribadi(txMinggu);
-    const untung = pendapatan - pengeluaran;
-    const piutang = jobs.filter((j) => j.status === "selesai").reduce((n, j) => n + Math.max(sisaTagihan(j, tx), 0), 0);
-
-    const isi = {
-      periode: `${mingguMulai} s.d. ${hari}`,
-      ringkas: `Pendapatan ${rupiah(pendapatan)}, pengeluaran usaha ${rupiah(pengeluaran)}, untung bersih ${rupiah(untung)}, piutang ${rupiah(piutang)}, diambil pribadi ${rupiah(pribadi)}.`,
-    };
-
-    await ctx.supabase.from("weekly_summaries").insert({
-      minggu_mulai: mingguMulai,
-      pendapatan,
-      pengeluaran,
-      untung,
-      piutang,
-      isi,
+    const baris = susunRingkasanMingguan({
+      jobs: (jobs.data ?? []) as (Pekerjaan & Milik)[],
+      transaksi: (tx.data ?? []) as (TransaksiRingkas & Milik)[],
+      hari,
     });
+    if (baris.length > 0) {
+      const { error } = await db.from("weekly_summaries").upsert(baris, { onConflict: "user_id,minggu_mulai" });
+      if (error) throw new Error(error.message);
+    }
 
-    return NextResponse.json({
-      ok: true,
-      minggu_mulai: mingguMulai,
-      pendapatan,
-      pengeluaran,
-      untung,
-      piutang,
-      isi,
-    });
+    return NextResponse.json({ ok: true, minggu_mulai: mingguLalu(hari).mulai, jumlah_pengguna: baris.length });
   } catch (e) {
-    console.error("Cron mingguan gagal:", e);
+    const pesan = e instanceof Error ? e.message : String(e);
+    if (pesan === PESAN_KUNCI_ADMIN_KOSONG) return NextResponse.json({ ok: false, error: pesan }, { status: 500 });
+    console.error("Cron mingguan gagal:", pesan);
     return NextResponse.json({ ok: false, error: "Gagal menyusun ringkasan mingguan." }, { status: 500 });
   }
 }
