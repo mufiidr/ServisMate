@@ -18,7 +18,22 @@ export function sibuk(e: unknown): boolean {
   return /RESOURCE_EXHAUSTED|UNAVAILABLE|fetch failed|ETIMEDOUT|ECONNRESET|abort|timed? ?out/i.test(pesan);
 }
 
-const kunciSalah = (e: unknown) => e instanceof ApiError && (e.status === 400 || e.status === 403) && /API.?key/i.test(e.message);
+/** Tolak bila janji tidak selesai dalam `ms`; timer selalu dibersihkan. Dipakai agar query lambat tidak memakan jatah AI. */
+export async function denganBatasWaktu<T>(janji: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      janji,
+      new Promise<never>((_, tolak) => {
+        timer = setTimeout(() => tolak(new Error(`${label} melewati ${ms} ms`)), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const kunciSalah =(e: unknown) => e instanceof ApiError && (e.status === 400 || e.status === 403) && /API.?key/i.test(e.message);
 
 export const daftarModel = () => [process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash"];
 

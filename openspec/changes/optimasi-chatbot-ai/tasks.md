@@ -28,6 +28,7 @@
   - respons JSON error tetap ditampilkan seperti sekarang.
 
   Verifikasi di browser dengan `GEMINI_API_KEY` terisi: jawaban tampil bertahap. Dengan API key dikosongkan: panel menampilkan "Fitur AI belum aktif. Isi GEMINI_API_KEY di pengaturan Secrets terlebih dahulu.".
+- [x] 3.4 Batasi pengambilan data chatbot ke 8 detik per tabel (tabel lambat dianggap kosong) agar seluruh proses tetap dalam 25 detik sejak pesan diterima. Ditemukan dari log Vercel: deployment lama timeout 30 detik walau Gemini sudah dibatasi 25 detik. Verifikasi: test `denganBatasWaktu` hijau.
 - [ ] 3.3 Uji di viewport HP (375px): kirim prompt cepat "Analisis seluruh kondisi usaha…", lalu bandingkan angka keuntungan bersih di jawaban dengan Beranda. Verifikasi: angka sama, teks mengalir, dan tidak ada `console.error` baru. Catat hasilnya di `verifikasi.md`.
 
 ## 4. Laporan dan pembersihan

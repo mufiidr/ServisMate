@@ -2,7 +2,18 @@ import { ApiError } from "@google/genai";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { cobaBerurutan, PESAN_KUNCI_SALAH } = await import("./gemini");
+const { cobaBerurutan, denganBatasWaktu, PESAN_KUNCI_SALAH } = await import("./gemini");
+
+describe("denganBatasWaktu", () => {
+  it("meneruskan hasil yang selesai tepat waktu", async () => {
+    await expect(denganBatasWaktu(Promise.resolve([1]), 50, "stok")).resolves.toEqual([1]);
+  });
+
+  it("menolak janji yang menggantung setelah batas", async () => {
+    const menggantung = new Promise<never>(() => {});
+    await expect(denganBatasWaktu(menggantung, 20, "pekerjaan")).rejects.toThrow("pekerjaan melewati 20 ms");
+  });
+});
 
 const galat = (status: number, message: string) => new ApiError({ status, message });
 

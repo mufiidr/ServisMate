@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AgenError, type KodeError } from "@/lib/agent/error";
-import { aliranGemini, PESAN_KUNCI_SALAH } from "@/lib/agent/gemini";
+import { aliranGemini, denganBatasWaktu, PESAN_KUNCI_SALAH } from "@/lib/agent/gemini";
 import { pemakaianStok, pertanyaanMenunggu, semuaPekerjaan, semuaStok, transaksiRingkas } from "@/lib/data";
 import { konteksAsisten } from "@/lib/domain/ringkasan";
 import { hariIni } from "@/lib/domain/uang";
@@ -20,6 +20,7 @@ const InputChatbot = z.object({
 // Jatah 25 detik hanya untuk menunggu potongan pertama; sisanya untuk jawaban yang sedang mengalir.
 export const maxDuration = 60;
 const JATAH_MS = 25_000;
+const BATAS_DATA_MS = 8_000; // sisa ±17 detik tetap untuk Gemini
 
 /** Teks persis dari spec asisten-ai: Pesan error yang jelas / Model cadangan dan batas waktu. */
 const GALAT: Partial<Record<KodeError, { pesan: string; status: number }>> = {
@@ -58,15 +59,19 @@ export async function POST(req: Request) {
   }
   const { pesan, halaman, riwayat } = parsed.data;
 
-  // Kegagalan satu tabel tidak menjatuhkan chatbot.
+  // Tabel yang gagal atau lebih lambat dari BATAS_DATA_MS dianggap kosong, agar jatah AI tetap tersisa.
   const [jobs, tx, stok, tanya, pakai] = await Promise.allSettled([
-    semuaPekerjaan(),
-    transaksiRingkas(),
-    semuaStok(),
-    pertanyaanMenunggu(),
-    pemakaianStok(),
+    denganBatasWaktu(semuaPekerjaan(), BATAS_DATA_MS, "pekerjaan"),
+    denganBatasWaktu(transaksiRingkas(), BATAS_DATA_MS, "transaksi"),
+    denganBatasWaktu(semuaStok(), BATAS_DATA_MS, "stok"),
+    denganBatasWaktu(pertanyaanMenunggu(), BATAS_DATA_MS, "pertanyaan"),
+    denganBatasWaktu(pemakaianStok(), BATAS_DATA_MS, "pemakaian stok"),
   ]);
-  const ambil = <T,>(r: PromiseSettledResult<T[]>): T[] => (r.status === "fulfilled" ? r.value : []);
+  const ambil = <T,>(r: PromiseSettledResult<T[]>): T[] => {
+    if (r.status === "fulfilled") return r.value;
+    console.warn("Data chatbot dilewati:", r.reason instanceof Error ? r.reason.message : r.reason);
+    return [];
+  };
 
   const konteks = konteksAsisten({
     jobs: ambil(jobs),
