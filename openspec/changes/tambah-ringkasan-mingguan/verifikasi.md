@@ -31,3 +31,11 @@ Tanggal: 19 Desember 2026. Lingkungan: lokal (mode mock store, tanpa env Supabas
 
 - Perilaku dengan Supabase sungguhan: menunggu kunci service role diisi dan migrasi diterapkan (task 5.1–5.2).
 - Apakah Vercel menerima dan menjalankan jadwal mingguan di paket Hobby.
+
+## Verifikasi production (19 Desember 2026)
+
+- Kunci service role diisi dan migrasi `20261221000000` diterapkan oleh pemilik proyek; index `weekly_summaries_user_minggu` ada.
+- Run pertama lewat Vercel Cron gagal 500 `permission denied for table jobs`: `service_role` hanya punya izin REFERENCES, TRIGGER, TRUNCATE. Diperbaiki dengan migrasi `20261222000000_izin_service_role_cron.sql` (dijalankan di SQL Editor dengan persetujuan pemilik).
+- Run kedua: 200. `weekly_summaries` berisi 3 baris (satu per pengguna yang punya data, `minggu_mulai` 2026-12-07). Jumlah pengguna Auth tetap 59 sebelum dan sesudah, jadi cron tidak membuat sesi anonim.
+- Semua angka Rp0, dan ini benar: tidak ada transaksi bertanggal 7–13 Des 2026 dan tidak ada pekerjaan berstatus selesai.
+- Kartu Beranda di production belum dilihat langsung, karena membuka situs dari browser agen akan membuat pengguna anonim baru.

@@ -28,6 +28,7 @@ Kondisi saat ini:
 
 Modul baru `server-only` mengekspor `supabaseAdmin()`. Fungsi ini memanggil `createClient(urlServer(), process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })` dari `@supabase/supabase-js`, yang sudah terpasang. Client ini melewati RLS, sehingga route bisa membaca data semua pengguna dalam satu panggilan.
 
+- Service role melewati RLS, tetapi tetap butuh izin tabel. Proyek ini hanya memberi izin ke `authenticated`, jadi migrasi `20261222000000_izin_service_role_cron.sql` memberi `service_role` izin baca `jobs` dan `transactions`, serta baca/tulis `weekly_summaries`. Kekurangan ini baru ketahuan saat cron pertama di production gagal dengan `permission denied for table jobs`; mock store tidak meniru izin tabel.
 - Bila Supabase tidak aktif (mode lokal), `supabaseAdmin()` mengembalikan mock tanpa filter pengguna. Untuk itu mock perlu mode "admin" yang tidak menambahkan filter `user_id`.
 - Bila Supabase aktif tetapi kunci kosong, fungsi ini melempar error. Route memetakannya ke 500 `SUPABASE_SERVICE_ROLE_KEY belum diisi.`
 
