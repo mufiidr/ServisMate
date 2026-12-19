@@ -12,6 +12,7 @@
 - [x] 2.2 Buat `lib/supabase/admin.ts` (`server-only`) berisi `supabaseAdmin()`. Pakai mock tanpa filter pengguna saat Supabase tidak aktif, dan lempar error yang jelas bila kunci kosong.
 - [x] 2.3 Tambah `upsert(rows, { onConflict })` dan mode admin (tanpa filter `user_id`) di `lib/supabase/mock.ts`, beserta test kecil.
 - [x] 2.4 Tambah `ringkasanMingguanTerakhir()` di `lib/data.ts`.
+- [x] 2.6 Buat migrasi `20261222000000_izin_service_role_cron.sql` yang memberi `service_role` izin minimum untuk cron (ditemukan saat cron pertama di production gagal).
 - [x] 2.5 Tambah `SUPABASE_SERVICE_ROLE_KEY=` dan `CRON_SECRET=` ke `.env.example`.
 
 ## 3. Route cron dan jadwal
@@ -33,8 +34,8 @@
 
 ## 5. Deploy (pemilik proyek)
 
-- [ ] 5.1 Pemilik proyek mengisi `SUPABASE_SERVICE_ROLE_KEY` di Vercel (Production), menerapkan migrasi 2.1 ke Supabase, lalu redeploy. Agen tidak memasukkan kunci.
-- [ ] 5.2 Setelah deploy, panggil cron sekali dengan `CRON_SECRET` (oleh pemilik proyek atau lewat tombol Run di Vercel → Settings → Cron Jobs). Pastikan setiap pengguna yang punya data mendapat satu baris, tidak ada pengguna anonim baru, dan kartu muncul di Beranda.
+- [x] 5.1 Pemilik proyek mengisi `SUPABASE_SERVICE_ROLE_KEY` di Vercel (Production), menerapkan migrasi 2.1 ke Supabase, lalu redeploy. Agen tidak memasukkan kunci.
+- [x] 5.2 Setelah deploy, panggil cron sekali dengan `CRON_SECRET` (oleh pemilik proyek atau lewat tombol Run di Vercel → Settings → Cron Jobs). Pastikan setiap pengguna yang punya data mendapat satu baris, tidak ada pengguna anonim baru, dan kartu muncul di Beranda.
 
 ## 6. Definition of Done
 
