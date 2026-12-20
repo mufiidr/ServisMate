@@ -1,5 +1,9 @@
 import "server-only";
+<<<<<<< HEAD
 import { ApiError, GoogleGenAI, type Content, type FunctionCall, type FunctionDeclaration, type GenerateContentParameters, type Part } from "@google/genai";
+=======
+import { ApiError, GoogleGenAI, type Content, type GenerateContentParameters } from "@google/genai";
+>>>>>>> 2ccba9fbb19176ebfbaf550621532ade95cb6784
 import type { Llm } from "./agen";
 import { AgenError } from "./error";
 
@@ -133,6 +137,7 @@ export async function aliranGemini({ system, contents, batasAkhir }: PermintaanT
     }
   });
 }
+<<<<<<< HEAD
 
 type PermintaanTeksDenganTools = PermintaanTeks & {
   tools: FunctionDeclaration[];
@@ -215,3 +220,5 @@ export async function aliranGeminiDenganTools({
     throw new Error("UNAVAILABLE: jawaban kosong");
   });
 }
+=======
+>>>>>>> 2ccba9fbb19176ebfbaf550621532ade95cb6784

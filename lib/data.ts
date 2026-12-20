@@ -186,6 +186,7 @@ export async function klaimGaransi(jobId: string): Promise<KlaimGaransi[]> {
   return (data ?? []) as KlaimGaransi[];
 }
 
+<<<<<<< HEAD
 export async function semuaKlaimGaransi(): Promise<KlaimGaransi[]> {
   const { supabase } = await denganPengguna();
   const { data, error } = await supabase
@@ -196,6 +197,8 @@ export async function semuaKlaimGaransi(): Promise<KlaimGaransi[]> {
   return (data ?? []) as KlaimGaransi[];
 }
 
+=======
+>>>>>>> 2ccba9fbb19176ebfbaf550621532ade95cb6784
 export type RingkasanMingguan = {
   minggu_mulai: string;
   pendapatan: number;
