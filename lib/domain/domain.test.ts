@@ -1,20 +1,68 @@
 import { describe, expect, it } from "vitest";
 import { putuskan, totalCocok, type FaktaOtonomi } from "./otonomi";
-<<<<<<< HEAD
-import { hitungPeringatan, hitungRingkasanKeuntungan, labelUntung, untungPekerjaan, type Pekerjaan, type TransaksiRingkas } from "./pekerjaan";
-import { rupiah, tanggalId } from "./uang";
-=======
 import { FormPekerjaan } from "./form-pekerjaan";
 import {
   bisaBatal, bisaTungguSparepart, hitungPeringatan, hitungRingkasanKeuntungan, LABEL_STATUS, labelUntung, rencanaBatal, sisaTagihan, STATUS_AKTIF, STATUS_BERIKUTNYA,
   modalStokPekerjaan, sudahDibayar, tolakJanji, tolakPakaiStok, tolakPembayaran, tolakTagihanBaru, totalTagihan, untungPekerjaan, type Pekerjaan, type TransaksiRingkas,
 } from "./pekerjaan";
-import { diambilPribadi, pengeluaranUsaha, ringkasMetode, tolakKaitanPribadi, rupiah, tanggalId } from "./uang";
+import { diambilPribadi, labelKategori, pengeluaranUsaha, ringkasMetode, tolakKaitanPribadi, rupiah, tanggalId } from "./uang";
 import { peringatanUtang, tempoDariForm, totalUtang } from "./utang";
->>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94
 
 const keluar = (total: number, job_id: string | null, tanggal = "2026-12-10", kategori = "Sparepart"): TransaksiRingkas => ({
   total, job_id, tanggal, kategori, tipe: "keluar", menunggu_konfirmasi: false,
+});
+
+const masuk = (total: number, job_id: string | null, p: Partial<TransaksiRingkas> = {}): TransaksiRingkas => ({
+  total, job_id, tanggal: "2026-12-10", kategori: "Ongkos Servis", tipe: "masuk", menunggu_konfirmasi: false, ...p,
+});
+
+describe("pembayaran bertahap", () => {
+  const job = { id: "k", tarif_jasa: 150000, harga_sparepart: 120000 };
+
+  it("sisa setelah DP", () => {
+    const t = [masuk(100000, "k"), keluar(85000, "k"), masuk(50000, "lain")];
+    expect(sudahDibayar("k", t)).toBe(100000);
+    expect(sisaTagihan(job, t)).toBe(170000);
+  });
+
+  it("pemasukan yang menunggu konfirmasi tidak dihitung", () => {
+    expect(sudahDibayar("k", [masuk(100000, "k", { menunggu_konfirmasi: true })])).toBe(0);
+  });
+
+  it("pembayaran tidak memengaruhi untung", () => {
+    expect(untungPekerjaan(job, [masuk(100000, "k"), keluar(85000, "k")])).toBe(185000);
+  });
+
+  it("validasi pembayaran", () => {
+    expect(tolakPembayaran("dikerjakan", 270000, 170000, 170000)).toBeNull();
+    expect(tolakPembayaran("dikerjakan", 270000, 170000, 200000)).toBe("Pembayaran melebihi sisa tagihan Rp170.000");
+    expect(tolakPembayaran("diterima", 0, 0, 50000)).toBe("Isi tarif jasa atau harga spare part dulu sebelum mencatat pembayaran");
+    expect(tolakPembayaran("dibayar", 270000, 0, 1000)).not.toBeNull();
+    expect(tolakPembayaran("batal", 50000, 50000, 1000)).not.toBeNull();
+  });
+
+  it("batal setelah DP", () => {
+    expect(rencanaBatal(50000, 100000)).toEqual({ masuk: 0, kembali: 50000 });
+    expect(rencanaBatal(50000, 30000)).toEqual({ masuk: 20000, kembali: 0 });
+    expect(rencanaBatal(50000, 0)).toEqual({ masuk: 50000, kembali: 0 });
+    expect(rencanaBatal(0, 0)).toEqual({ masuk: 0, kembali: 0 });
+  });
+
+  it("tagihan tidak lebih kecil dari yang sudah dibayar", () => {
+    expect(tolakTagihanBaru(80000, 100000)).toBe("Total tagihan tidak boleh lebih kecil dari yang sudah dibayar (Rp100.000)");
+    expect(tolakTagihanBaru(100000, 100000)).toBeNull();
+  });
+
+  it("ringkasan per metode bulan ini", () => {
+    const t = [
+      masuk(300000, null, { metode: "tunai" }),
+      keluar(85000, null),
+      masuk(170000, null, { metode: "qris" }),
+      masuk(999000, null, { metode: "transfer", tanggal: "2026-11-30" }),
+      masuk(5000, null, { metode: "transfer", menunggu_konfirmasi: true }),
+    ];
+    expect(ringkasMetode(t, "2026-12")).toEqual({ tunai: 215000, nonTunai: 170000 });
+  });
 });
 
 describe("uang", () => {
@@ -27,13 +75,45 @@ describe("uang", () => {
 
 describe("untung per pekerjaan", () => {
   it("untung dan rugi sesuai spec", () => {
-    expect(labelUntung(untungPekerjaan({ id: "a", tarif_jasa: 150000 }, [keluar(85000, "a")]))).toBe("Untung Rp65.000");
-    expect(labelUntung(untungPekerjaan({ id: "a", tarif_jasa: 100000 }, [keluar(130000, "a")]))).toBe("Rugi Rp30.000");
+    expect(labelUntung(untungPekerjaan({ id: "a", tarif_jasa: 150000, harga_sparepart: 0 }, [keluar(85000, "a")]))).toBe("Untung Rp65.000");
+    expect(labelUntung(untungPekerjaan({ id: "a", tarif_jasa: 100000, harga_sparepart: 0 }, [keluar(130000, "a")]))).toBe("Rugi Rp30.000");
+  });
+
+  it("spare part yang ditagihkan ke pelanggan ikut dihitung", () => {
+    const job = { id: "a", tarif_jasa: 150000, harga_sparepart: 120000 };
+    expect(totalTagihan(job)).toBe(270000);
+    expect(labelUntung(untungPekerjaan(job, [keluar(85000, "a")]))).toBe("Untung Rp185.000");
   });
 
   it("mengabaikan transaksi pekerjaan lain, pemasukan, dan yang menunggu konfirmasi", () => {
     const t = [keluar(10000, "b"), { ...keluar(50000, "a"), tipe: "masuk" as const }, { ...keluar(20000, "a"), menunggu_konfirmasi: true }];
-    expect(untungPekerjaan({ id: "a", tarif_jasa: 100000 }, t)).toBe(100000);
+    expect(untungPekerjaan({ id: "a", tarif_jasa: 100000, harga_sparepart: 0 }, t)).toBe(100000);
+  });
+});
+
+describe("status pekerjaan", () => {
+  it("transisi tombol utama sesuai tabel design", () => {
+    expect(STATUS_BERIKUTNYA).toEqual({
+      diterima: "dikerjakan", dikerjakan: "selesai", menunggu_sparepart: "dikerjakan", selesai: "dibayar", dibayar: null, batal: null,
+    });
+  });
+  it("label baru", () => {
+    expect(LABEL_STATUS.selesai).toBe("Siap Diambil");
+    expect(LABEL_STATUS.dibayar).toBe("Lunas");
+    expect(LABEL_STATUS.menunggu_sparepart).toBe("Menunggu Spare Part");
+  });
+  it("tunggu spare part hanya dari dikerjakan", () => {
+    expect(bisaTungguSparepart("dikerjakan")).toBe(true);
+    expect(bisaTungguSparepart("diterima")).toBe(false);
+    expect(bisaTungguSparepart("selesai")).toBe(false);
+  });
+  it("batal untuk semua status kecuali lunas dan batal", () => {
+    expect((["diterima", "dikerjakan", "menunggu_sparepart", "selesai"] as const).every(bisaBatal)).toBe(true);
+    expect(bisaBatal("dibayar")).toBe(false);
+    expect(bisaBatal("batal")).toBe(false);
+  });
+  it("pekerjaan aktif tidak mencakup lunas dan batal", () => {
+    expect(STATUS_AKTIF).toEqual(["diterima", "dikerjakan", "menunggu_sparepart", "selesai"]);
   });
 });
 
@@ -47,8 +127,14 @@ describe("validasi total", () => {
 describe("aturan otonomi", () => {
   const dasar: FaktaOtonomi = {
     sumber: "foto", aturanAda: true, jumlahKandidat: 1, confidence: 0.9,
-    adaItemRagu: false, totalCocok: true, duplikat: false, total: 45000,
+    adaItemRagu: false, totalCocok: true, duplikat: false, total: 45000, pribadi: false,
   };
+  it("ambil pribadi: chat yakin tanpa pekerjaan, nominal besar berisiko, foto ragu", () => {
+    const pribadi = { ...dasar, pribadi: true, jumlahKandidat: 0, aturanAda: false };
+    expect(putuskan({ ...pribadi, sumber: "chat", total: 50000 })).toBe("yakin");
+    expect(putuskan({ ...pribadi, sumber: "chat", total: 1_500_000 })).toBe("berisiko");
+    expect(putuskan({ ...pribadi, sumber: "foto", aturanAda: true })).toBe("ragu");
+  });
   it("yakin: aturan ada, satu kandidat, data jelas", () => expect(putuskan(dasar)).toBe("yakin"));
   it("ragu: toko baru", () => expect(putuskan({ ...dasar, aturanAda: false })).toBe("ragu"));
   it("ragu: dua kandidat walau model ingin simpan", () => expect(putuskan({ ...dasar, jumlahKandidat: 2 })).toBe("ragu"));
@@ -67,7 +153,7 @@ describe("aturan otonomi", () => {
 
 describe("peringatan beranda", () => {
   const job = (p: Partial<Pekerjaan>): Pekerjaan => ({
-    id: "x", pelanggan: "X", perangkat: "Y", status: "dikerjakan", tarif_jasa: 0, tanggal_selesai: null, ...p,
+    id: "x", pelanggan: "X", perangkat: "Y", status: "dikerjakan", tarif_jasa: 0, harga_sparepart: 0, tanggal_selesai: null, ...p,
   });
 
   it("piutang 5 hari", () => {
@@ -84,12 +170,43 @@ describe("peringatan beranda", () => {
 
   it("margin tipis", () => {
     const p = hitungPeringatan([job({ id: "h", pelanggan: "Andi", perangkat: "HP", tarif_jasa: 200000 })], [keluar(180000, "h")], "2026-12-12");
-    expect(p.map((x) => x.pesan)).toContain("Servis HP Andi: sparepart Rp180.000, tarif Rp200.000, untung hanya Rp20.000.");
+    expect(p.map((x) => x.pesan)).toContain("Servis HP Andi: spare part Rp180.000, tagihan Rp200.000, untung hanya Rp20.000.");
   });
 
-  it("tren sparepart naik 40%", () => {
+  it("spare part ditagihkan tidak dianggap margin tipis", () => {
+    const p = hitungPeringatan([job({ id: "h", tarif_jasa: 200000, harga_sparepart: 200000 })], [keluar(180000, "h")], "2026-12-12");
+    expect(p).toHaveLength(0);
+  });
+
+  it("pekerjaan batal tidak diperingatkan margin", () => {
+    const p = hitungPeringatan([job({ id: "h", status: "batal", tarif_jasa: 50000 })], [keluar(180000, "h")], "2026-12-12");
+    expect(p).toHaveLength(0);
+  });
+
+  it("piutang memakai total tagihan", () => {
+    const p = hitungPeringatan(
+      [job({ status: "selesai", pelanggan: "Pak Budi", perangkat: "Kulkas", tarif_jasa: 180000, harga_sparepart: 120000, tanggal_selesai: "2026-12-07" })],
+      [], "2026-12-12");
+    expect(p[0].pesan).toBe("Servis Kulkas Pak Budi selesai 5 hari lalu, belum dibayar Rp300.000.");
+  });
+
+  it("piutang setelah DP memakai sisa", () => {
+    const p = hitungPeringatan(
+      [job({ id: "k", status: "selesai", pelanggan: "Pak Budi", perangkat: "Kulkas", tarif_jasa: 300000, tanggal_selesai: "2026-12-07" })],
+      [masuk(100000, "k")], "2026-12-12");
+    expect(p[0].pesan).toBe("Servis Kulkas Pak Budi selesai 5 hari lalu, belum dibayar Rp200.000.");
+  });
+
+  it("sudah dibayar penuh tanpa ditandai lunas tidak diperingatkan", () => {
+    const p = hitungPeringatan(
+      [job({ id: "k", status: "selesai", tarif_jasa: 300000, tanggal_selesai: "2026-12-07" })],
+      [masuk(300000, "k")], "2026-12-12");
+    expect(p.filter((x) => x.jenis === "piutang")).toHaveLength(0);
+  });
+
+  it("tren spare part naik 40%", () => {
     const t = [keluar(140000, null, "2026-12-10"), keluar(100000, null, "2026-12-01")];
-    expect(hitungPeringatan([], t, "2026-12-12").map((x) => x.pesan)).toEqual(["Pengeluaran sparepart minggu ini naik 40%."]);
+    expect(hitungPeringatan([], t, "2026-12-12").map((x) => x.pesan)).toEqual(["Pengeluaran spare part minggu ini naik 40%."]);
   });
 
   it("tanpa data minggu lalu tidak ada tren", () => {
@@ -121,8 +238,6 @@ describe("ringkasan keuntungan beranda", () => {
   });
 });
 
-<<<<<<< HEAD
-=======
 describe("utang ke toko", () => {
   const tempo = (total: number, toko: string | null, tanggal: string, p: Partial<TransaksiRingkas> = {}): TransaksiRingkas => ({
     ...keluar(total, null, tanggal), toko, tempo: true, tempo_lunas: null, ...p,
@@ -179,7 +294,7 @@ describe("janji selesai", () => {
 
   it("lewat janji 2 hari", () => {
     const p = hitungPeringatan([job({ janji_selesai: "2026-12-13" })], [], "2026-12-15");
-    expect(p).toEqual([{ jenis: "janji", jobId: "x", pesan: "Servis TV LED Bu Rina lewat janji 2 hari (janji 13 Des 2026)." }]);
+    expect(p).toEqual([{ jenis: "janji", jobId: "x", pesan: "Servis TV LED Bu Rina lewat jadwal pengambilan 2 hari (13 Des 2026)." }]);
   });
 
   it("janji hari ini dan pekerjaan siap diambil tidak diperingatkan", () => {
@@ -199,7 +314,7 @@ describe("janji selesai", () => {
   });
 
   it("validasi janji", () => {
-    expect(tolakJanji("2026-12-09", "2026-12-10")).toBe("Janji selesai tidak boleh sebelum tanggal masuk");
+    expect(tolakJanji("2026-12-09", "2026-12-10")).toBe("Jadwal pengambilan tidak boleh sebelum tanggal masuk");
     expect(tolakJanji("2026-12-10", "2026-12-10")).toBeNull();
     expect(tolakJanji(null, "2026-12-10")).toBeNull();
     const dasar = { pelanggan: "A", perangkat: "B", tarif_jasa: "0" };
@@ -246,7 +361,13 @@ describe("pakai stok", () => {
   it("margin tipis karena stok", () => {
     const job: Pekerjaan = { id: "hp", pelanggan: "Andi", perangkat: "HP", status: "dikerjakan", tarif_jasa: 200000, harga_sparepart: 0, tanggal_selesai: null };
     const p = hitungPeringatan([job], [], "2026-12-15", [{ job_id: "hp", qty: 1, harga_beli: 180000 }]);
-    expect(p.map((x) => x.pesan)).toEqual(["Servis HP Andi: sparepart Rp180.000, tagihan Rp200.000, untung hanya Rp20.000."]);
+    expect(p.map((x) => x.pesan)).toEqual(["Servis HP Andi: spare part Rp180.000, tagihan Rp200.000, untung hanya Rp20.000."]);
   });
 });
->>>>>>> 45163899fb737ebd9fd5176ae213b20f6a272e94
+
+describe("label kategori", () => {
+  it("Sparepart tampil Spare Part, lainnya apa adanya", () => {
+    expect(labelKategori("Sparepart")).toBe("Spare Part");
+    expect(labelKategori("Operasional")).toBe("Operasional");
+  });
+});

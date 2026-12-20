@@ -3,6 +3,8 @@
 import { useActionState, useState } from "react";
 import { buatPekerjaan } from "@/app/actions";
 import { Ikon } from "@/components/ikon";
+import { IsianPerangkat, IsianRupiah, IsianTelepon } from "@/components/isian-pekerjaan";
+import { IsianTandaTerima, siapkanFotoPerangkat } from "@/components/isian-tanda-terima";
 import { Judul } from "@/components/umum";
 import { rupiah } from "@/lib/domain/uang";
 
@@ -15,17 +17,20 @@ type SaranTarif = {
 };
 
 export default function PekerjaanBaru() {
-  const [hasil, aksi, proses] = useActionState(buatPekerjaan, null);
+  const [hasil, aksi, proses] = useActionState(async (prev: Awaited<ReturnType<typeof buatPekerjaan>>, fd: FormData) => {
+    if (!(await siapkanFotoPerangkat(fd))) fd.set("foto_gagal", "1");
+    return buatPekerjaan(prev, fd);
+  }, null);
   const [perangkat, setPerangkat] = useState("");
   const [kerusakan, setKerusakan] = useState("");
-  const [tarif, setTarif] = useState("0");
+  const [tarif, setTarif] = useState(0);
   const [saran, setSaran] = useState<SaranTarif | null>(null);
   const [memuatSaran, setMemuatSaran] = useState(false);
   const [galatSaran, setGalatSaran] = useState<string | null>(null);
 
   async function cekSaranTarif() {
     if (!perangkat.trim()) {
-      setGalatSaran("Isi jenis perangkat terlebih dahulu (mis. TV, Kulkas, HP, AC).");
+      setGalatSaran("Pilih perangkat terlebih dahulu.");
       return;
     }
     setMemuatSaran(true);
@@ -55,22 +60,10 @@ export default function PekerjaanBaru() {
       <form action={aksi} className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
         <div className="kartu space-y-3 lg:col-span-7">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Isian nama="pelanggan" label="Nama pelanggan" wajib placeholder="Bu Rina" />
-            <Isian nama="no_hp" label="No. HP" tipe="tel" placeholder="0812…" />
+            <Isian nama="pelanggan" label="Nama Pelanggan" wajib placeholder="Bu Rina" />
+            <IsianTelepon />
           </div>
-          <label className="block">
-            <span className="label">
-              Perangkat<span className="text-red-700" aria-hidden> *</span>
-            </span>
-            <input
-              name="perangkat"
-              type="text"
-              className="input"
-              placeholder="TV LED 32 inci"
-              value={perangkat}
-              onChange={(e) => setPerangkat(e.target.value)}
-            />
-          </label>
+          <IsianPerangkat onNilai={setPerangkat} />
           <label className="block">
             <span className="label">Kerusakan</span>
             <input
@@ -82,19 +75,16 @@ export default function PekerjaanBaru() {
               onChange={(e) => setKerusakan(e.target.value)}
             />
           </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <IsianRupiah nama="tarif_jasa" label="Tarif Jasa" nilai={tarif} onNilai={setTarif} />
+            <IsianRupiah nama="harga_sparepart" label="Harga Spare Part" keterangan="Harga jual spare part ke pelanggan. Bisa diisi nanti." />
+          </div>
           <label className="block">
-            <span className="label">Tarif jasa (Rp)</span>
-            <input
-              name="tarif_jasa"
-              type="number"
-              className="input"
-              placeholder="150000"
-              inputMode="numeric"
-              min={0}
-              value={tarif}
-              onChange={(e) => setTarif(e.target.value)}
-            />
+            <span className="label">Jadwal Pengambilan</span>
+            <input name="janji_selesai" type="date" className="input" />
+            <span className="mt-1 block text-xs text-slate-500">Tanggal pelanggan bisa mengambil perangkat. Muncul di tanda terima.</span>
           </label>
+          <IsianTandaTerima />
 
           {hasil && !hasil.ok && (
             <p role="alert" className="text-sm font-medium text-red-700">
@@ -129,7 +119,7 @@ export default function PekerjaanBaru() {
 
           {!saran && !galatSaran && (
             <p className="rounded-xl bg-latar p-3 text-xs leading-relaxed text-slate-600 ring-1 ring-brand/10">
-              Isi jenis perangkat dan kerusakan, lalu tekan <strong>Saran Tarif</strong> untuk melihat estimasi biaya sparepart, toko termurah, dan stok sisa.
+              Isi jenis perangkat dan kerusakan, lalu tekan <strong>Saran Tarif</strong> untuk melihat estimasi biaya spare part, toko termurah, dan stok sisa.
             </p>
           )}
 
@@ -141,7 +131,7 @@ export default function PekerjaanBaru() {
                 <div>
                   <p className="text-slate-500">
                     {saran.jumlahRiwayat > 0
-                      ? `Dari ${saran.jumlahRiwayat} servis serupa (sparepart rata-rata ${rupiah(saran.estimasiSparepart)})`
+                      ? `Dari ${saran.jumlahRiwayat} servis serupa (spare part rata-rata ${rupiah(saran.estimasiSparepart)})`
                       : "Belum ada riwayat serupa (estimasi margin sehat minimal Rp100.000)"}
                   </p>
                   <p className="mt-0.5 font-display text-lg font-bold text-brand">
@@ -150,7 +140,7 @@ export default function PekerjaanBaru() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setTarif(String(saran.tarifDisarankan))}
+                  onClick={() => setTarif(saran.tarifDisarankan)}
                   className="tombol-aksen min-h-9 shrink-0 px-3 text-xs"
                 >
                   Pakai

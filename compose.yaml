@@ -1,0 +1,20 @@
+# Menjalankan ServisMate versi produksi di Docker. Butuh Supabase lokal menyala dulu (npm run db:start).
+# Pakai: npm run docker:up   (= docker compose --env-file .env.local up --build -d)
+services:
+  app:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
+    image: servismate:lokal
+    container_name: servismate-app
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    env_file: .env.local
+    environment:
+      # Dari dalam container, 127.0.0.1 adalah container itu sendiri; Supabase ada di host.
+      SUPABASE_URL_INTERNAL: http://host.docker.internal:54321
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

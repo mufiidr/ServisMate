@@ -1,7 +1,7 @@
 import { AksiTransaksi } from "@/components/aksi-transaksi";
 import { Ikon } from "@/components/ikon";
 import { LABEL_STATUS, type StatusPekerjaan } from "@/lib/domain/pekerjaan";
-import { rupiah, tanggalId } from "@/lib/domain/uang";
+import { labelKategori, LABEL_METODE, rupiah, tanggalId } from "@/lib/domain/uang";
 import type { Langkah, Transaksi } from "@/lib/data";
 
 export function Memuat({ baris = 3 }: { baris?: number }) {
@@ -30,9 +30,12 @@ export function Judul({ children, sub, aksi }: { children: React.ReactNode; sub?
 }
 
 const WARNA_STATUS: Record<StatusPekerjaan, { latar: string; titik: string }> = {
+  diterima: { latar: "bg-white text-slate-700 ring-slate-300", titik: "bg-slate-400" },
   dikerjakan: { latar: "bg-kuning-50 text-brand ring-kuning/60", titik: "bg-kuning" },
+  menunggu_sparepart: { latar: "bg-white text-oranye-tua ring-oranye/50", titik: "bg-oranye" },
   selesai: { latar: "bg-oranye-50 text-oranye-tua ring-oranye/40", titik: "bg-oranye" },
   dibayar: { latar: "bg-brand-50 text-brand ring-brand/20", titik: "bg-brand" },
+  batal: { latar: "bg-slate-100 text-slate-600 ring-slate-200", titik: "bg-slate-400" },
 };
 
 export function LencanaStatus({ status }: { status: StatusPekerjaan }) {
@@ -92,17 +95,22 @@ export function BarisTransaksi({
             <Ikon nama={masuk ? "masuk" : t.input_method === "foto" ? "struk" : "keluar"} className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="leading-snug font-semibold break-words text-slate-900">{t.toko || t.transaction_items[0]?.nama_item || t.kategori}</p>
+            <p className="leading-snug font-semibold break-words text-slate-900">{t.toko || t.transaction_items[0]?.nama_item || labelKategori(t.kategori)}</p>
             <p className="mt-0.5 text-xs text-slate-500">
-              {tanggalId(t.tanggal)} · {t.kategori} · {SUMBER[t.input_method]}
+              {tanggalId(t.tanggal)} · {labelKategori(t.kategori)} · {SUMBER[t.input_method]} · {LABEL_METODE[t.metode ?? "tunai"]}
             </p>
             {t.jobs && (
               <p className="mt-1 flex items-center gap-1 text-xs font-medium text-brand">
                 <Ikon nama="kunci" className="h-3.5 w-3.5" /> Servis {t.jobs.perangkat} {t.jobs.pelanggan}
               </p>
             )}
-            {(t.status === "perlu_dicek" || t.menunggu_konfirmasi) && (
+            {(t.status === "perlu_dicek" || t.menunggu_konfirmasi || t.tempo) && (
               <div className="mt-2 flex flex-wrap gap-1.5">
+                {t.tempo && (
+                  <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${t.tempo_lunas ? "bg-slate-100 text-slate-600" : "bg-oranye-50 text-oranye-tua ring-1 ring-oranye/40"}`}>
+                    {t.tempo_lunas ? `Tempo · lunas ${tanggalId(t.tempo_lunas)}` : "Tempo"}
+                  </span>
+                )}
                 {t.status === "perlu_dicek" && <span className="rounded-md bg-kuning px-2 py-0.5 text-[11px] font-bold text-brand">Perlu Dicek</span>}
                 {t.menunggu_konfirmasi && <span className="rounded-md bg-oranye px-2 py-0.5 text-[11px] font-bold text-brand">Menunggu jawaban</span>}
               </div>
@@ -152,6 +160,9 @@ export function BarisTransaksi({
             job_id: t.job_id,
             status: t.status,
             catatan: t.catatan,
+            metode: t.metode,
+            tempo: t.tempo,
+            tempo_lunas: t.tempo_lunas,
           }}
           pekerjaan={pekerjaan}
           kategoriTambahan={kategoriTambahan}

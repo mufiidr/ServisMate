@@ -22,7 +22,7 @@ export function NavBawah({ path = "" }: { path?: string }) {
   return (
     <nav
       aria-label="Menu utama"
-      className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md border-t border-brand/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md border-t md:max-w-3xl border-brand/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden"
     >
       <ul className="grid grid-cols-5">
         {MENU.map((m) => {
@@ -57,7 +57,7 @@ export function NavSamping({ path = "" }: { path?: string }) {
   return (
     <aside
       aria-label="Navigasi desktop"
-      className="pola-gelap hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between lg:p-5 print:hidden"
+      className="bg-brand text-white hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between lg:p-5 print:hidden"
     >
       <div className="space-y-7">
         <Link href="/" className="flex w-fit items-center gap-3 whitespace-nowrap">

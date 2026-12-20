@@ -5,39 +5,57 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { persis } from "@/lib/agent/repo";
 import { dataContoh } from "@/lib/contoh";
-import { STATUS_BERIKUTNYA, type StatusPekerjaan } from "@/lib/domain/pekerjaan";
-import { hariIni, KATEGORI_KELUAR, KATEGORI_MASUK, tambahHari } from "@/lib/domain/uang";
+import { FormPekerjaan, FormUbahPekerjaan, OngkosCek, pathFotoValid } from "@/lib/domain/form-pekerjaan";
+import {
+  bisaBatal, bisaTungguSparepart, rencanaBatal, sisaTagihan, STATUS_BERIKUTNYA, sudahDibayar, tolakPembayaran, tolakTagihanBaru,
+  tolakJanji, totalTagihan, type StatusPekerjaan, type TransaksiRingkas, tolakPakaiStok } from "@/lib/domain/pekerjaan";
+import { hariIni, KATEGORI_KELUAR, KATEGORI_MASUK, METODE_BAYAR, rupiah, tambahHari, tolakKaitanPribadi } from "@/lib/domain/uang";
+import { tempoDariForm } from "@/lib/domain/utang";
 import { denganPengguna } from "@/lib/supabase/server";
 
 export type HasilAksi = { ok: boolean; pesan: string } | null;
 
 const teksOpsional = z.string().trim().max(200).optional().transform((s) => s || null);
+const Metode = z.enum(METODE_BAYAR, "Pilih metode bayar").default("tunai");
 
-const FormPekerjaan = z.object({
-  pelanggan: z.string().trim().min(1, "Nama pelanggan wajib diisi").max(100),
-  no_hp: teksOpsional,
-  perangkat: z.string().trim().min(1, "Perangkat wajib diisi").max(100),
-  kerusakan: teksOpsional,
-  tarif_jasa: z.coerce.number({ message: "Tarif harus angka" }).int("Tarif harus angka bulat").min(0, "Tarif tidak boleh negatif"),
-});
+type Supabase = Awaited<ReturnType<typeof denganPengguna>>["supabase"];
+
+/** Transaksi ringkas milik satu pekerjaan, untuk menghitung sudah dibayar dan sisa tagihan. */
+async function transaksiPekerjaan(supabase: Supabase, jobId: string): Promise<TransaksiRingkas[]> {
+  const { data } = await supabase
+    .from("transactions")
+    .select("tanggal, total, tipe, kategori, job_id, menunggu_konfirmasi")
+    .eq("job_id", jobId);
+  return (data ?? []) as TransaksiRingkas[];
+}
 
 export async function buatPekerjaan(_: HasilAksi, form: FormData): Promise<HasilAksi> {
   const hasil = FormPekerjaan.safeParse(Object.fromEntries(form));
   if (!hasil.success) return { ok: false, pesan: hasil.error.issues[0].message };
-  const { supabase } = await denganPengguna();
+  // Pekerjaan baru masuk hari ini (default kolom tanggal_masuk).
+  const tolakJ = tolakJanji(hasil.data.janji_selesai, hariIni());
+  if (tolakJ) return { ok: false, pesan: tolakJ };
+  const { supabase, userId } = await denganPengguna();
+  if (hasil.data.foto_perangkat && !pathFotoValid(hasil.data.foto_perangkat, userId)) {
+    return { ok: false, pesan: "Foto perangkat tidak valid." };
+  }
   const { data, error } = await supabase.from("jobs").insert(hasil.data).select("id").single();
   if (error) return { ok: false, pesan: "Gagal menyimpan pekerjaan. Coba lagi." };
   revalidatePath("/", "layout");
-  redirect(`/pekerjaan/${data.id}`);
+  redirect(`/pekerjaan/${data.id}${form.get("foto_gagal") ? "?foto=gagal" : ""}`);
 }
 
 export async function majukanStatus(jobId: string): Promise<HasilAksi> {
   const id = z.uuid().parse(jobId);
   const { supabase } = await denganPengguna();
-  const { data: job, error } = await supabase.from("jobs").select("status, tarif_jasa, pelanggan").eq("id", id).single();
+  const { data: job, error } = await supabase
+    .from("jobs")
+    .select("status, tarif_jasa, harga_sparepart, pelanggan")
+    .eq("id", id)
+    .single();
   if (error || !job) return { ok: false, pesan: "Pekerjaan tidak ditemukan." };
   const berikut = STATUS_BERIKUTNYA[job.status as StatusPekerjaan];
-  if (!berikut) return { ok: false, pesan: "Pekerjaan sudah dibayar." };
+  if (!berikut) return { ok: false, pesan: job.status === "batal" ? "Pekerjaan sudah dibatalkan." : "Pekerjaan sudah lunas." };
 
   const hari = hariIni();
   const ubah: Record<string, unknown> = { status: berikut };
@@ -57,14 +75,121 @@ export async function majukanStatus(jobId: string): Promise<HasilAksi> {
   if (e2) return { ok: false, pesan: "Gagal mengubah status." };
   if (!diubah?.length) return { ok: false, pesan: "Status sudah berubah. Muat ulang halaman." };
 
-  if (berikut === "dibayar" && job.tarif_jasa > 0) {
+  // Hanya sisa tagihan yang dicatat: DP/cicilan sudah tercatat sebagai pemasukan pekerjaan ini.
+  const sisa = berikut === "dibayar"
+    ? sisaTagihan({ id, tarif_jasa: job.tarif_jasa, harga_sparepart: job.harga_sparepart ?? 0 }, await transaksiPekerjaan(supabase, id))
+    : 0;
+  if (sisa > 0) {
     const { error: e3 } = await supabase.from("transactions").insert({
-      total: job.tarif_jasa, kategori: "Ongkos Servis", tipe: "masuk", job_id: id, input_method: "sistem", toko: job.pelanggan,
+      total: sisa, kategori: "Ongkos Servis", tipe: "masuk", job_id: id, input_method: "sistem", toko: job.pelanggan,
     });
     if (e3) return { ok: false, pesan: "Status berubah, tetapi pemasukan gagal dicatat. Catat lewat Catat Cepat." };
   }
   revalidatePath("/", "layout");
   return { ok: true, pesan: "Status diperbarui." };
+}
+
+/** Dikerjakan ⇄ Menunggu Sparepart (spec pekerjaan-servis: Menunggu sparepart). */
+export async function tungguSparepart(jobId: string): Promise<HasilAksi> {
+  const id = z.uuid().parse(jobId);
+  const { supabase } = await denganPengguna();
+  const { data: job } = await supabase.from("jobs").select("status").eq("id", id).maybeSingle();
+  if (!job) return { ok: false, pesan: "Pekerjaan tidak ditemukan." };
+  if (!bisaTungguSparepart(job.status as StatusPekerjaan)) return { ok: false, pesan: "Hanya pekerjaan yang sedang dikerjakan." };
+  const { data: diubah, error } = await supabase
+    .from("jobs").update({ status: "menunggu_sparepart" }).eq("id", id).eq("status", job.status).select("id");
+  if (error) return { ok: false, pesan: "Gagal mengubah status." };
+  if (!diubah?.length) return { ok: false, pesan: "Status sudah berubah. Muat ulang halaman." };
+  revalidatePath("/", "layout");
+  return { ok: true, pesan: "Status diperbarui." };
+}
+
+/** Batal dengan ongkos cek opsional; tagihan menjadi sebesar ongkos cek (design.md keputusan 3). */
+export async function batalkanPekerjaan(jobId: string, ongkosCek: unknown): Promise<HasilAksi> {
+  const id = z.uuid().safeParse(jobId);
+  if (!id.success) return { ok: false, pesan: "Pekerjaan tidak valid." };
+  const ongkos = OngkosCek.safeParse(ongkosCek === "" || ongkosCek == null ? 0 : ongkosCek);
+  if (!ongkos.success) return { ok: false, pesan: ongkos.error.issues[0].message };
+
+  const { supabase } = await denganPengguna();
+  const { data: job } = await supabase.from("jobs").select("status, pelanggan").eq("id", id.data).maybeSingle();
+  if (!job) return { ok: false, pesan: "Pekerjaan tidak ditemukan." };
+  if (!bisaBatal(job.status as StatusPekerjaan)) return { ok: false, pesan: "Pekerjaan ini tidak bisa dibatalkan." };
+
+  // Kunci optimistik pada status lama agar klik ganda tidak mencatat ongkos cek dua kali.
+  const { data: diubah, error } = await supabase
+    .from("jobs")
+    .update({ status: "batal", tarif_jasa: ongkos.data, harga_sparepart: 0 })
+    .eq("id", id.data)
+    .eq("status", job.status)
+    .select("id");
+  if (error) return { ok: false, pesan: "Gagal membatalkan pekerjaan." };
+  if (!diubah?.length) return { ok: false, pesan: "Status sudah berubah. Muat ulang halaman." };
+
+  const { masuk, kembali } = rencanaBatal(ongkos.data, sudahDibayar(id.data, await transaksiPekerjaan(supabase, id.data)));
+  if (masuk > 0) {
+    const { error: e2 } = await supabase.from("transactions").insert({
+      total: masuk, kategori: "Ongkos Servis", tipe: "masuk", job_id: id.data, input_method: "sistem", toko: job.pelanggan,
+    });
+    if (e2) return { ok: false, pesan: "Pekerjaan dibatalkan, tetapi ongkos cek gagal dicatat. Catat lewat Catat Cepat." };
+  }
+  if (kembali > 0) {
+    // Tanpa job_id: untung pekerjaan batal tetap = ongkos cek − pengeluaran (design.md keputusan 4).
+    const { error: e3 } = await supabase.from("transactions").insert({
+      total: kembali, kategori: "Pengembalian ke Pelanggan", tipe: "keluar", job_id: null, input_method: "sistem", toko: job.pelanggan,
+    });
+    if (e3) return { ok: false, pesan: `Pekerjaan dibatalkan. Kembalikan ${rupiah(kembali)} ke pelanggan, lalu catat lewat Catat Cepat.` };
+    revalidatePath("/", "layout");
+    return { ok: true, pesan: `Pekerjaan dibatalkan. Kembalikan ${rupiah(kembali)} ke pelanggan.` };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, pesan: "Pekerjaan dibatalkan." };
+}
+
+const FormPembayaran = z.object({
+  job_id: z.uuid("Pekerjaan tidak valid"),
+  total: z.coerce.number().int("Nominal harus angka bulat").positive("Nominal harus lebih dari 0"),
+  metode: Metode,
+  tanggal: z.union([z.iso.date("Tanggal tidak valid"), z.literal("")]).optional().transform((s) => s || hariIni()),
+});
+
+/** DP atau cicilan pelanggan (spec pembayaran-pekerjaan). */
+export async function catatPembayaran(_: HasilAksi, form: FormData): Promise<HasilAksi> {
+  const hasil = FormPembayaran.safeParse(Object.fromEntries(form));
+  if (!hasil.success) return { ok: false, pesan: hasil.error.issues[0].message };
+  const { job_id, total, metode, tanggal } = hasil.data;
+
+  const { supabase } = await denganPengguna();
+  const { data: job } = await supabase
+    .from("jobs").select("id, status, tarif_jasa, harga_sparepart, pelanggan").eq("id", job_id).maybeSingle();
+  if (!job) return { ok: false, pesan: "Pekerjaan tidak ditemukan." };
+  const tagihanJob = { id: job_id, tarif_jasa: job.tarif_jasa, harga_sparepart: job.harga_sparepart ?? 0 };
+  const sisa = sisaTagihan(tagihanJob, await transaksiPekerjaan(supabase, job_id));
+  const tolak = tolakPembayaran(job.status as StatusPekerjaan, totalTagihan(tagihanJob), sisa, total);
+  if (tolak) return { ok: false, pesan: tolak };
+
+  const { data: tx, error } = await supabase
+    .from("transactions")
+    .insert({ total, metode, tanggal, kategori: "Ongkos Servis", tipe: "masuk", job_id, input_method: "manual", toko: job.pelanggan })
+    .select("id")
+    .single();
+  if (error || !tx) return { ok: false, pesan: "Gagal menyimpan pembayaran. Coba lagi." };
+
+  // Cek ulang setelah insert agar dua pembayaran bersamaan tidak melebihi tagihan (design.md keputusan 2).
+  const sisaBaru = sisaTagihan(tagihanJob, await transaksiPekerjaan(supabase, job_id));
+  if (sisaBaru < 0) {
+    await supabase.from("transactions").delete().eq("id", tx.id);
+    return { ok: false, pesan: `Pembayaran melebihi sisa tagihan ${rupiah(Math.max(sisaBaru + total, 0))}` };
+  }
+
+  let pesan = `Pembayaran ${rupiah(total)} tercatat. Sisa tagihan ${rupiah(sisaBaru)}.`;
+  if (sisaBaru === 0 && job.status === "selesai") {
+    const { data: diubah } = await supabase
+      .from("jobs").update({ status: "dibayar" }).eq("id", job_id).eq("status", "selesai").select("id");
+    if (diubah?.length) pesan = `Pembayaran ${rupiah(total)} tercatat. Pekerjaan lunas.`;
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, pesan };
 }
 
 const FormCatatCepat = z.object({
@@ -74,11 +199,14 @@ const FormCatatCepat = z.object({
   kategori: z.string().trim().min(1, "Pilih kategori yang tersedia").max(60),
   tanggal: z.iso.date("Tanggal tidak valid"),
   job_id: z.union([z.uuid(), z.literal("")]).transform((s) => s || null),
+  metode: Metode,
 });
 
 export async function catatCepat(_: HasilAksi, form: FormData): Promise<HasilAksi> {
   const hasil = FormCatatCepat.safeParse(Object.fromEntries(form));
   if (!hasil.success) return { ok: false, pesan: hasil.error.issues[0].message };
+  const tolakP = tolakKaitanPribadi(hasil.data.kategori, hasil.data.job_id);
+  if (tolakP) return { ok: false, pesan: tolakP };
   const { supabase } = await denganPengguna();
   const bawaan = hasil.data.tipe === "keluar" ? (KATEGORI_KELUAR as readonly string[]) : KATEGORI_MASUK;
   if (!bawaan.includes(hasil.data.kategori)) {
@@ -90,7 +218,8 @@ export async function catatCepat(_: HasilAksi, form: FormData): Promise<HasilAks
       .maybeSingle();
     if (!kustom) return { ok: false, pesan: "Pilih kategori yang tersedia" };
   }
-  const { error } = await supabase.from("transactions").insert({ ...hasil.data, input_method: "manual" });
+  const tempo = tempoDariForm(hasil.data.tipe, form.get("tempo"));
+  const { error } = await supabase.from("transactions").insert({ ...hasil.data, tempo, input_method: "manual" });
   if (error) return { ok: false, pesan: "Gagal menyimpan. Coba lagi." };
   revalidatePath("/", "layout");
   return { ok: true, pesan: "Tersimpan." };
@@ -119,6 +248,8 @@ export async function jawabPertanyaan(pertanyaanId: string, nilai: string): Prom
 
   const ubah: Record<string, unknown> = { menunggu_konfirmasi: false };
   let label = "Tetap disimpan";
+  const tolakP = tolakKaitanPribadi((q.transactions as unknown as { kategori: string } | null)?.kategori ?? "", nilai.startsWith("job:") ? nilai : null);
+  if (tolakP) return { ok: false, pesan: tolakP };
   if (nilai.startsWith("job:")) {
     const jobId = nilai.slice(4);
     const { data: job } = await supabase.from("jobs").select("id, perangkat, pelanggan").eq("id", jobId).maybeSingle();
@@ -127,7 +258,7 @@ export async function jawabPertanyaan(pertanyaanId: string, nilai: string): Prom
     label = `Servis ${job.perangkat} ${job.pelanggan}`;
   } else if (nilai === "stok") {
     ubah.job_id = null;
-    label = "Stok sparepart";
+    label = "Stok spare part";
   }
 
   const tx = q.transactions as unknown as { toko: string | null; kategori: string } | null;
@@ -152,21 +283,12 @@ export async function jawabPertanyaan(pertanyaanId: string, nilai: string): Prom
 
 async function masukkanContohKeDb() {
   const { supabase } = await denganPengguna();
-  const { jobs, transaksi, stok, aturan } = dataContoh(hariIni());
+  const { jobs, transaksi, stok, pemakaian, aturan } = dataContoh(hariIni());
 
-  const barisJobsLengkap = jobs.map(
-    ({ pelanggan, no_hp, perangkat, kerusakan, status, tarif_jasa, tanggal_masuk, tanggal_selesai, garansi_hingga }) => ({
-      pelanggan,
-      no_hp,
-      perangkat,
-      kerusakan,
-      status,
-      tarif_jasa,
-      tanggal_masuk,
-      tanggal_selesai,
-      garansi_hingga,
-    }),
-  );
+  const barisJobsLengkap = jobs.map(({ kunci: _, ...baris }) => {
+    void _;
+    return baris;
+  });
 
   let { data: baru, error } = await supabase.from("jobs").insert(barisJobsLengkap).select("id");
   if (error) {
@@ -205,6 +327,8 @@ async function masukkanContohKeDb() {
         tipe: t.tipe,
         job_id: t.job ? idJob[t.job] : null,
         input_method: t.input_method,
+        metode: "metode" in t ? t.metode : "tunai",
+        tempo: "tempo" in t ? t.tempo : false,
       })
       .select("id")
       .single();
@@ -233,11 +357,21 @@ async function masukkanContohKeDb() {
     }
   }
 
+  const idStok = new Map<string, string>();
   for (const s of stok) {
-    const { error: stokErr } = await supabase
+    const { data: st, error: stokErr } = await supabase
       .from("stock_items")
-      .insert({ nama_item: s.nama_item, qty_sisa: s.qty_sisa, harga_beli: s.harga_beli });
-    if (stokErr) break;
+      .insert({ nama_item: s.nama_item, qty_sisa: s.qty_sisa, harga_beli: s.harga_beli })
+      .select("id")
+      .single();
+    if (stokErr || !st) break;
+    idStok.set(s.nama_item, st.id as string);
+  }
+  for (const p of pemakaian) {
+    // Gagal diam-diam bila migrasi stock_usages belum dijalankan; data contoh lain tetap terisi.
+    await supabase.from("stock_usages").insert({
+      job_id: idJob[p.job], stock_item_id: idStok.get(p.nama_item) ?? null, nama_item: p.nama_item, qty: p.qty, harga_beli: p.harga_beli,
+    });
   }
   for (const a of aturan) {
     const { data: ada } = await supabase.from("category_rules").select("id").ilike("toko", persis(a.toko)).maybeSingle();
@@ -260,6 +394,8 @@ export async function resetDanIsiDataContoh(): Promise<HasilAksi> {
   await supabase.from("agent_questions").delete().eq("user_id", userId);
   await supabase.from("warranty_claims").delete().eq("user_id", userId);
   await supabase.from("transactions").delete().eq("user_id", userId);
+  // Di Postgres ikut terhapus lewat cascade jobs; mock tidak punya cascade.
+  await supabase.from("stock_usages").delete().eq("user_id", userId);
   await supabase.from("jobs").delete().eq("user_id", userId);
   await supabase.from("stock_items").delete().eq("user_id", userId);
   await supabase.from("category_rules").delete().eq("user_id", userId);
@@ -391,7 +527,7 @@ export async function hapusKategoriKustom(id: string): Promise<HasilAksi> {
 }
 
 const FormStok = z.object({
-  nama_item: z.string().trim().min(2, "Nama sparepart wajib diisi").max(80),
+  nama_item: z.string().trim().min(2, "Nama spare part wajib diisi").max(80),
   qty_sisa: z.coerce.number().int().min(1, "Jumlah minimal 1"),
   harga_beli: z.coerce.number().int().min(0, "Harga beli tidak negatif"),
 });
@@ -403,7 +539,7 @@ export async function tambahStok(_: HasilAksi, form: FormData): Promise<HasilAks
   const { error } = await supabase.from("stock_items").insert(parsed.data);
   if (error) return { ok: false, pesan: "Gagal menyimpan stok." };
   revalidatePath("/", "layout");
-  return { ok: true, pesan: "Stok sparepart ditambahkan." };
+  return { ok: true, pesan: "Stok spare part ditambahkan." };
 }
 
 export async function ubahQtyStok(id: string, delta: number): Promise<HasilAksi> {
@@ -421,45 +557,41 @@ export async function ubahQtyStok(id: string, delta: number): Promise<HasilAksi>
   return { ok: true, pesan: baru === 0 ? "Stok habis dan dihapus." : "Jumlah stok diperbarui." };
 }
 
-const FormUbahPekerjaan = z.object({
-  id: z.uuid("Pekerjaan tidak valid"),
-  pelanggan: z.string().trim().min(1, "Nama pelanggan wajib diisi").max(100),
-  no_hp: teksOpsional,
-  perangkat: z.string().trim().min(1, "Perangkat wajib diisi").max(100),
-  kerusakan: teksOpsional,
-  tarif_jasa: z.coerce.number({ message: "Tarif harus angka" }).int("Tarif harus angka bulat").min(0, "Tarif tidak boleh negatif"),
-  status: z.enum(["dikerjakan", "selesai", "dibayar"]),
-});
-
 export async function ubahPekerjaan(_: HasilAksi, form: FormData): Promise<HasilAksi> {
   const parsed = FormUbahPekerjaan.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { ok: false, pesan: parsed.error.issues[0].message };
 
-  const { id, pelanggan, no_hp, perangkat, kerusakan, tarif_jasa, status } = parsed.data;
-  const { supabase } = await denganPengguna();
+  const { id, status, tarif_jasa, harga_sparepart, ...data } = parsed.data;
+  const { supabase, userId } = await denganPengguna();
+  if (data.foto_perangkat && !pathFotoValid(data.foto_perangkat, userId)) {
+    return { ok: false, pesan: "Foto perangkat tidak valid." };
+  }
   const { data: lama } = await supabase
     .from("jobs")
-    .select("status, tanggal_selesai")
+    .select("status, tanggal_selesai, foto_perangkat, tanggal_masuk")
     .eq("id", id)
     .maybeSingle();
   if (!lama) return { ok: false, pesan: "Pekerjaan tidak ditemukan." };
+  const tolakJ = tolakJanji(data.janji_selesai, lama.tanggal_masuk);
+  if (tolakJ) return { ok: false, pesan: tolakJ };
 
-  const hari = hariIni();
-  const patch: Record<string, unknown> = {
-    pelanggan,
-    no_hp,
-    perangkat,
-    kerusakan,
-    tarif_jasa,
-    status,
-  };
+  // Form tanpa foto baru tidak menghapus foto lama.
+  const patch: Record<string, unknown> = { ...data, foto_perangkat: data.foto_perangkat ?? lama.foto_perangkat };
 
-  if (status === "dikerjakan") {
-    patch.tanggal_selesai = null;
-    patch.garansi_hingga = null;
-  } else if (!lama.tanggal_selesai) {
-    patch.tanggal_selesai = hari;
-    patch.garansi_hingga = tambahHari(hari, 30);
+  // Lunas dan Batal sudah mencatat pemasukan: status dan tagihannya dikunci.
+  if (lama.status !== "dibayar" && lama.status !== "batal") {
+    const tolak = tolakTagihanBaru(tarif_jasa + harga_sparepart, sudahDibayar(id, await transaksiPekerjaan(supabase, id)));
+    if (tolak) return { ok: false, pesan: tolak };
+    const hari = hariIni();
+    const statusBaru = status ?? lama.status;
+    Object.assign(patch, { status: statusBaru, tarif_jasa, harga_sparepart });
+    if (statusBaru !== "selesai") {
+      patch.tanggal_selesai = null;
+      patch.garansi_hingga = null;
+    } else if (!lama.tanggal_selesai) {
+      patch.tanggal_selesai = hari;
+      patch.garansi_hingga = tambahHari(hari, 30);
+    }
   }
 
   let { error } = await supabase.from("jobs").update(patch).eq("id", id);
@@ -496,13 +628,16 @@ const FormUbahTransaksi = z.object({
   job_id: z.union([z.uuid(), z.literal("")]).transform((s) => s || null),
   status: z.enum(["ok", "perlu_dicek"]).default("ok"),
   catatan: teksOpsional,
+  metode: Metode,
 });
 
 export async function ubahTransaksi(_: HasilAksi, form: FormData): Promise<HasilAksi> {
   const parsed = FormUbahTransaksi.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { ok: false, pesan: parsed.error.issues[0].message };
 
-  const { id, tipe, total, toko, kategori, tanggal, job_id, status, catatan } = parsed.data;
+  const { id, tipe, total, toko, kategori, tanggal, job_id, status, catatan, metode } = parsed.data;
+  const tolakP = tolakKaitanPribadi(kategori, job_id);
+  if (tolakP) return { ok: false, pesan: tolakP };
   const { supabase } = await denganPengguna();
 
   const bawaan = tipe === "keluar" ? (KATEGORI_KELUAR as readonly string[]) : KATEGORI_MASUK;
@@ -525,7 +660,11 @@ export async function ubahTransaksi(_: HasilAksi, form: FormData): Promise<Hasil
     job_id,
     status,
     catatan,
+    metode,
+    tempo: tempoDariForm(tipe, form.get("tempo")),
   };
+  // Constraint transactions_tempo_lunas: tanggal lunas hanya untuk transaksi tempo.
+  if (!patch.tempo) patch.tempo_lunas = null;
   if (status === "ok") {
     patch.menunggu_konfirmasi = false;
   }
@@ -545,4 +684,101 @@ export async function hapusTransaksi(txId: string): Promise<HasilAksi> {
   if (error) return { ok: false, pesan: "Gagal menghapus transaksi." };
   revalidatePath("/", "layout");
   return { ok: true, pesan: "Transaksi dihapus." };
+}
+
+/** Tandai utang ke toko sudah dibayar (spec utang-toko: Lunasi utang toko). */
+export async function lunasiUtang(txId: string): Promise<HasilAksi> {
+  const id = z.uuid().safeParse(txId);
+  if (!id.success) return { ok: false, pesan: "Transaksi tidak valid." };
+  const { supabase } = await denganPengguna();
+  // Kunci: hanya tempo yang belum lunas, agar klik ganda tidak menimpa tanggal pelunasan.
+  const { data: diubah, error } = await supabase
+    .from("transactions")
+    .update({ tempo_lunas: hariIni() })
+    .eq("id", id.data)
+    .eq("tempo", true)
+    .is("tempo_lunas", null)
+    .select("id");
+  if (error) return { ok: false, pesan: "Gagal menandai utang lunas." };
+  if (!diubah?.length) {
+    const { data: tx } = await supabase.from("transactions").select("tempo").eq("id", id.data).maybeSingle();
+    return { ok: false, pesan: tx?.tempo ? "Utang ini sudah ditandai lunas." : "Transaksi ini bukan utang." };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, pesan: "Utang ditandai sudah dibayar." };
+}
+
+/** Pakai sparepart dari stok untuk pekerjaan (spec stok-sparepart). Tidak membuat transaksi. */
+export async function pakaiStok(_: HasilAksi, form: FormData): Promise<HasilAksi> {
+  const parsed = z
+    .object({
+      job_id: z.uuid("Pekerjaan tidak valid"),
+      stock_item_id: z.uuid("Pilih spare part dari stok"),
+      qty: z.coerce.number({ message: "Jumlah harus angka" }).int("Jumlah harus bilangan bulat").min(1, "Jumlah minimal 1"),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { ok: false, pesan: parsed.error.issues[0].message };
+  const { job_id, stock_item_id, qty } = parsed.data;
+  const { supabase } = await denganPengguna();
+
+  const [{ data: job }, { data: stok }] = await Promise.all([
+    supabase.from("jobs").select("status").eq("id", job_id).maybeSingle(),
+    supabase.from("stock_items").select("nama_item, qty_sisa, harga_beli").eq("id", stock_item_id).maybeSingle(),
+  ]);
+  if (!job) return { ok: false, pesan: "Pekerjaan tidak ditemukan." };
+  if (!stok) return { ok: false, pesan: "Stok tidak ditemukan. Muat ulang halaman." };
+  const lama = Number(stok.qty_sisa);
+  const tolak = tolakPakaiStok(job.status as StatusPekerjaan, stok.nama_item, lama, qty);
+  if (tolak) return { ok: false, pesan: tolak };
+
+  // Kunci optimistik pada qty_sisa; baris dihapus bila habis, mengikuti ubahQtyStok.
+  const sisa = lama - qty;
+  const { data: diubah, error: e1 } = sisa === 0
+    ? await supabase.from("stock_items").delete().eq("id", stock_item_id).eq("qty_sisa", lama).select("id")
+    : await supabase.from("stock_items").update({ qty_sisa: sisa, updated_at: new Date().toISOString() }).eq("id", stock_item_id).eq("qty_sisa", lama).select("id");
+  if (e1) return { ok: false, pesan: "Gagal memakai stok." };
+  if (!diubah?.length) return { ok: false, pesan: "Stok berubah. Muat ulang halaman." };
+
+  const { error: e2 } = await supabase.from("stock_usages").insert({
+    job_id, stock_item_id: sisa === 0 ? null : stock_item_id, nama_item: stok.nama_item, qty, harga_beli: Number(stok.harga_beli),
+  });
+  if (e2) {
+    // Kompensasi: stok tidak boleh berkurang tanpa catatan pemakaian.
+    if (sisa === 0) await supabase.from("stock_items").insert({ nama_item: stok.nama_item, qty_sisa: lama, harga_beli: stok.harga_beli });
+    else await supabase.from("stock_items").update({ qty_sisa: lama }).eq("id", stock_item_id);
+    return { ok: false, pesan: "Gagal mencatat pemakaian stok." };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, pesan: `${stok.nama_item} × ${qty} dipakai untuk pekerjaan ini.` };
+}
+
+/** Batalkan pemakaian stok dan kembalikan jumlahnya (spec stok-sparepart: Kembalikan pemakaian ke stok). */
+export async function kembalikanStok(usageId: string): Promise<HasilAksi> {
+  const id = z.uuid().safeParse(usageId);
+  if (!id.success) return { ok: false, pesan: "Pemakaian tidak valid." };
+  const { supabase } = await denganPengguna();
+  const { data: pakai } = await supabase
+    .from("stock_usages").select("job_id, stock_item_id, nama_item, qty, harga_beli").eq("id", id.data).maybeSingle();
+  if (!pakai) return { ok: false, pesan: "Pemakaian sudah dikembalikan." };
+  const { data: job } = await supabase.from("jobs").select("status").eq("id", pakai.job_id).maybeSingle();
+  if (!job || job.status === "dibayar" || job.status === "batal") return { ok: false, pesan: "Pekerjaan ini sudah tidak bisa diubah." };
+
+  // Hapus pemakaian dulu agar klik ganda tidak menambah stok dua kali.
+  const { data: dihapus, error: e1 } = await supabase.from("stock_usages").delete().eq("id", id.data).select("id");
+  if (e1) return { ok: false, pesan: "Gagal mengembalikan stok." };
+  if (!dihapus?.length) return { ok: false, pesan: "Pemakaian sudah dikembalikan." };
+
+  // Stok asal terhapus (habis): gabung ke baris bernama dan berharga sama bila ada, agar tidak kembar.
+  const { data: asal } = pakai.stock_item_id
+    ? await supabase.from("stock_items").select("id, qty_sisa").eq("id", pakai.stock_item_id).maybeSingle()
+    : await supabase.from("stock_items").select("id, qty_sisa").ilike("nama_item", persis(pakai.nama_item)).eq("harga_beli", pakai.harga_beli).limit(1).maybeSingle();
+  const { error: e2 } = asal
+    ? await supabase.from("stock_items").update({ qty_sisa: Number(asal.qty_sisa) + pakai.qty, updated_at: new Date().toISOString() }).eq("id", asal.id)
+    : await supabase.from("stock_items").insert({ nama_item: pakai.nama_item, qty_sisa: pakai.qty, harga_beli: pakai.harga_beli });
+  if (e2) {
+    await supabase.from("stock_usages").insert({ ...pakai });
+    return { ok: false, pesan: "Gagal mengembalikan stok." };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, pesan: `${pakai.nama_item} × ${pakai.qty} dikembalikan ke stok.` };
 }

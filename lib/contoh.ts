@@ -12,9 +12,16 @@ export function dataContoh(hari: string) {
       kerusakan: "Mati total, bagian power",
       status: "dikerjakan",
       tarif_jasa: 150000,
-      tanggal_masuk: h(2),
+      harga_sparepart: 0,
+      tanggal_masuk: h(4),
       tanggal_selesai: null,
       garansi_hingga: null,
+      // Lewat janji 2 hari (spec beranda-peringatan: Peringatan lewat janji selesai).
+      janji_selesai: h(2),
+      merek_tipe: "LG 32LM550",
+      nomor_seri: "SN 104KR8832",
+      kelengkapan: "Remote, kabel power",
+      kondisi_awal: "Lecet di pojok kiri bawah",
     },
     {
       kunci: "kulkas",
@@ -23,10 +30,17 @@ export function dataContoh(hari: string) {
       perangkat: "Kulkas",
       kerusakan: "Tidak dingin, kapasitor lemah",
       status: "selesai",
-      tarif_jasa: 300000,
+      // Total tagihan tetap Rp300.000 (jasa + sparepart) agar peringatan piutang sesuai spec data contoh.
+      tarif_jasa: 270000,
+      harga_sparepart: 30000,
       tanggal_masuk: h(9),
       tanggal_selesai: h(5),
       garansi_hingga: tambahHari(h(5), 30),
+      janji_selesai: null,
+      merek_tipe: null,
+      nomor_seri: null,
+      kelengkapan: null,
+      kondisi_awal: null,
     },
     {
       kunci: "hp",
@@ -34,11 +48,17 @@ export function dataContoh(hari: string) {
       no_hp: "081200000003",
       perangkat: "HP",
       kerusakan: "LCD pecah",
-      status: "dikerjakan",
+      status: "menunggu_sparepart",
       tarif_jasa: 200000,
+      harga_sparepart: 0,
       tanggal_masuk: h(3),
       tanggal_selesai: null,
       garansi_hingga: null,
+      janji_selesai: null,
+      merek_tipe: null,
+      nomor_seri: null,
+      kelengkapan: null,
+      kondisi_awal: null,
     },
     {
       kunci: "ac",
@@ -48,9 +68,53 @@ export function dataContoh(hari: string) {
       kerusakan: "Freon habis",
       status: "dibayar",
       tarif_jasa: 250000,
+      harga_sparepart: 0,
       tanggal_masuk: h(12),
       tanggal_selesai: h(9),
       garansi_hingga: tambahHari(h(9), 30),
+      janji_selesai: null,
+      merek_tipe: null,
+      nomor_seri: null,
+      kelengkapan: null,
+      kondisi_awal: null,
+    },
+    {
+      kunci: "ricecooker",
+      pelanggan: "Mbak Dewi",
+      no_hp: "081200000005",
+      perangkat: "Rice Cooker",
+      kerusakan: "Tidak panas, elemen putus",
+      status: "batal",
+      // Pelanggan memilih beli baru; tarif menjadi ongkos cek.
+      tarif_jasa: 25000,
+      harga_sparepart: 0,
+      tanggal_masuk: h(5),
+      tanggal_selesai: null,
+      garansi_hingga: null,
+      janji_selesai: null,
+      merek_tipe: null,
+      nomor_seri: null,
+      kelengkapan: null,
+      kondisi_awal: null,
+    },
+    {
+      // Siap diambil 30 hari lalu (spec beranda-peringatan: Peringatan barang belum diambil).
+      kunci: "kipas",
+      pelanggan: "Pak Joko",
+      no_hp: "081200000006",
+      perangkat: "Kipas Angin",
+      kerusakan: "Tidak berputar, kapasitor mati",
+      status: "selesai",
+      tarif_jasa: 60000,
+      harga_sparepart: 0,
+      tanggal_masuk: h(33),
+      tanggal_selesai: h(30),
+      garansi_hingga: tambahHari(h(30), 30),
+      janji_selesai: h(31),
+      merek_tipe: null,
+      nomor_seri: null,
+      kelengkapan: null,
+      kondisi_awal: null,
     },
   ] as const;
 
@@ -67,7 +131,7 @@ export function dataContoh(hari: string) {
       item: "Kapasitor 35uF",
       input_method: "chat",
       langkah: [
-        "Mengecek 4 pekerjaan aktif",
+        "Mengecek 3 pekerjaan aktif",
         "Mencocokkan ke Servis Kulkas Pak Budi",
         "Menyimpan otomatis",
       ],
@@ -100,6 +164,19 @@ export function dataContoh(hari: string) {
       ],
     },
     {
+      // DP untuk membeli LCD (spec pembayaran-pekerjaan): sisa tagihan HP Andi Rp100.000.
+      job: "hp",
+      tanggal: h(3),
+      toko: "Andi",
+      total: 100000,
+      kategori: "Ongkos Servis",
+      tipe: "masuk",
+      item: null,
+      input_method: "manual",
+      metode: "qris",
+      langkah: [],
+    },
+    {
       job: "ac",
       tanggal: h(10),
       toko: "Toko Elektronik Sinar",
@@ -115,6 +192,17 @@ export function dataContoh(hari: string) {
       tanggal: h(8),
       toko: null,
       total: 250000,
+      kategori: "Ongkos Servis",
+      tipe: "masuk",
+      item: null,
+      input_method: "sistem",
+      langkah: [],
+    },
+    {
+      job: "ricecooker",
+      tanggal: h(4),
+      toko: "Mbak Dewi",
+      total: 25000,
       kategori: "Ongkos Servis",
       tipe: "masuk",
       item: null,
@@ -143,6 +231,31 @@ export function dataContoh(hari: string) {
       input_method: "manual",
       langkah: [],
     },
+    {
+      // Uang pribadi (spec uang-pribadi): tidak terkait pekerjaan, bukan biaya usaha.
+      job: null,
+      tanggal: h(0),
+      toko: null,
+      total: 50000,
+      kategori: "Ambil Pribadi",
+      tipe: "keluar",
+      item: "Makan siang",
+      input_method: "chat",
+      langkah: ["Dicatat sebagai uang pribadi, tidak dikaitkan ke pekerjaan", "Menyimpan otomatis"],
+    },
+    {
+      // Utang toko (spec utang-toko): 15 hari, di luar dua minggu tren sparepart, memicu peringatan utang lama.
+      job: null,
+      tanggal: h(15),
+      toko: "Toko Elektronik Sinar",
+      total: 300000,
+      kategori: "Sparepart",
+      tipe: "keluar",
+      item: "Stok IC power dan trafo",
+      input_method: "manual",
+      tempo: true,
+      langkah: [],
+    },
   ] as const;
 
   const stok = [
@@ -150,7 +263,10 @@ export function dataContoh(hari: string) {
     { nama_item: "Timah solder 0.8mm", qty_sisa: 1, harga_beli: 25000 },
   ] as const;
 
+  // Satu elco dari stok sudah dipakai untuk TV Bu Rina (spec stok-sparepart).
+  const pemakaian = [{ job: "tv", nama_item: "Elco 450V 100uF", qty: 1, harga_beli: 7500 }] as const;
+
   const aturan = [{ toko: "Toko Sparepart Maju", kategori: "Sparepart" }] as const;
 
-  return { jobs, transaksi, stok, aturan };
+  return { jobs, transaksi, stok, pemakaian, aturan };
 }

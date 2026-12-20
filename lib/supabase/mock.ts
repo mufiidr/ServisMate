@@ -13,6 +13,7 @@ type TabelNama =
   | "agent_steps"
   | "categories"
   | "stock_items"
+  | "stock_usages"
   | "warranty_claims"
   | "weekly_summaries";
 
@@ -36,6 +37,7 @@ function ambilDb(): StoreDb {
       agent_steps: [],
       categories: [],
       stock_items: [],
+      stock_usages: [],
       warranty_claims: [],
       weekly_summaries: [],
     };
@@ -86,11 +88,18 @@ function denganDefault(tabel: TabelNama, baris: Row, userId: string): Row {
       return {
         no_hp: null,
         kerusakan: null,
-        status: "dikerjakan",
+        status: "diterima",
         tarif_jasa: 0,
+        harga_sparepart: 0,
         tanggal_masuk: hariIni(),
         tanggal_selesai: null,
         garansi_hingga: null,
+        janji_selesai: null,
+        merek_tipe: null,
+        nomor_seri: null,
+        kelengkapan: null,
+        kondisi_awal: null,
+        foto_perangkat: null,
         ...base,
       };
     case "receipts":
@@ -105,6 +114,9 @@ function denganDefault(tabel: TabelNama, baris: Row, userId: string): Row {
         status: "ok",
         menunggu_konfirmasi: false,
         catatan: null,
+        metode: "tunai",
+        tempo: false,
+        tempo_lunas: null,
         ...base,
       };
     case "transaction_items":
@@ -119,6 +131,8 @@ function denganDefault(tabel: TabelNama, baris: Row, userId: string): Row {
       return { tipe: "keluar", is_default: false, ...base };
     case "stock_items":
       return { qty_sisa: 1, harga_beli: 0, transaction_id: null, updated_at: now, ...base };
+    case "stock_usages":
+      return { stock_item_id: null, harga_beli: 0, ...base };
     case "warranty_claims":
       return { tanggal: hariIni(), biaya_tambahan: 0, transaction_id: null, ...base };
     case "weekly_summaries":
@@ -211,7 +225,8 @@ function compareVal(a: unknown, b: unknown, asc: boolean): number {
 }
 
 class MockQueryBuilder implements PromiseLike<HasilQuery> {
-  private aksi: "select" | "insert" | "update" | "delete" = "select";
+  private aksi: "select" | "insert" | "update" | "delete" | "upsert" = "select";
+  private konflik: string[] = [];
   private selectCols = "*";
   private selectOpts?: { count?: string; head?: boolean };
   private payload: Row | Row[] | null = null;
@@ -224,8 +239,13 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
 
   constructor(
     private readonly tabel: TabelNama,
-    private readonly userId: string,
+    /** null = mode admin (service role): tanpa filter pemilik. */
+    private readonly userId: string | null,
   ) {}
+
+  private pemilik(r: Row): string {
+    return this.userId ?? String(r.user_id);
+  }
 
   select(columns = "*", options?: { count?: string; head?: boolean }) {
     if (this.aksi === "select") {
@@ -241,6 +261,13 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
   insert(values: Row | Row[]) {
     this.aksi = "insert";
     this.payload = values;
+    return this;
+  }
+
+  upsert(values: Row | Row[], opts?: { onConflict?: string }) {
+    this.aksi = "upsert";
+    this.payload = values;
+    this.konflik = (opts?.onConflict ?? "id").split(",").map((c) => c.trim());
     return this;
   }
 
@@ -262,6 +289,11 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
 
   neq(col: string, val: unknown) {
     this.filters.push((r) => r[col] !== val);
+    return this;
+  }
+
+  is(col: string, val: null | boolean) {
+    this.filters.push((r) => (r[col] ?? null) === val);
     return this;
   }
 
@@ -308,14 +340,25 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
   private jalankan(): HasilQuery {
     const db = ambilDb();
     const tabelData = db[this.tabel];
-    const cocok = (r: Row) => r.user_id === this.userId && this.filters.every((f) => f(r));
+    const cocok = (r: Row) => (this.userId === null || r.user_id === this.userId) && this.filters.every((f) => f(r));
+
+    if (this.aksi === "upsert") {
+      const daftar = Array.isArray(this.payload) ? this.payload : [this.payload ?? {}];
+      for (const d of daftar) {
+        const baris = denganDefault(this.tabel, d, this.pemilik(d));
+        const lama = tabelData.find((r) => this.konflik.every((c) => r[c] === baris[c]));
+        if (lama) Object.assign(lama, d);
+        else tabelData.push(baris);
+      }
+      return { data: null, error: null };
+    }
 
     if (this.aksi === "insert") {
       const daftar = Array.isArray(this.payload) ? this.payload : [this.payload ?? {}];
-      const baru = daftar.map((d) => denganDefault(this.tabel, d, this.userId));
+      const baru = daftar.map((d) => denganDefault(this.tabel, d, this.pemilik(d)));
       tabelData.push(...baru);
       if (!this.mengembalikan) return { data: null, error: null };
-      const rows = baru.map((r) => pilihKolom(this.tabel, r, this.selectCols, db, this.userId, this.urutanRelasi));
+      const rows = baru.map((r) => pilihKolom(this.tabel, r, this.selectCols, db, this.pemilik(r), this.urutanRelasi));
       return this.formatHasil(rows);
     }
 
@@ -329,15 +372,17 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
         }
       }
       if (!this.mengembalikan) return { data: null, error: null };
-      const rows = diubah.map((r) => pilihKolom(this.tabel, r, this.selectCols, db, this.userId, this.urutanRelasi));
+      const rows = diubah.map((r) => pilihKolom(this.tabel, r, this.selectCols, db, this.pemilik(r), this.urutanRelasi));
       return this.formatHasil(rows);
     }
 
     if (this.aksi === "delete") {
       const dihapusIds = new Set<unknown>();
+      const dihapus: Row[] = [];
       db[this.tabel] = tabelData.filter((r) => {
         if (cocok(r)) {
           dihapusIds.add(r.id);
+          dihapus.push(r);
           return false;
         }
         return true;
@@ -352,8 +397,16 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
         for (const t of db.transactions) {
           if (dihapusIds.has(t.job_id)) t.job_id = null;
         }
+        db.stock_usages = db.stock_usages.filter((u) => !dihapusIds.has(u.job_id));
       }
-      return { data: null, error: null };
+      // Meniru FK stock_usages.stock_item_id on delete set null.
+      if (this.tabel === "stock_items" && dihapusIds.size > 0) {
+        for (const u of db.stock_usages) {
+          if (dihapusIds.has(u.stock_item_id)) u.stock_item_id = null;
+        }
+      }
+      // PostgREST mengembalikan baris yang dihapus bila diminta lewat .select().
+      return this.mengembalikan ? this.formatHasil(dihapus) : { data: null, error: null };
     }
 
     let rows = tabelData.filter(cocok);
@@ -373,7 +426,7 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
     if (this.selectOpts?.head) {
       return { data: null, error: null, count: this.selectOpts.count ? totalCount : null };
     }
-    const projected = rows.map((r) => pilihKolom(this.tabel, r, this.selectCols, db, this.userId, this.urutanRelasi));
+    const projected = rows.map((r) => pilihKolom(this.tabel, r, this.selectCols, db, this.pemilik(r), this.urutanRelasi));
     const res = this.formatHasil(projected);
     if (this.selectOpts?.count) res.count = totalCount;
     return res;
@@ -398,7 +451,7 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
   }
 }
 
-export function createMockSupabaseServer(userId: string) {
+export function createMockSupabaseServer(userId: string | null) {
   return {
     auth: {
       async getClaims() {
@@ -422,6 +475,10 @@ export function createMockSupabaseServer(userId: string) {
               entry.bytes.byteOffset + entry.bytes.byteLength,
             ) as ArrayBuffer;
             return { data: new Blob([buffer], { type: entry.mime }), error: null };
+          },
+          async createSignedUrl(path: string) {
+            if (!ambilStorageLokal().has(path)) return { data: null, error: { message: "File tidak ditemukan" } };
+            return { data: { signedUrl: `/api/struk?path=${encodeURIComponent(path)}` }, error: null };
           },
         };
       },

@@ -13,7 +13,7 @@ import {
 } from "@/app/actions";
 import { Ikon } from "@/components/ikon";
 import type { AturanKategori, KategoriKustom, StokSparepart } from "@/lib/data";
-import { KATEGORI_KELUAR, KATEGORI_MASUK, rupiah } from "@/lib/domain/uang";
+import { KATEGORI_KELUAR, KATEGORI_MASUK, labelKategori, rupiah } from "@/lib/domain/uang";
 
 type Props = {
   aturan: AturanKategori[];
@@ -64,13 +64,13 @@ export function PanelAtur({ aturan, kategori, stok }: Props) {
 
   return (
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:gap-6">
-      <section className="kartu space-y-3" aria-label="Stok sparepart sisa">
+      <section className="kartu space-y-3" aria-label="Stok spare part sisa">
         <div className="flex items-center gap-2.5">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand">
             <Ikon nama="kotak" className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="font-display text-sm font-bold text-brand">Stok Sparepart Sisa</h2>
+            <h2 className="font-display text-sm font-bold text-brand">Stok Spare Part Sisa</h2>
             <p className="text-xs text-slate-500">Agen mengingatkan bila stok masih ada sebelum beli lagi</p>
           </div>
         </div>
@@ -109,13 +109,13 @@ export function PanelAtur({ aturan, kategori, stok }: Props) {
             ))}
           </ul>
         ) : (
-          <p className="text-xs text-slate-500">Belum ada sparepart sisa yang dicatat.</p>
+          <p className="text-xs text-slate-500">Belum ada spare part sisa yang dicatat.</p>
         )}
 
         <form ref={formStokRef} action={aksiStok} className="space-y-2 border-t border-slate-100 pt-3">
           <p className="text-xs font-semibold text-slate-700">Tambah stok sisa</p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <input name="nama_item" type="text" required placeholder="Nama sparepart" className="input min-h-10 text-sm sm:col-span-1" />
+            <input name="nama_item" type="text" required placeholder="Nama spare part" className="input min-h-10 text-sm sm:col-span-1" />
             <input name="qty_sisa" type="number" min={1} defaultValue={1} required placeholder="Qty" className="input min-h-10 text-sm" />
             <input name="harga_beli" type="number" min={0} defaultValue={0} required placeholder="Harga/pcs" className="input min-h-10 text-sm" />
           </div>
@@ -149,7 +149,7 @@ export function PanelAtur({ aturan, kategori, stok }: Props) {
                 <div className="min-w-0">
                   <p className="truncate font-medium text-slate-900">{a.toko}</p>
                   <p className="text-xs text-slate-500">
-                    Masuk kategori <strong>{a.kategori}</strong> · {a.sumber === "contoh" ? "Contoh" : a.sumber === "manual" ? "Manual" : "Dipelajari"}
+                    Masuk kategori <strong>{labelKategori(a.kategori)}</strong> · {a.sumber === "contoh" ? "Contoh" : a.sumber === "manual" ? "Manual" : "Dipelajari"}
                   </p>
                 </div>
                 <button
@@ -175,7 +175,7 @@ export function PanelAtur({ aturan, kategori, stok }: Props) {
             <select name="kategori" className="input min-h-10 text-sm">
               {semuaKategoriKeluar.map((k) => (
                 <option key={k} value={k}>
-                  {k}
+                  {labelKategori(k)}
                 </option>
               ))}
             </select>
@@ -209,7 +209,7 @@ export function PanelAtur({ aturan, kategori, stok }: Props) {
             <div className="flex flex-wrap gap-1.5">
               {KATEGORI_KELUAR.map((k) => (
                 <span key={k} className="rounded-lg bg-brand-50 px-2.5 py-1 font-medium text-brand">
-                  {k}
+                  {labelKategori(k)}
                 </span>
               ))}
             </div>
@@ -219,7 +219,7 @@ export function PanelAtur({ aturan, kategori, stok }: Props) {
             <div className="flex flex-wrap gap-1.5">
               {KATEGORI_MASUK.map((k) => (
                 <span key={k} className="rounded-lg bg-kuning-50 px-2.5 py-1 font-medium text-brand">
-                  {k}
+                  {labelKategori(k)}
                 </span>
               ))}
             </div>

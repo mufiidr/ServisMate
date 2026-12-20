@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { semuaPekerjaan, semuaStok, transaksi } from "@/lib/data";
+import { KATEGORI_PRIBADI } from "@/lib/domain/uang";
 
 const InputTarif = z.object({
   perangkat: z.string().trim().min(1, "Isi jenis perangkat dulu").max(100),
@@ -52,7 +53,7 @@ export async function POST(req: Request) {
   // Perbandingan harga toko termurah untuk kata kunci terkait (KF-19)
   const kandidatHarga: { toko: string; item: string; harga: number }[] = [];
   for (const t of daftarTx) {
-    if (t.tipe !== "keluar" || !t.toko) continue;
+    if (t.tipe !== "keluar" || !t.toko || t.kategori === KATEGORI_PRIBADI) continue;
     for (const it of t.transaction_items) {
       const nama = it.nama_item.toLowerCase();
       if (kataKunci.some((w) => nama.includes(w)) || jobSerupa.some((j) => j.id === t.job_id)) {

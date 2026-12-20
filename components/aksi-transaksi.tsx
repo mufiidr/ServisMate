@@ -2,9 +2,23 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { hapusTransaksi, ubahTransaksi, type HasilAksi } from "@/app/actions";
+import { hapusTransaksi, lunasiUtang, ubahTransaksi, type HasilAksi } from "@/app/actions";
 import { Ikon } from "@/components/ikon";
-import { KATEGORI_KELUAR, KATEGORI_MASUK, rupiah, TEMPAT_BELANJA } from "@/lib/domain/uang";
+import { PilihMetode } from "@/components/panel-pembayaran";
+import { KATEGORI_KELUAR, KATEGORI_MASUK, KATEGORI_PRIBADI, labelKategori, rupiah, TEMPAT_BELANJA, type MetodeBayar } from "@/lib/domain/uang";
+
+/** Checkbox "Belum dibayar (tempo)"; hanya dirender untuk Pengeluaran. */
+export function CentangTempo({ awal = false }: { awal?: boolean }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl bg-white px-3 text-sm ring-1 ring-slate-300">
+      <input type="checkbox" name="tempo" defaultChecked={awal} className="h-5 w-5 accent-brand" />
+      <span>
+        Belum dibayar (tempo)
+        <span className="block text-xs text-slate-500">Utang ke toko, dilunasi nanti</span>
+      </span>
+    </label>
+  );
+}
 
 export type DataEditTransaksi = {
   id: string;
@@ -16,6 +30,9 @@ export type DataEditTransaksi = {
   job_id: string | null;
   status: "ok" | "perlu_dicek";
   catatan: string | null;
+  metode?: MetodeBayar;
+  tempo?: boolean;
+  tempo_lunas?: string | null;
 };
 
 type Props = {
@@ -32,8 +49,11 @@ export function AksiTransaksi({
   const router = useRouter();
   const [mode, setMode] = useState<"lihat" | "edit" | "hapus">("lihat");
   const [tipe, setTipe] = useState<"masuk" | "keluar">(tx.tipe);
+  const [pribadi, setPribadi] = useState(tx.kategori === KATEGORI_PRIBADI);
   const [galatHapus, setGalatHapus] = useState<string | null>(null);
   const [prosesHapus, mulaiHapus] = useTransition();
+  const [galatLunas, setGalatLunas] = useState<string | null>(null);
+  const [prosesLunas, mulaiLunas] = useTransition();
 
   const [hasilEdit, aksiEdit, prosesEdit] = useActionState(async (prev: HasilAksi, fd: FormData) => {
     const r = await ubahTransaksi(prev, fd);
@@ -70,7 +90,10 @@ export function AksiTransaksi({
                 name="tipe"
                 value={t}
                 checked={tipe === t}
-                onChange={() => setTipe(t)}
+                onChange={() => {
+                  setTipe(t);
+                  setPribadi(t === tx.tipe && tx.kategori === KATEGORI_PRIBADI);
+                }}
                 className="sr-only"
               />
               <Ikon nama={t} className="h-3.5 w-3.5" />
@@ -107,11 +130,12 @@ export function AksiTransaksi({
               name="kategori"
               key={tipe}
               defaultValue={opsiKategori.includes(tx.kategori) ? tx.kategori : opsiKategori[0]}
+              onChange={(e) => setPribadi(e.target.value === KATEGORI_PRIBADI)}
               className="input min-h-10 text-sm"
             >
               {opsiKategori.map((k) => (
                 <option key={k} value={k}>
-                  {k}
+                  {labelKategori(k)}
                 </option>
               ))}
             </select>
@@ -123,7 +147,7 @@ export function AksiTransaksi({
               type="text"
               list={`tempat-${tx.id}`}
               defaultValue={tx.toko ?? ""}
-              placeholder={tipe === "keluar" ? "Toko Sparepart" : "Nama pelanggan"}
+              placeholder={tipe === "keluar" ? "Toko Spare Part" : "Nama pelanggan"}
               className="input min-h-10 text-sm"
             />
             <datalist id={`tempat-${tx.id}`}>
@@ -132,6 +156,17 @@ export function AksiTransaksi({
               ))}
             </datalist>
           </label>
+          <div className="col-span-2">
+            <PilihMetode awal={tx.metode ?? "tunai"} />
+          </div>
+          {tipe === "keluar" && (
+            <div className="col-span-2">
+              <CentangTempo awal={tx.tempo} />
+            </div>
+          )}
+          {pribadi ? (
+            <input type="hidden" name="job_id" value="" />
+          ) : (
           <label className="block">
             <span className="label text-xs">Pekerjaan terkait</span>
             <select name="job_id" defaultValue={tx.job_id ?? ""} className="input min-h-10 text-sm">
@@ -143,6 +178,7 @@ export function AksiTransaksi({
               ))}
             </select>
           </label>
+          )}
           <label className="block">
             <span className="label text-xs">Status</span>
             <select name="status" defaultValue={tx.status} className="input min-h-10 text-sm">
@@ -184,7 +220,7 @@ export function AksiTransaksi({
     return (
       <div className="space-y-2 rounded-xl bg-red-50 p-3 ring-1 ring-red-200">
         <p className="text-xs font-medium text-red-900">
-          Hapus transaksi <strong>{tx.toko || tx.kategori}</strong> ({rupiah(tx.total)})?
+          Hapus transaksi <strong>{tx.toko || labelKategori(tx.kategori)}</strong> ({rupiah(tx.total)})?
         </p>
         {galatHapus && (
           <p role="alert" className="text-xs text-red-700">
@@ -228,11 +264,35 @@ export function AksiTransaksi({
   }
 
   return (
-    <div className="flex items-center justify-end gap-2">
+    <div className="space-y-2">
+    {galatLunas && (
+      <p role="alert" className="text-right text-xs font-medium text-red-700">
+        {galatLunas}
+      </p>
+    )}
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {tx.tipe === "keluar" && tx.tempo && !tx.tempo_lunas && (
+        <button
+          type="button"
+          disabled={prosesLunas}
+          onClick={() =>
+            mulaiLunas(async () => {
+              const r = await lunasiUtang(tx.id);
+              setGalatLunas(r?.ok ? null : (r?.pesan ?? "Gagal menandai utang lunas."));
+              router.refresh();
+            })
+          }
+          className="tombol-utama mr-auto min-h-10 px-3 text-xs whitespace-nowrap"
+        >
+          <Ikon nama="cek" className="h-3.5 w-3.5" />
+          {prosesLunas ? "Menyimpan…" : "Tandai Sudah Dibayar"}
+        </button>
+      )}
       <button
         type="button"
         onClick={() => {
           setTipe(tx.tipe);
+          setPribadi(tx.kategori === KATEGORI_PRIBADI);
           setMode("edit");
         }}
         className="tombol-garis min-h-10 px-3 text-xs whitespace-nowrap"
@@ -248,6 +308,7 @@ export function AksiTransaksi({
         <Ikon nama="hapus" className="h-3.5 w-3.5" />
         Hapus
       </button>
+    </div>
     </div>
   );
 }

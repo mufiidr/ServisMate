@@ -4,7 +4,9 @@ import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { hapusPekerjaan, ubahPekerjaan, type HasilAksi } from "@/app/actions";
 import { Ikon } from "@/components/ikon";
-import { LABEL_STATUS, type StatusPekerjaan } from "@/lib/domain/pekerjaan";
+import { IsianPerangkat, IsianRupiah, IsianTelepon } from "@/components/isian-pekerjaan";
+import { IsianTandaTerima, PESAN_FOTO_GAGAL, siapkanFotoPerangkat } from "@/components/isian-tanda-terima";
+import { LABEL_STATUS, STATUS_BISA_DIUBAH, type StatusPekerjaan } from "@/lib/domain/pekerjaan";
 
 export type DataEditPekerjaan = {
   id: string;
@@ -13,7 +15,13 @@ export type DataEditPekerjaan = {
   perangkat: string;
   kerusakan: string | null;
   tarif_jasa: number;
+  harga_sparepart: number;
   status: StatusPekerjaan;
+  merek_tipe: string | null;
+  nomor_seri: string | null;
+  kelengkapan: string | null;
+  kondisi_awal: string | null;
+  janji_selesai?: string | null;
 };
 
 export function AksiPekerjaan({
@@ -28,9 +36,14 @@ export function AksiPekerjaan({
   const [galatHapus, setGalatHapus] = useState<string | null>(null);
   const [prosesHapus, mulaiHapus] = useTransition();
 
+  const [galatFoto, setGalatFoto] = useState(false);
+  const terkunci = job.status === "dibayar" || job.status === "batal";
+
   const [hasilEdit, aksiEdit, prosesEdit] = useActionState(async (prev: HasilAksi, fd: FormData) => {
+    const fotoOk = await siapkanFotoPerangkat(fd);
     const r = await ubahPekerjaan(prev, fd);
     if (r?.ok) {
+      setGalatFoto(!fotoOk);
       setMode("lihat");
       router.refresh();
     }
@@ -47,43 +60,41 @@ export function AksiPekerjaan({
         <input type="hidden" name="id" value={job.id} />
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <label className="block">
-            <span className="label text-xs">Pelanggan *</span>
+            <span className="label text-xs">Nama Pelanggan *</span>
             <input name="pelanggan" type="text" required defaultValue={job.pelanggan} className="input min-h-10 text-sm" />
           </label>
-          <label className="block">
-            <span className="label text-xs">No. HP</span>
-            <input name="no_hp" type="tel" defaultValue={job.no_hp ?? ""} className="input min-h-10 text-sm" />
-          </label>
-          <label className="block">
-            <span className="label text-xs">Perangkat *</span>
-            <input name="perangkat" type="text" required defaultValue={job.perangkat} className="input min-h-10 text-sm" />
-          </label>
-          <label className="block">
-            <span className="label text-xs">Tarif jasa (Rp)</span>
-            <input
-              name="tarif_jasa"
-              type="number"
-              min={0}
-              required
-              defaultValue={job.tarif_jasa}
-              className="input min-h-10 text-sm"
-            />
+          <IsianTelepon awal={job.no_hp} ringkas />
+          <div className="sm:col-span-2">
+            <IsianPerangkat awal={job.perangkat} ringkas />
+          </div>
+          <IsianRupiah nama="tarif_jasa" label="Tarif Jasa" awal={job.tarif_jasa} readOnly={terkunci} ringkas />
+          <IsianRupiah nama="harga_sparepart" label="Harga Spare Part" awal={job.harga_sparepart} readOnly={terkunci} ringkas />
+          <label className="block sm:col-span-2">
+            <span className="label text-xs">Jadwal Pengambilan</span>
+            <input name="janji_selesai" type="date" defaultValue={job.janji_selesai ?? ""} className="input min-h-10 text-sm" />
           </label>
           <label className="block sm:col-span-2">
             <span className="label text-xs">Kerusakan</span>
             <input name="kerusakan" type="text" defaultValue={job.kerusakan ?? ""} className="input min-h-10 text-sm" />
           </label>
-          <label className="block sm:col-span-2">
-            <span className="label text-xs">Status</span>
-            <select name="status" defaultValue={job.status} className="input min-h-10 text-sm">
-              {(["dikerjakan", "selesai", "dibayar"] as const).map((s) => (
-                <option key={s} value={s}>
-                  {LABEL_STATUS[s]}
-                </option>
-              ))}
-            </select>
-          </label>
+          {terkunci ? (
+            <p className="text-xs text-slate-600 sm:col-span-2">
+              Status {LABEL_STATUS[job.status]}: status dan tagihan tidak bisa diubah karena pemasukannya sudah tercatat.
+            </p>
+          ) : (
+            <label className="block sm:col-span-2">
+              <span className="label text-xs">Status</span>
+              <select name="status" defaultValue={job.status} className="input min-h-10 text-sm">
+                {STATUS_BISA_DIUBAH.map((s) => (
+                  <option key={s} value={s}>
+                    {LABEL_STATUS[s]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
+        <IsianTandaTerima awal={job} ringkas />
 
         {hasilEdit && !hasilEdit.ok && (
           <p role="alert" className="text-xs font-medium text-red-700">
@@ -102,7 +113,7 @@ export function AksiPekerjaan({
             onClick={() => setMode("lihat")}
             className="tombol-garis min-h-10 px-3 text-xs"
           >
-            Batal
+            Tutup
           </button>
         </div>
       </form>
@@ -157,23 +168,30 @@ export function AksiPekerjaan({
   }
 
   return (
-    <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-2.5">
-      <button
-        type="button"
-        onClick={() => setMode("edit")}
-        className="tombol-garis min-h-10 px-3 text-xs whitespace-nowrap"
-      >
-        <Ikon nama="pensil" className="h-3.5 w-3.5" />
-        Edit
-      </button>
-      <button
-        type="button"
-        onClick={() => setMode("hapus")}
-        className="tombol-garis min-h-10 px-3 text-xs text-red-700 ring-red-200 hover:bg-red-50 whitespace-nowrap"
-      >
-        <Ikon nama="hapus" className="h-3.5 w-3.5" />
-        Hapus
-      </button>
-    </div>
+    <>
+      {galatFoto && (
+        <p role="alert" className="text-xs font-medium text-red-700">
+          {PESAN_FOTO_GAGAL}
+        </p>
+      )}
+      <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-2.5">
+        <button
+          type="button"
+          onClick={() => setMode("edit")}
+          className="tombol-garis min-h-10 px-3 text-xs whitespace-nowrap"
+        >
+          <Ikon nama="pensil" className="h-3.5 w-3.5" />
+          Edit
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode("hapus")}
+          className="tombol-garis min-h-10 px-3 text-xs text-red-700 ring-red-200 hover:bg-red-50 whitespace-nowrap"
+        >
+          <Ikon nama="hapus" className="h-3.5 w-3.5" />
+          Hapus
+        </button>
+      </div>
+    </>
   );
 }

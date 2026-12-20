@@ -1,0 +1,27 @@
+# Dependencies & build
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets (API key Gemini, Supabase service role, dll.)
+.env
+.env.*
+!.env.example
+.vercel/
+supabase/.temp/
+
+# Data pribadi anggota tim (KTS, twibbon): jangan sampai ter-push ke GitHub
+docs/admin/
+
+# Claude Code: pengaturan lokal per orang
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
