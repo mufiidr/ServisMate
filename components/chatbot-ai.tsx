@@ -277,11 +277,7 @@ export function ChatbotAi() {
                   <div className="rounded-2xl rounded-bl-sm bg-white p-3.5 text-sm leading-relaxed text-slate-700 ring-1 ring-brand/10">
                     <p className="font-semibold text-brand">Halo! Saya Asisten AI ServisMate.</p>
                     <p className="mt-1">
-<<<<<<< HEAD
                       Saya bisa mengecek data usaha Anda secara rinci: daftar pelanggan (aktif, selesai, lunas, batal), piutang, utang per toko, riwayat transaksi, stok spare part, hingga klaim garansi. Tanya apa saja atau pilih analisis cepat di bawah:
-=======
-                      Saya membaca ringkasan usaha Anda: uang masuk/keluar, keuntungan, piutang, pekerjaan aktif, dan stok spare part. Tanya apa saja atau pilih analisis cepat di bawah:
->>>>>>> 2ccba9fbb19176ebfbaf550621532ade95cb6784
                     </p>
                   </div>
 
