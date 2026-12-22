@@ -31,6 +31,12 @@
 - [x] 7.3 Satukan komponen profil menjadi satu form dengan satu tombol "Simpan profil". Test render: tepat satu tombol submit di form profil dan "Keluar" di luar form.
 - [x] 7.4 Verifikasi di viewport 375 px dan desktop: atur foto (geser, zoom, batal, pakai), satu tombol simpan, dan pesan error.
 
+## 8. Revisi: Email di kartu Biodata, Keamanan disimpan terpisah
+
+- [x] 8.1 Pecah `simpanProfil` menjadi `simpanProfil` (biodata, foto, email) dan `ubahKeamanan` (username, password) (design §9). Test: masing-masing tidak menyentuh isian milik yang lain, password lama salah tidak mengubah username.
+- [x] 8.2 Gabungkan isian email ke kartu "Biodata"; kartu "Keamanan" menjadi form sendiri dengan tombol "Ubah Username dan Password". Test render: dua form, masing-masing satu tombol submit.
+- [x] 8.3 Verifikasi di viewport 375 px.
+
 ## 5. Setelan dan deploy
 
 - [ ] 5.1 Pastikan `SUPABASE_SERVICE_ROLE_KEY` ada di env Vercel production (pemilik proyek). Verifikasi: membuat akun di preview berhasil.

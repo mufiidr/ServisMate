@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Profil } from "@/lib/data";
 
 vi.mock("@/app/atur/aksi-akun", () => ({ daftarAkun: vi.fn(), masukAkun: vi.fn(), keluarAkun: vi.fn() }));
-vi.mock("@/app/akun/aksi-profil", () => ({ simpanProfil: vi.fn() }));
+vi.mock("@/app/akun/aksi-profil", () => ({ simpanProfil: vi.fn(), ubahKeamanan: vi.fn() }));
 const { ProfilAkun } = await import("./profil-akun");
 
 const dasar: Profil = {
@@ -14,14 +14,20 @@ const html = (p: Partial<Profil>, pesan?: { pesan: string; ok?: boolean }) =>
   renderToStaticMarkup(<ProfilAkun profil={{ ...dasar, ...p }} pesan={pesan} />);
 
 describe("ProfilAkun", () => {
-  it("satu form dengan tepat satu tombol simpan; Keluar di luar form", () => {
+  it("dua form: profil (biodata + email) dan keamanan, masing-masing satu tombol; Keluar di luar", () => {
     const h = html({});
-    const isiForm = h.match(/<form[^>]*>([\s\S]*)<\/form>/)?.[1] ?? "";
-    expect(isiForm.match(/type="submit"/g)).toHaveLength(1);
-    expect(isiForm).toContain(">Simpan profil</button>");
-    expect(h.match(/Simpan/g)).toHaveLength(1);
-    expect(isiForm).not.toContain("Keluar");
-    expect(h.split("</form>")[1]).toContain(">Keluar</button>");
+    const [profil, keamanan] = [...h.matchAll(/<form[^>]*>([\s\S]*?)<\/form>/g)].map((m) => m[1]);
+    expect(profil.match(/type="submit"/g)).toHaveLength(1);
+    expect(profil).toContain(">Simpan profil</button>");
+    expect(profil).toContain(">Nama lengkap<input");
+    expect(profil).toContain(`name="email"`);
+    expect(profil).not.toContain(`name="username"`);
+    expect(keamanan.match(/type="submit"/g)).toHaveLength(1);
+    expect(keamanan).toContain(">Ubah Username dan Password</button>");
+    expect(keamanan).toContain(`name="password_lama"`);
+    expect(keamanan).not.toContain(`name="nama_lengkap"`);
+    expect(h.split("</form>").at(-1)).toContain(">Keluar</button>");
+    expect(h).not.toContain(`id="judul-email"`);
   });
 
   it("menampilkan @username, inisial, semua bagian dan isian", () => {
