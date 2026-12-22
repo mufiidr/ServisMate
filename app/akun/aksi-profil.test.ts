@@ -95,7 +95,7 @@ describe("simpan", () => {
   it("profil sekaligus: biodata, foto, lalu email", async () => {
     sesi.updateUser.mockResolvedValue({ data: { user: { email: "andi_servis@servismate.vercel.app", new_email: "andi@gmail.com" } }, error: null });
     const hasil = await kirim({ nama_lengkap: "Andi", email: "Andi@Gmail.com", foto: new Blob(["x"], { type: "image/jpeg" }) });
-    expect(hasil).toEqual({ pesan: "Profil tersimpan. Cek email andi@gmail.com untuk konfirmasi.", ok: true });
+    expect(hasil).toEqual({ pesan: "Profil tersimpan. Cek emailmu untuk konfirmasi.", ok: true });
     expect(sesi.unggah).toHaveBeenCalledWith("u1/avatar", expect.any(Blob), { upsert: true, contentType: "image/jpeg" });
     expect(sesi.ubahProfil).toHaveBeenCalledWith({ foto_path: "u1/avatar" }, "user_id", "u1");
     expect(sesi.updateUser).toHaveBeenCalledWith({ email: "andi@gmail.com" }, { emailRedirectTo: "https://servismate.vercel.app/auth/konfirmasi" });

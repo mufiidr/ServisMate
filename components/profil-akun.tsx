@@ -169,6 +169,30 @@ function KepalaProfil({ profil, foto, hapus, onFoto, onHapus }: {
   );
 }
 
+const LENCANA = "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1";
+
+/** Alamat yang masih menunggu konfirmasi sengaja tidak ditampilkan (spec: Email opsional dengan verifikasi). */
+function StatusEmail({ email, menunggu }: { email: string | null; menunggu: boolean }) {
+  return (
+    <div className="space-y-2 rounded-xl bg-slate-50 p-3 text-sm text-slate-700 ring-1 ring-slate-100">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-slate-700">Email</p>
+        {email ? (
+          <span className={`${LENCANA} bg-emerald-50 text-emerald-700 ring-emerald-200`}>Terverifikasi</span>
+        ) : menunggu ? (
+          <span className={`${LENCANA} bg-amber-50 text-amber-800 ring-amber-200`}>Menunggu konfirmasi</span>
+        ) : null}
+      </div>
+      {email ? <p className="break-all font-medium">{email}</p> : !menunggu && <p className="text-slate-500">Belum ada email</p>}
+      {menunggu && (
+        <p className="text-xs text-amber-800">
+          {email ? "Email baru menunggu konfirmasi. " : ""}Buka kotak masuk emailmu dan klik link konfirmasi.
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Bagian({ judul, children }: { judul: string; children: React.ReactNode }) {
   const id = `judul-${judul.toLowerCase()}`;
   return (
@@ -196,15 +220,26 @@ function kosongkan(form: HTMLFormElement | null, nama: string[]) {
 
 /** Username dan password disimpan terpisah dari profil (spec: Dua tombol simpan di profil). */
 function KartuKeamanan({ username }: { username: string }) {
-  const form = useRef<HTMLFormElement>(null);
+  const [buka, setBuka] = useState(false);
   const [hasil, kirim, sibuk] = useActionState(async (prev: HasilProfil, fd: FormData) => {
     const r = await ubahKeamanan(prev, fd);
-    if (r?.ok) kosongkan(form.current, ["password_baru", "password_lama"]);
+    if (r?.ok) setBuka(false);
     return r;
   }, null);
 
+  if (!buka) {
+    return (
+      <Bagian judul="Keamanan">
+        {hasil?.ok && <Pesan hasil={hasil} />}
+        <button type="button" onClick={() => setBuka(true)} aria-expanded={false} className="tombol-garis min-h-11 w-full px-4 text-sm">
+          Ubah Username dan Password
+        </button>
+      </Bagian>
+    );
+  }
+
   return (
-    <form ref={form} onSubmit={(e) => kirimForm(e, kirim)}>
+    <form onSubmit={(e) => kirimForm(e, kirim)}>
       <Bagian judul="Keamanan">
         <Isian
           label="Username"
@@ -225,10 +260,15 @@ function KartuKeamanan({ username }: { username: string }) {
           bantuan="Kosongkan bila tidak ingin mengganti password."
         />
         <Isian label="Password lama" name="password_lama" type="password" maxLength={72} autoComplete="current-password" bantuan="Wajib diisi hanya bila mengganti password." />
-        <Pesan hasil={hasil} />
-        <button type="submit" disabled={sibuk} className="tombol-garis min-h-11 w-full px-4 text-sm disabled:opacity-60">
-          {sibuk ? "Menyimpan…" : "Ubah Username dan Password"}
-        </button>
+        {!hasil?.ok && <Pesan hasil={hasil} />}
+        <div className="flex gap-2">
+          <button type="submit" disabled={sibuk} className="tombol-utama min-h-11 flex-1 px-4 text-sm disabled:opacity-60">
+            {sibuk ? "Menyimpan…" : "Simpan"}
+          </button>
+          <button type="button" onClick={() => setBuka(false)} disabled={sibuk} className="tombol-garis min-h-11 flex-1 px-4 text-sm disabled:opacity-60">
+            Batal
+          </button>
+        </div>
       </Bagian>
     </form>
   );
@@ -286,20 +326,7 @@ export function ProfilAkun({ profil, pesan }: { profil: Profil; pesan?: HasilPro
           <Isian label="Nama usaha/bengkel" name="nama_usaha" defaultValue={profil.nama_usaha} maxLength={80} autoComplete="organization" />
           <Isian label="No. HP/WhatsApp" name="no_hp" defaultValue={profil.no_hp} maxLength={20} inputMode="tel" autoComplete="tel" />
           <Isian label="Alamat usaha" name="alamat" defaultValue={profil.alamat} maxLength={200} autoComplete="street-address" />
-          <div className="space-y-1 border-t border-slate-100 pt-3 text-sm text-slate-700">
-            <p className="text-xs font-semibold text-slate-700">Email</p>
-            {profil.email ? (
-              <p className="flex flex-wrap items-center gap-2 break-all">
-                {profil.email}
-                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                  Terverifikasi
-                </span>
-              </p>
-            ) : (
-              <p>Belum ada email</p>
-            )}
-            {profil.emailMenunggu && <p className="break-all text-xs text-amber-700">Menunggu konfirmasi: {profil.emailMenunggu}</p>}
-          </div>
+          <StatusEmail email={profil.email} menunggu={!!profil.emailMenunggu} />
           <Isian
             label={profil.email ? "Email baru" : "Email"}
             name="email"

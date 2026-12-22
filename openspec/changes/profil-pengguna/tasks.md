@@ -37,6 +37,12 @@
 - [x] 8.2 Gabungkan isian email ke kartu "Biodata"; kartu "Keamanan" menjadi form sendiri dengan tombol "Ubah Username dan Password". Test render: dua form, masing-masing satu tombol submit.
 - [x] 8.3 Verifikasi di viewport 375 px.
 
+## 9. Revisi: email menunggu disembunyikan, Keamanan buka-tutup
+
+- [x] 9.1 Status email menunggu hanya menampilkan label "Menunggu konfirmasi" tanpa alamat; pesan simpan menjadi "Profil tersimpan. Cek emailmu untuk konfirmasi.". Test render dan aksi.
+- [x] 9.2 Kartu Keamanan tertutup sampai "Ubah Username dan Password" ditekan; berisi "Simpan" dan "Batal", tertutup lagi setelah berhasil. Test render: isian keamanan tidak ada saat awal.
+- [x] 9.3 Verifikasi di viewport 375 px.
+
 ## 5. Setelan dan deploy
 
 - [ ] 5.1 Pastikan `SUPABASE_SERVICE_ROLE_KEY` ada di env Vercel production (pemilik proyek). Verifikasi: membuat akun di preview berhasil.

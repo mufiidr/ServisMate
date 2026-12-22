@@ -14,20 +14,16 @@ const html = (p: Partial<Profil>, pesan?: { pesan: string; ok?: boolean }) =>
   renderToStaticMarkup(<ProfilAkun profil={{ ...dasar, ...p }} pesan={pesan} />);
 
 describe("ProfilAkun", () => {
-  it("dua form: profil (biodata + email) dan keamanan, masing-masing satu tombol; Keluar di luar", () => {
+  it("form profil (biodata + email) dengan satu tombol; Keamanan tertutup sampai dibuka; Keluar di luar form", () => {
     const h = html({});
-    const [profil, keamanan] = [...h.matchAll(/<form[^>]*>([\s\S]*?)<\/form>/g)].map((m) => m[1]);
-    expect(profil.match(/type="submit"/g)).toHaveLength(1);
-    expect(profil).toContain(">Simpan profil</button>");
-    expect(profil).toContain(">Nama lengkap<input");
-    expect(profil).toContain(`name="email"`);
-    expect(profil).not.toContain(`name="username"`);
-    expect(keamanan.match(/type="submit"/g)).toHaveLength(1);
-    expect(keamanan).toContain(">Ubah Username dan Password</button>");
-    expect(keamanan).toContain(`name="password_lama"`);
-    expect(keamanan).not.toContain(`name="nama_lengkap"`);
+    const forms = [...h.matchAll(/<form[^>]*>([\s\S]*?)<\/form>/g)].map((m) => m[1]);
+    expect(forms).toHaveLength(1);
+    expect(forms[0].match(/type="submit"/g)).toHaveLength(1);
+    expect(forms[0]).toContain(">Simpan profil</button>");
+    expect(forms[0]).toContain(`name="email"`);
+    expect(h).toContain(">Ubah Username dan Password</button>");
+    for (const n of ["username", "password_baru", "password_lama"]) expect(h).not.toContain(`name="${n}"`);
     expect(h.split("</form>").at(-1)).toContain(">Keluar</button>");
-    expect(h).not.toContain(`id="judul-email"`);
   });
 
   it("menampilkan @username, inisial, semua bagian dan isian", () => {
@@ -35,17 +31,23 @@ describe("ProfilAkun", () => {
     expect(h).toContain("@andi_servis");
     expect(h).toContain(">AS</span>");
     for (const t of ["Biodata", "Email", "Keamanan", "Ganti foto"]) expect(h).toContain(t);
-    for (const l of ["Nama lengkap", "Nama usaha/bengkel", "No. HP/WhatsApp", "Alamat usaha", "Username", "Password baru", "Password lama"]) {
+    for (const l of ["Nama lengkap", "Nama usaha/bengkel", "No. HP/WhatsApp", "Alamat usaha", "Email"]) {
       expect(h).toContain(`>${l}<input`);
     }
-    expect(h).toMatch(/name="username"[^>]*value="andi_servis"|value="andi_servis"[^>]*name="username"/);
     expect(h).not.toContain("Hapus foto");
     expect(h).not.toContain("Buat akun");
   });
 
   it("status email: kosong, menunggu, dan terverifikasi", () => {
     expect(html({})).toContain("Belum ada email");
-    expect(html({ emailMenunggu: "andi@gmail.com" })).toContain("Menunggu konfirmasi: andi@gmail.com");
+    const menunggu = html({ emailMenunggu: "andi@gmail.com" });
+    expect(menunggu).toContain("Menunggu konfirmasi");
+    expect(menunggu).not.toContain("andi@gmail.com");
+    expect(menunggu).not.toContain("Belum ada email");
+    const ganti = html({ email: "lama@gmail.com", emailMenunggu: "baru@gmail.com" });
+    expect(ganti).toContain("lama@gmail.com");
+    expect(ganti).toContain("Email baru menunggu konfirmasi");
+    expect(ganti).not.toContain("baru@gmail.com");
     const terverifikasi = html({ email: "andi@gmail.com" });
     expect(terverifikasi).toContain("Terverifikasi");
     expect(terverifikasi).toContain(">Email baru<input");
