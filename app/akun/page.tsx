@@ -1,25 +1,49 @@
 import { Suspense } from "react";
 import { PanelAkun } from "@/components/panel-akun";
+import { ProfilAkun } from "@/components/profil-akun";
 import { Judul, Memuat } from "@/components/umum";
-import { statusAkun } from "@/lib/data";
+import { profilSaya, statusAkun } from "@/lib/data";
 
 export const metadata = { title: "Akun" };
 
-export default function AkunPage() {
+const PESAN_EMAIL = {
+  ok: { pesan: "Email terverifikasi.", ok: true },
+  gagal: { pesan: "Link konfirmasi tidak valid atau sudah kedaluwarsa." },
+} as const;
+
+export default function AkunPage({ searchParams }: PageProps<"/akun">) {
   return (
     <div className="mx-auto w-full max-w-sm space-y-5">
-      <Judul sub="Simpan data kamu ke akun supaya aman dan bisa dibuka di HP lain">Akun</Judul>
-      <Suspense fallback={<Memuat baris={3} />}>
-        <IsiAkun />
+      <Suspense fallback={<Memuat baris={4} />}>
+        <IsiAkun searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function IsiAkun() {
-  const status = await statusAkun();
+async function IsiAkun({ searchParams }: Pick<PageProps<"/akun">, "searchParams">) {
+  const [status, profil, { email }] = await Promise.all([statusAkun(), profilSaya(), searchParams]);
   if (!status) {
-    return <p className="kartu text-sm text-slate-600">Akun belum tersedia di mode penyimpanan lokal.</p>;
+    return (
+      <>
+        <Judul>Akun</Judul>
+        <p className="kartu text-sm text-slate-600">Akun belum tersedia di mode penyimpanan lokal.</p>
+      </>
+    );
   }
-  return <PanelAkun status={status} />;
+  if (!status.anonim && profil) {
+    const pesan = email === "ok" || email === "gagal" ? PESAN_EMAIL[email] : null;
+    return (
+      <>
+        <Judul sub="Lengkapi profil dan atur keamanan akunmu">Profil</Judul>
+        <ProfilAkun profil={profil} pesan={pesan} />
+      </>
+    );
+  }
+  return (
+    <>
+      <Judul sub="Simpan data kamu ke akun supaya aman dan bisa dibuka di HP lain">Akun</Judul>
+      <PanelAkun />
+    </>
+  );
 }
