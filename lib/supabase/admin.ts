@@ -7,7 +7,8 @@ export const PESAN_KUNCI_ADMIN_KOSONG = "SUPABASE_SERVICE_ROLE_KEY belum diisi."
 
 /**
  * Client service role: melewati RLS, membaca data semua pengguna.
- * Hanya untuk tugas latar belakang yang sudah dijaga CRON_SECRET (spec ringkasan-mingguan).
+ * Dipakai tugas latar belakang yang dijaga CRON_SECRET (spec ringkasan-mingguan) dan aksi akun di server
+ * (spec profil-pengguna), yang selalu memakai uid dari sesi pengguna sendiri, tidak pernah dari input form.
  */
 export function supabaseAdmin() {
   if (!supabaseAktif()) return createMockSupabaseServer(null) as unknown as ReturnType<typeof createClient>;

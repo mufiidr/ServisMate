@@ -2,6 +2,7 @@ import "server-only";
 import type { Pekerjaan, PemakaianStok, StatusPekerjaan, TransaksiRingkas } from "./domain/pekerjaan";
 import type { Pilihan } from "./agent/agen";
 import { usernameDariEmail } from "./domain/akun";
+import { emailInternal, type Biodata } from "./domain/profil";
 import { supabaseAktif } from "./supabase/konfig";
 import { denganPengguna } from "./supabase/server";
 
@@ -221,9 +222,9 @@ export async function ringkasanMingguanTerakhir(): Promise<RingkasanMingguan | n
   return data as RingkasanMingguan | null;
 }
 
-export type StatusAkun = { anonim: boolean; username: string | null };
+export type StatusAkun = { anonim: boolean };
 
-/** Status akun untuk kartu "Amankan data kamu", atau null bila tidak ada akun sungguhan (spec akun-pengguna). */
+/** Status akun untuk ajakan buat akun, atau null bila tidak ada akun sungguhan (spec akun-pengguna). */
 export async function statusAkun(): Promise<StatusAkun | null> {
   if (!supabaseAktif()) return null;
   const { supabase } = await denganPengguna();
@@ -232,7 +233,45 @@ export async function statusAkun(): Promise<StatusAkun | null> {
   const { data } = await supabase.auth.getClaims();
   const klaim = data?.claims;
   if (!klaim?.sub) return null;
-  // Akun permanen selalu punya email (internal); sesi anonim tidak.
-  const email = typeof klaim.email === "string" ? klaim.email : "";
-  return email ? { anonim: false, username: usernameDariEmail(email) } : { anonim: true, username: null };
+  // Akun permanen selalu punya email (internal atau asli); sesi anonim tidak.
+  return { anonim: !(typeof klaim.email === "string" && klaim.email) };
+}
+
+export type Profil = Biodata & {
+  username: string;
+  /** Email asli yang sudah terverifikasi, null bila login masih memakai email internal. */
+  email: string | null;
+  /** Email yang menunggu link konfirmasi diklik. */
+  emailMenunggu: string | null;
+  fotoUrl: string | null;
+};
+
+/** Profil pengguna yang sudah masuk untuk halaman /akun, atau null (spec profil-pengguna). */
+export async function profilSaya(): Promise<Profil | null> {
+  if (!supabaseAktif()) return null;
+  const { supabase } = await denganPengguna();
+  if (!supabaseAktif()) return null;
+  const { data: u } = await supabase.auth.getUser();
+  const user = u.user;
+  if (!user?.email) return null;
+  const { data: p } = await supabase
+    .from("profiles")
+    .select("username, nama_lengkap, nama_usaha, no_hp, alamat, foto_path")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  let fotoUrl: string | null = null;
+  if (p?.foto_path) {
+    const { data: tanda } = await supabase.storage.from("avatar").createSignedUrl(p.foto_path, 3600);
+    fotoUrl = tanda?.signedUrl ?? null;
+  }
+  return {
+    username: p?.username ?? usernameDariEmail(user.email),
+    nama_lengkap: p?.nama_lengkap ?? null,
+    nama_usaha: p?.nama_usaha ?? null,
+    no_hp: p?.no_hp ?? null,
+    alamat: p?.alamat ?? null,
+    email: emailInternal(user.email) ? null : user.email,
+    emailMenunggu: user.new_email ?? null,
+    fotoUrl,
+  };
 }

@@ -2,31 +2,33 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/app/atur/aksi-akun", () => ({ daftarAkun: vi.fn(), masukAkun: vi.fn(), keluarAkun: vi.fn() }));
-const { PanelAkun } = await import("./panel-akun");
+const { PanelAkun, TombolKeluar } = await import("./panel-akun");
 
-const html = (props: Parameters<typeof PanelAkun>[0]) => renderToStaticMarkup(<PanelAkun {...props} />);
+const isian = (h: string, label: string) => h.match(new RegExp(`<label[^>]*>${label}(<input[^>]*>)`))?.[1] ?? "";
 
 describe("PanelAkun", () => {
-  it("anonim menampilkan form buat akun", () => {
-    const h = html({ status: { anonim: true, username: null } });
+  it("menampilkan form buat akun tanpa email", () => {
+    const h = renderToStaticMarkup(<PanelAkun />);
     expect(h).toContain("Amankan data kamu");
     expect(h).toContain("Data kamu saat ini hanya tersimpan di HP ini. Buat akun supaya tidak hilang dan bisa dibuka di HP lain.");
-    const isian = (label: string) => h.match(new RegExp(`<label[^>]*>${label}(<input[^>]*>)`))?.[1] ?? "";
-    expect(isian("Username")).toContain('name="username"');
-    expect(isian("Password")).toContain('name="password"');
-    expect(isian("Password")).toContain('type="password"');
-    expect(isian("Password")).toContain('autoComplete="new-password"');
+    expect(isian(h, "Username")).toContain('name="username"');
+    expect(isian(h, "Password")).toContain('type="password"');
+    expect(isian(h, "Password")).toContain('autoComplete="new-password"');
+    expect(h).not.toMatch(/type="email"|>Email</);
     expect(h).toContain("Buat akun");
     expect(h).toContain("Sudah punya akun? Masuk");
     expect(h).not.toContain('role="alert"');
   });
 
-  it("sudah masuk menampilkan username dan tombol Keluar", () => {
-    const h = html({ status: { anonim: false, username: "andi_servis" } });
-    expect(h).toContain("Masuk sebagai <strong");
-    expect(h).toContain("andi_servis");
-    expect(h).toContain("Keluar");
-    expect(h).not.toContain("Buat akun");
-    expect(h).not.toContain('name="password"');
+  it("form masuk menerima username atau email", () => {
+    const h = renderToStaticMarkup(<PanelAkun awal="masuk" />);
+    expect(isian(h, "Username atau email")).toContain('name="username"');
+    expect(isian(h, "Username atau email")).toContain('maxLength="254"');
+    expect(isian(h, "Password")).toContain('autoComplete="current-password"');
+    expect(h).toContain("Catatan yang dibuat di HP ini sebelum masuk tidak akan ikut pindah.");
+  });
+
+  it("tombol Keluar tampil sebelum konfirmasi", () => {
+    expect(renderToStaticMarkup(<TombolKeluar />)).toContain(">Keluar</button>");
   });
 });

@@ -4,9 +4,8 @@ import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { daftarAkun, keluarAkun, masukAkun, type HasilAkun } from "@/app/atur/aksi-akun";
 import { Ikon } from "@/components/ikon";
-import type { StatusAkun } from "@/lib/data";
 
-function TombolKirim({ children, className = "tombol-utama" }: { children: string; className?: string }) {
+export function TombolKirim({ children, className = "tombol-utama" }: { children: string; className?: string }) {
   const { pending } = useFormStatus();
   return (
     <button type="submit" disabled={pending} className={`${className} min-h-11 px-4 text-sm disabled:opacity-60`}>
@@ -15,8 +14,15 @@ function TombolKirim({ children, className = "tombol-utama" }: { children: strin
   );
 }
 
-function Pesan({ hasil }: { hasil: HasilAkun }) {
+export function Pesan({ hasil }: { hasil: (HasilAkun & { ok?: boolean }) | null }) {
   if (!hasil) return null;
+  if (hasil.ok) {
+    return (
+      <p role="status" className="rounded-xl bg-emerald-50 p-3 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200">
+        {hasil.pesan}
+      </p>
+    );
+  }
   return (
     <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700 ring-1 ring-red-200">
       {hasil.pesan}
@@ -29,7 +35,7 @@ function Isian({ mode, username }: { mode: "daftar" | "masuk"; username?: string
   return (
     <div className="space-y-2">
       <label className="block text-xs font-semibold text-slate-700">
-        Username
+        {mode === "masuk" ? "Username atau email" : "Username"}
         <input
           name="username"
           defaultValue={username}
@@ -37,7 +43,7 @@ function Isian({ mode, username }: { mode: "daftar" | "masuk"; username?: string
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
-          maxLength={20}
+          maxLength={mode === "masuk" ? 254 : 20}
           className={kelas}
         />
       </label>
@@ -56,44 +62,34 @@ function Isian({ mode, username }: { mode: "daftar" | "masuk"; username?: string
   );
 }
 
-function SudahMasuk({ username }: { username: string }) {
+/** Keluar dengan konfirmasi di tempat, karena tidak ada komponen dialog. */
+export function TombolKeluar() {
   const [konfirmasi, setKonfirmasi] = useState(false);
+  if (!konfirmasi) {
+    return (
+      <button type="button" onClick={() => setKonfirmasi(true)} className="tombol-garis min-h-11 w-full px-4 text-sm">
+        Keluar
+      </button>
+    );
+  }
   return (
-    <section className="kartu space-y-3" aria-label="Status akun">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand">
-            <Ikon nama="cek" className="h-5 w-5" />
-          </span>
-          <p className="min-w-0 break-words text-sm text-slate-700">
-            Masuk sebagai <strong className="text-brand">{username}</strong>
-          </p>
-        </div>
-        {!konfirmasi && (
-          <button type="button" onClick={() => setKonfirmasi(true)} className="tombol-garis min-h-11 shrink-0 px-4 text-sm">
-            Keluar
-          </button>
-        )}
+    <div className="space-y-2 rounded-xl bg-latar p-3 ring-1 ring-brand/10">
+      <p className="text-xs text-slate-700">Setelah keluar, HP ini kembali kosong sampai kamu masuk lagi. Lanjutkan?</p>
+      <div className="flex flex-wrap gap-2">
+        <form action={keluarAkun}>
+          <TombolKirim>Ya, keluar</TombolKirim>
+        </form>
+        <button type="button" onClick={() => setKonfirmasi(false)} className="tombol-garis min-h-11 px-4 text-sm">
+          Batal
+        </button>
       </div>
-      {konfirmasi && (
-        <div className="space-y-2 rounded-xl bg-latar p-3 ring-1 ring-brand/10">
-          <p className="text-xs text-slate-700">Setelah keluar, HP ini kembali kosong sampai kamu masuk lagi. Lanjutkan?</p>
-          <div className="flex flex-wrap gap-2">
-            <form action={keluarAkun}>
-              <TombolKirim>Ya, keluar</TombolKirim>
-            </form>
-            <button type="button" onClick={() => setKonfirmasi(false)} className="tombol-garis min-h-11 px-4 text-sm">
-              Batal
-            </button>
-          </div>
-        </div>
-      )}
-    </section>
+    </div>
   );
 }
 
-function Anonim() {
-  const [mode, setMode] = useState<"daftar" | "masuk">("daftar");
+/** Form buat akun dan masuk bagi pengguna anonim (spec akun-pengguna, profil-pengguna). */
+export function PanelAkun({ awal = "daftar" }: { awal?: "daftar" | "masuk" }) {
+  const [mode, setMode] = useState<"daftar" | "masuk">(awal);
   const [hasilDaftar, kirimDaftar] = useActionState(daftarAkun, null);
   const [hasilMasuk, kirimMasuk] = useActionState(masukAkun, null);
 
@@ -144,9 +140,4 @@ function Anonim() {
       )}
     </section>
   );
-}
-
-/** Kartu akun di halaman Atur: buat akun, masuk, atau keluar (spec akun-pengguna). */
-export function PanelAkun({ status }: { status: StatusAkun }) {
-  return status.anonim || !status.username ? <Anonim /> : <SudahMasuk username={status.username} />;
 }
