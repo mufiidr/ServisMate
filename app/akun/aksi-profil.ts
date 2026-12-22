@@ -27,17 +27,11 @@ async function sesiAkun(): Promise<Sesi | null> {
   return { supabase, uid, email };
 }
 
-/** Semua isian divalidasi dulu supaya satu isian salah tidak menyimpan sebagian (spec: Satu tombol simpan profil). */
-type FormProfil = {
-  biodata: Biodata;
-  username: string;
-  email: string | null;
-  password: { baru: string; lama: string } | null;
-  foto: Blob | null;
-  hapusFoto: boolean;
-};
+/** Semua isian satu form divalidasi dulu supaya satu isian salah tidak menyimpan sebagian (spec: Dua tombol simpan di profil). */
+type FormProfil = { biodata: Biodata; email: string | null; foto: Blob | null; hapusFoto: boolean };
+type FormKeamanan = { username: string; password: { baru: string; lama: string } | null };
 
-function bacaForm(fd: FormData): { galat: string } | FormProfil {
+function bacaProfil(fd: FormData): { galat: string } | FormProfil {
   const biodata = SkemaBiodata.safeParse({
     nama_lengkap: teks(fd, "nama_lengkap"),
     nama_usaha: teks(fd, "nama_usaha"),
@@ -45,27 +39,31 @@ function bacaForm(fd: FormData): { galat: string } | FormProfil {
     alamat: teks(fd, "alamat"),
   });
   if (!biodata.success) return { galat: biodata.error.issues[0].message };
-  const username = SkemaAkun.shape.username.safeParse(teks(fd, "username"));
-  if (!username.success) return { galat: username.error.issues[0].message };
   let email: string | null = null;
   if (teks(fd, "email").trim()) {
     const e = SkemaEmail.safeParse(teks(fd, "email"));
     if (!e.success) return { galat: e.error.issues[0].message };
     email = e.data;
   }
-  let password: { baru: string; lama: string } | null = null;
+  const isiFoto = fd.get("foto");
+  const foto = isiFoto instanceof Blob && isiFoto.size > 0 ? isiFoto : null;
+  if (foto && (!TIPE_FOTO.includes(foto.type) || foto.size > 1024 * 1024)) {
+    return { galat: "Foto harus JPG, PNG, atau WebP dan maksimal 1 MB." };
+  }
+  return { biodata: biodata.data, email, foto, hapusFoto: teks(fd, "hapus_foto") === "1" };
+}
+
+function bacaKeamanan(fd: FormData): { galat: string } | FormKeamanan {
+  const username = SkemaAkun.shape.username.safeParse(teks(fd, "username"));
+  if (!username.success) return { galat: username.error.issues[0].message };
+  let password: FormKeamanan["password"] = null;
   if (teks(fd, "password_baru")) {
     const p = SkemaPasswordBaru.safeParse(teks(fd, "password_baru"));
     if (!p.success) return { galat: p.error.issues[0].message };
     if (!teks(fd, "password_lama")) return { galat: "Password lama salah." };
     password = { baru: p.data, lama: teks(fd, "password_lama") };
   }
-  const isiFoto = fd.get("foto");
-  const foto = isiFoto instanceof Blob && isiFoto.size > 0 ? isiFoto : null;
-  if (foto && (!TIPE_FOTO.includes(foto.type) || foto.size > 1024 * 1024)) {
-    return { galat: "Foto harus JPG, PNG, atau WebP dan maksimal 1 MB." };
-  }
-  return { biodata: biodata.data, username: username.data, email, password, foto, hapusFoto: teks(fd, "hapus_foto") === "1" };
+  return { username: username.data, password };
 }
 
 /** Username baru di profil; email login ikut diganti bila masih internal (design §5). */
@@ -115,9 +113,35 @@ async function simpanEmail(sesi: Sesi, email: string): Promise<HasilProfil> {
   return null;
 }
 
-/** Satu aksi untuk seluruh form profil; urutan langkah di design profil-pengguna §9. */
+/** Form profil: biodata, foto, lalu email paling akhir karena mengirim surat (design §9). */
 export async function simpanProfil(_prev: HasilProfil, fd: FormData): Promise<HasilProfil> {
-  const form = bacaForm(fd);
+  const form = bacaProfil(fd);
+  if ("galat" in form) return { pesan: form.galat };
+  try {
+    const sesi = await sesiAkun();
+    if (!sesi) return GAGAL;
+    const biodata = await sesi.supabase
+      .from("profiles")
+      .update({ ...form.biodata, updated_at: new Date().toISOString() })
+      .eq("user_id", sesi.uid);
+    if (biodata.error) return GAGAL;
+    const gagalFoto = await simpanFoto(sesi, form.foto, form.hapusFoto);
+    if (gagalFoto) return selesai(gagalFoto);
+    const emailBaru = form.email && form.email !== sesi.email ? form.email : null;
+    if (emailBaru) {
+      const gagal = await simpanEmail(sesi, emailBaru);
+      if (gagal) return selesai(gagal);
+      return selesai({ pesan: `Profil tersimpan. Cek email ${emailBaru} untuk konfirmasi.`, ok: true });
+    }
+    return selesai({ pesan: "Profil tersimpan.", ok: true });
+  } catch {
+    return GAGAL;
+  }
+}
+
+/** Form keamanan: verifikasi password lama dulu, lalu username dan password (design §9). */
+export async function ubahKeamanan(_prev: HasilProfil, fd: FormData): Promise<HasilProfil> {
+  const form = bacaKeamanan(fd);
   if ("galat" in form) return { pesan: form.galat };
   try {
     const sesi = await sesiAkun();
@@ -127,27 +151,10 @@ export async function simpanProfil(_prev: HasilProfil, fd: FormData): Promise<Ha
       const cek = await sesi.supabase.auth.signInWithPassword({ email: sesi.email, password: form.password.lama });
       if (cek.error) return cek.error.code === "invalid_credentials" ? { pesan: "Password lama salah." } : GAGAL;
     }
-    const biodata = await sesi.supabase
-      .from("profiles")
-      .update({ ...form.biodata, updated_at: new Date().toISOString() })
-      .eq("user_id", sesi.uid);
-    if (biodata.error) return GAGAL;
-    const langkah = [
-      () => simpanUsername(sesi, form.username),
-      () => simpanFoto(sesi, form.foto, form.hapusFoto),
-      async () => (form.password && (await sesi.supabase.auth.updateUser({ password: form.password.baru })).error ? GAGAL : null),
-    ];
-    for (const jalan of langkah) {
-      const gagal = await jalan();
-      if (gagal) return selesai(gagal);
-    }
-    const emailBaru = form.email && form.email !== sesi.email ? form.email : null;
-    if (emailBaru) {
-      const gagal = await simpanEmail(sesi, emailBaru);
-      if (gagal) return selesai(gagal);
-      return selesai({ pesan: `Profil tersimpan. Cek email ${emailBaru} untuk konfirmasi.`, ok: true });
-    }
-    return selesai({ pesan: "Profil tersimpan.", ok: true });
+    const gagalUsername = await simpanUsername(sesi, form.username);
+    if (gagalUsername) return selesai(gagalUsername);
+    if (form.password && (await sesi.supabase.auth.updateUser({ password: form.password.baru })).error) return selesai(GAGAL);
+    return selesai({ pesan: "Username dan password tersimpan.", ok: true });
   } catch {
     return GAGAL;
   }

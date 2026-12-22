@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState, startTransition } from "react";
 import Cropper, { type Area } from "react-easy-crop";
-import { simpanProfil, type HasilProfil } from "@/app/akun/aksi-profil";
+import { simpanProfil, ubahKeamanan, type HasilProfil } from "@/app/akun/aksi-profil";
 import { Pesan, TombolKeluar } from "@/components/panel-akun";
 import type { Profil } from "@/lib/data";
 import { potongGambar } from "@/lib/foto";
@@ -179,7 +179,62 @@ function Bagian({ judul, children }: { judul: string; children: React.ReactNode 
   );
 }
 
-/** Halaman profil: satu form, satu tombol "Simpan profil" (spec profil-pengguna). */
+/** Kirim form lewat onSubmit (bukan action) supaya React tidak mengosongkan isian saat ada error. */
+function kirimForm(e: React.FormEvent<HTMLFormElement>, kirim: (fd: FormData) => void, isi?: (fd: FormData) => void) {
+  e.preventDefault();
+  const fd = new FormData(e.currentTarget);
+  isi?.(fd);
+  startTransition(() => kirim(fd));
+}
+
+function kosongkan(form: HTMLFormElement | null, nama: string[]) {
+  for (const n of nama) {
+    const el = form?.elements.namedItem(n);
+    if (el instanceof HTMLInputElement) el.value = "";
+  }
+}
+
+/** Username dan password disimpan terpisah dari profil (spec: Dua tombol simpan di profil). */
+function KartuKeamanan({ username }: { username: string }) {
+  const form = useRef<HTMLFormElement>(null);
+  const [hasil, kirim, sibuk] = useActionState(async (prev: HasilProfil, fd: FormData) => {
+    const r = await ubahKeamanan(prev, fd);
+    if (r?.ok) kosongkan(form.current, ["password_baru", "password_lama"]);
+    return r;
+  }, null);
+
+  return (
+    <form ref={form} onSubmit={(e) => kirimForm(e, kirim)}>
+      <Bagian judul="Keamanan">
+        <Isian
+          label="Username"
+          name="username"
+          defaultValue={username}
+          required
+          maxLength={20}
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+        />
+        <Isian
+          label="Password baru"
+          name="password_baru"
+          type="password"
+          maxLength={72}
+          autoComplete="new-password"
+          bantuan="Kosongkan bila tidak ingin mengganti password."
+        />
+        <Isian label="Password lama" name="password_lama" type="password" maxLength={72} autoComplete="current-password" bantuan="Wajib diisi hanya bila mengganti password." />
+        <Pesan hasil={hasil} />
+        <button type="submit" disabled={sibuk} className="tombol-garis min-h-11 w-full px-4 text-sm disabled:opacity-60">
+          {sibuk ? "Menyimpan…" : "Ubah Username dan Password"}
+        </button>
+      </Bagian>
+    </form>
+  );
+}
+
+/** Halaman profil: form profil (foto, biodata, email) dan form keamanan terpisah (spec profil-pengguna). */
 export function ProfilAkun({ profil, pesan }: { profil: Profil; pesan?: HasilProfil }) {
   const [foto, setFoto] = useState<{ blob: Blob; url: string } | null>(null);
   const [hapus, setHapus] = useState(false);
@@ -188,10 +243,7 @@ export function ProfilAkun({ profil, pesan }: { profil: Profil; pesan?: HasilPro
     const r = await simpanProfil(prev, fd);
     if (r?.ok) {
       // Data baru datang dari server; kosongkan isian sekali pakai.
-      for (const n of ["email", "password_baru", "password_lama"]) {
-        const el = form.current?.elements.namedItem(n);
-        if (el instanceof HTMLInputElement) el.value = "";
-      }
+      kosongkan(form.current, ["email"]);
       setFoto((f) => {
         if (f) URL.revokeObjectURL(f.url);
         return null;
@@ -201,18 +253,15 @@ export function ProfilAkun({ profil, pesan }: { profil: Profil; pesan?: HasilPro
     return r;
   }, null);
 
-  function simpan(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
+  function lampirkanFoto(fd: FormData) {
     if (foto) fd.set("foto", foto.blob, "avatar.jpg");
     else if (hapus) fd.set("hapus_foto", "1");
-    startTransition(() => kirim(fd));
   }
 
   return (
     <div className="space-y-4">
       {!hasil && <Pesan hasil={pesan ?? null} />}
-      <form ref={form} onSubmit={simpan} className="space-y-4">
+      <form ref={form} onSubmit={(e) => kirimForm(e, kirim, lampirkanFoto)} className="space-y-4">
         <KepalaProfil
           profil={profil}
           foto={foto?.url ?? null}
@@ -237,9 +286,8 @@ export function ProfilAkun({ profil, pesan }: { profil: Profil; pesan?: HasilPro
           <Isian label="Nama usaha/bengkel" name="nama_usaha" defaultValue={profil.nama_usaha} maxLength={80} autoComplete="organization" />
           <Isian label="No. HP/WhatsApp" name="no_hp" defaultValue={profil.no_hp} maxLength={20} inputMode="tel" autoComplete="tel" />
           <Isian label="Alamat usaha" name="alamat" defaultValue={profil.alamat} maxLength={200} autoComplete="street-address" />
-        </Bagian>
-        <Bagian judul="Email">
-          <div className="space-y-1 text-sm text-slate-700">
+          <div className="space-y-1 border-t border-slate-100 pt-3 text-sm text-slate-700">
+            <p className="text-xs font-semibold text-slate-700">Email</p>
             {profil.email ? (
               <p className="flex flex-wrap items-center gap-2 break-all">
                 {profil.email}
@@ -263,32 +311,12 @@ export function ProfilAkun({ profil, pesan }: { profil: Profil; pesan?: HasilPro
             bantuan="Tidak wajib. Kami kirim link konfirmasi; setelah itu kamu bisa masuk memakai email ini."
           />
         </Bagian>
-        <Bagian judul="Keamanan">
-          <Isian
-            label="Username"
-            name="username"
-            defaultValue={profil.username}
-            required
-            maxLength={20}
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-          />
-          <Isian
-            label="Password baru"
-            name="password_baru"
-            type="password"
-            maxLength={72}
-            autoComplete="new-password"
-            bantuan="Kosongkan bila tidak ingin mengganti password."
-          />
-          <Isian label="Password lama" name="password_lama" type="password" maxLength={72} autoComplete="current-password" bantuan="Wajib diisi hanya bila mengganti password." />
-        </Bagian>
         <Pesan hasil={hasil} />
         <button type="submit" disabled={sibuk} className="tombol-utama min-h-11 w-full px-4 text-sm disabled:opacity-60">
           {sibuk ? "Menyimpan…" : "Simpan profil"}
         </button>
       </form>
+      <KartuKeamanan username={profil.username} />
       <TombolKeluar />
     </div>
   );

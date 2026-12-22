@@ -7,22 +7,26 @@ Memberi pengguna yang sudah punya akun halaman profil untuk melengkapi biodata, 
 ## ADDED Requirements
 
 ### Requirement: Halaman profil
-Sistem SHALL menampilkan halaman profil di `/akun` bagi pengguna yang sudah masuk, berisi foto profil (atau inisial bila belum ada foto), nama lengkap (atau username bila nama kosong), "@<username>", bagian "Biodata", bagian "Email", bagian "Keamanan" (username dan password), dan tombol "Keluar". Pengguna anonim di `/akun` MUST tetap melihat form "Buat akun" dan "Masuk".
+Sistem SHALL menampilkan halaman profil di `/akun` bagi pengguna yang sudah masuk, berisi foto profil (atau inisial bila belum ada foto), nama lengkap (atau username bila nama kosong), "@<username>", kartu "Biodata" yang juga memuat email, kartu "Keamanan" (username dan password), dan tombol "Keluar". Pengguna anonim di `/akun` MUST tetap melihat form "Buat akun" dan "Masuk".
 
 #### Scenario: Pengguna yang sudah masuk membuka Akun
 - **WHEN** pengguna "andi_servis" yang sudah masuk membuka `/akun`
-- **THEN** halaman menampilkan "@andi_servis", bagian "Biodata", "Email", "Keamanan", tepat satu tombol "Simpan profil", dan tombol "Keluar", tanpa form "Buat akun"
+- **THEN** halaman menampilkan "@andi_servis", kartu "Biodata" berisi isian email, kartu "Keamanan", tombol "Simpan profil", tombol "Ubah Username dan Password", dan tombol "Keluar", tanpa form "Buat akun"
 
 #### Scenario: Pengguna anonim membuka Akun
 - **WHEN** pengguna anonim membuka `/akun`
 - **THEN** form "Buat akun" dengan isian "Username" dan "Password" tampil, dan bagian "Biodata" tidak tampil
 
-### Requirement: Satu tombol simpan profil
-Foto, biodata, email, username, dan password SHALL berada dalam satu form dengan satu tombol "Simpan profil", tanpa tombol simpan lain di halaman profil. Semua isian MUST divalidasi sebelum ada yang disimpan. Penyimpanan berhasil menampilkan "Profil tersimpan.".
+### Requirement: Dua tombol simpan di profil
+Foto, biodata, dan email SHALL disimpan bersama lewat tombol "Simpan profil", yang berhasil menampilkan "Profil tersimpan.". Username dan password SHALL disimpan terpisah lewat tombol "Ubah Username dan Password" di kartu "Keamanan", yang berhasil menampilkan "Username dan password tersimpan.". Setiap tombol MUST memvalidasi semua isiannya sebelum ada yang disimpan dan MUST NOT mengubah isian milik tombol lain.
 
-#### Scenario: Ubah beberapa bagian sekaligus
-- **WHEN** pengguna mengganti Nama lengkap menjadi "Andi Saputra" dan username menjadi "andi.servis", lalu menekan "Simpan profil" sekali
-- **THEN** pesan "Profil tersimpan." tampil, dan setelah dimuat ulang nama "Andi Saputra" serta "@andi.servis" tampil
+#### Scenario: Ubah foto, biodata, dan email sekaligus
+- **WHEN** pengguna mengganti Nama lengkap menjadi "Andi Saputra" dan mengisi email "andi@gmail.com", lalu menekan "Simpan profil" sekali
+- **THEN** pesan "Profil tersimpan. Cek email andi@gmail.com untuk konfirmasi." tampil dan nama "Andi Saputra" tampil setelah dimuat ulang
+
+#### Scenario: Simpan profil tidak mengubah username
+- **WHEN** pengguna mengetik username baru di kartu "Keamanan" tetapi menekan "Simpan profil"
+- **THEN** username tidak berubah
 
 #### Scenario: Satu isian tidak valid
 - **WHEN** pengguna mengganti Nama lengkap dan mengisi No. HP "12ab", lalu menekan "Simpan profil"
@@ -87,19 +91,19 @@ Form "Masuk" SHALL berisi isian "Username atau email" dan "Password". Isian yang
 Sistem SHALL membiarkan pengguna mengganti username dengan aturan yang sama seperti saat register. Username yang sudah dipakai akun lain MUST ditolak dengan "Username sudah dipakai.". Setelah berhasil, username lama MUST NOT bisa dipakai untuk masuk, dan username baru MUST bisa dipakai dengan password yang sama.
 
 #### Scenario: Ganti username
-- **WHEN** pengguna "andi_servis" mengganti username menjadi "andi.servis"
-- **THEN** halaman profil menampilkan "@andi.servis", dan masuk dengan "andi_servis" ditolak sementara "andi.servis" diterima
+- **WHEN** pengguna "andi_servis" mengganti username menjadi "andi.servis" lalu menekan "Ubah Username dan Password"
+- **THEN** pesan "Username dan password tersimpan." tampil, halaman profil menampilkan "@andi.servis", dan masuk dengan "andi_servis" ditolak sementara "andi.servis" diterima
 
 ### Requirement: Ganti password
-Isian "Password baru" (8–72 karakter) SHALL bersifat opsional; kosong berarti password tidak diganti. Bila diisi, "Password lama" MUST diisi dan benar. Password lama yang salah MUST ditolak dengan "Password lama salah." tanpa mengubah bagian profil apa pun. Setelah berhasil, pengguna tetap masuk.
+Isian "Password baru" (8–72 karakter) SHALL bersifat opsional; kosong berarti password tidak diganti. Bila diisi, "Password lama" MUST diisi dan benar. Password lama yang salah MUST ditolak dengan "Password lama salah." tanpa mengubah username maupun password. Setelah berhasil, pengguna tetap masuk.
 
 #### Scenario: Password lama salah
-- **WHEN** pengguna mengganti Nama lengkap, mengisi password baru, dan mengisi password lama yang salah, lalu menekan "Simpan profil"
-- **THEN** pesan "Password lama salah." tampil, dan password maupun Nama lengkap tidak berubah
+- **WHEN** pengguna mengganti username, mengisi password baru, dan mengisi password lama yang salah, lalu menekan "Ubah Username dan Password"
+- **THEN** pesan "Password lama salah." tampil, dan username maupun password tidak berubah
 
 #### Scenario: Ganti password berhasil
-- **WHEN** pengguna mengisi password lama yang benar dan password baru "rahasia456"
-- **THEN** pesan "Profil tersimpan." tampil, dan login berikutnya hanya berhasil dengan "rahasia456"
+- **WHEN** pengguna mengisi password lama yang benar dan password baru "rahasia456", lalu menekan "Ubah Username dan Password"
+- **THEN** pesan "Username dan password tersimpan." tampil, dan login berikutnya hanya berhasil dengan "rahasia456"
 
 ### Requirement: Foto profil
 Sistem SHALL membiarkan pengguna memilih foto dari galeri atau kamera, mengatur potongannya, lalu menyimpannya saat "Simpan profil" ditekan, di bucket privat `avatar` pada folder milik pengguna, menggantikan foto lama. Foto hanya MUST bisa dibaca oleh pemiliknya. Pengguna bisa menekan "Hapus foto" untuk kembali ke inisial; penghapusan juga baru terjadi saat "Simpan profil" ditekan.
