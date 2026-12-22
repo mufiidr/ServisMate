@@ -9,12 +9,10 @@ import { PasangPwa } from "@/components/pasang-pwa";
 import { TombolIsiContoh } from "@/components/tombol-contoh";
 import { TombolMata } from "@/components/tombol-mata";
 import { pemakaianStok, pertanyaanMenunggu, ringkasanMingguanTerakhir, semuaPekerjaan, statusAkun, transaksiRingkas, type RingkasanMingguan } from "@/lib/data";
-import {
-  hitungPeringatan, hitungRingkasanKeuntungan, namaPekerjaan, sisaTagihan, STATUS_AKTIF, type Peringatan, type RingkasanKeuntungan, type StatusPekerjaan,
-} from "@/lib/domain/pekerjaan";
-import { hariIni, rupiah, tambahHari, tanggalId } from "@/lib/domain/uang";
-import { totalUtang } from "@/lib/domain/utang";
+import { daftarTindakan, hitungPeringatan, namaPekerjaan, sisaTagihan, STATUS_AKTIF, untungServisBulan, type StatusPekerjaan, type Tindakan } from "@/lib/domain/pekerjaan";
 import { nomorWa, teksPengingatAmbil, urlWa } from "@/lib/domain/pesan-pelanggan";
+import { ringkasKeuangan } from "@/lib/domain/ringkasan";
+import { hariIni, rupiah, tambahHari, tanggalId } from "@/lib/domain/uang";
 
 export default function Beranda() {
   return (
@@ -24,7 +22,7 @@ export default function Beranda() {
   );
 }
 
-const PERINGATAN: Record<Peringatan["jenis"], { ikon: NamaIkon; warna: string }> = {
+const PERINGATAN: Record<Tindakan["jenis"], { ikon: NamaIkon; warna: string }> = {
   piutang: { ikon: "dompet", warna: "bg-oranye-50 text-oranye-tua" },
   margin: { ikon: "peringatan", warna: "bg-kuning-50 text-oranye-tua" },
   tren: { ikon: "tren", warna: "bg-brand-50 text-brand" },
@@ -45,24 +43,21 @@ async function IsiBeranda() {
     selesai: hitung("selesai"),
     dibayar: hitung("dibayar"),
   };
-  const piutang = jobs
-    .filter((j) => j.status === "selesai")
-    .map((j) => ({ id: j.id, nama: namaPekerjaan(j), sisa: sisaTagihan(j, transaksi) }))
-    .filter((p) => p.sisa > 0)
-    .sort((a, b) => b.sisa - a.sisa);
-  const keuntungan = hitungRingkasanKeuntungan(jobs, transaksi, pakai);
-  const peringatan = hitungPeringatan(belumLunas, transaksi, hari, pakai);
-  const utang = totalUtang(transaksi);
+  const bulan = hari.slice(0, 7);
+  const kas = ringkasKeuangan({ jobs, transaksi, pemakaian: pakai, bulan });
+  const tindakan = daftarTindakan(hitungPeringatan(belumLunas, transaksi, hari, pakai));
   // Tautan "Ingatkan via WA" untuk barang belum diambil; hanya bila no. HP terisi (spec beranda-peringatan).
-  const waPengingat = (jobId?: string) => {
-    const j = jobs.find((x) => x.id === jobId);
-    if (!j?.tanggal_selesai || !nomorWa(j.no_hp)) return null;
+  const waPengingat = (t: Tindakan) => {
+    const j = t.belumDiambil && jobs.find((x) => x.id === t.jobId);
+    if (!j || !j.tanggal_selesai || !nomorWa(j.no_hp)) return null;
     const teks = teksPengingatAmbil({
       pelanggan: j.pelanggan, perangkat: j.perangkat, tanggalSelesai: j.tanggal_selesai, belumDibayar: Math.max(sisaTagihan(j, transaksi), 0),
     });
     return urlWa(j.no_hp, teks);
   };
   const opsiPekerjaan = belumLunas.map((j) => ({ id: j.id, nama: namaPekerjaan(j) }));
+  const baris = (daftar: Tindakan[]) => daftar.map((t) => <BarisTindakan key={t.pesan} t={t} wa={waPengingat(t)} />);
+  const adaKiri = jobs.length === 0 || pertanyaan.length > 0 || tindakan.length > 0;
 
   return (
     <>
@@ -73,114 +68,94 @@ async function IsiBeranda() {
         </>
       )}
       <Hero
-        tanggal={tanggalId(hari)}
-        keuntungan={keuntungan}
+        bulan={new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${bulan}-01T00:00:00Z`))}
+        untung={untungServisBulan(jobs, transaksi, pakai, bulan)}
+        masuk={kas.pemasukan}
+        keluar={kas.pengeluaranUsaha}
       />
-      {/* shortcut: kartu dirender dua kali (HP di bawah saldo, desktop di kolom kanan); satukan bila tata letak beranda jadi satu grid. */}
-      <div className="lg:hidden">
-        <KartuBelumDibayar piutang={piutang} />
-      </div>
-      <KartuRingkasanMingguan ringkasan={mingguan} />
 
-      {jobs.length === 0 ? (
-        <div className="space-y-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
-          <div className="space-y-5 lg:col-span-7">
-            <section className="kartu space-y-4 p-6 text-center">
-              <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand">
-                <Ikon nama="kunci" className="h-7 w-7" />
-              </span>
-              <div>
-                <p className="font-display text-lg font-bold">Belum ada pekerjaan servis</p>
-                <p className="mt-1 text-sm text-slate-600">Tambah pekerjaan pertama, atau isi data contoh untuk mencoba ServisMate.</p>
-              </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <Link href="/pekerjaan/baru" className="tombol-utama w-full">
-                  <Ikon nama="plus" /> Tambah Pekerjaan
-                </Link>
-                <TombolIsiContoh />
-              </div>
-            </section>
-          </div>
-          <div className="space-y-5 lg:col-span-5">
-            <PasangPwa ringkas />
-          </div>
-        </div>
-      ) : pertanyaan.length > 0 || peringatan.length > 0 ? (
-        <div className="space-y-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
+      <div className={`space-y-5 ${adaKiri ? "lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0" : ""}`}>
+        {adaKiri && (
           <div className="space-y-5 lg:col-span-7">
             {pertanyaan.length > 0 && (
               <section className="space-y-3">
-                <h2 className="judul-bagian">Agen menunggu jawabanmu</h2>
+                <h2 className="judul-bagian">Asisten menunggu jawabanmu</h2>
                 {pertanyaan.map((q) => (
                   <KartuPertanyaan key={q.id} q={q} pekerjaan={opsiPekerjaan} />
                 ))}
               </section>
             )}
 
-            {peringatan.length > 0 && (
+            {tindakan.length > 0 && (
               <section className="space-y-3">
-                <h2 className="judul-bagian">Peringatan</h2>
-                <ul className="kartu divide-y divide-slate-100 p-0">
-                  {peringatan.map((p) => {
-                    const wa = p.jenis === "belum_diambil" ? waPengingat(p.jobId) : null;
-                    return (
-                    <li key={p.pesan}>
-                      <Link href={p.jobId ? `/pekerjaan/${p.jobId}` : p.jenis === "utang" ? "/riwayat?filter=utang" : "/riwayat"} className="flex items-center gap-3 p-4 text-sm hover:bg-latar/60">
-                        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${PERINGATAN[p.jenis].warna}`}>
-                          <Ikon nama={PERINGATAN[p.jenis].ikon} className="h-[18px] w-[18px]" />
-                        </span>
-                        <span className="flex-1 text-slate-800">{p.pesan}</span>
-                        <Ikon nama="kanan" className="h-4 w-4 shrink-0 text-slate-400" />
-                      </Link>
-                      {wa && (
-                        <div className="px-4 pb-4 pl-16">
-                          <a href={wa} target="_blank" rel="noopener noreferrer" className="tombol min-h-11 bg-emerald-600 px-4 text-sm text-white shadow-sm hover:bg-emerald-700">
-                            <Ikon nama="whatsapp" className="h-4 w-4" /> Ingatkan via WA
-                          </a>
-                        </div>
-                      )}
-                    </li>
-                    );
-                  })}
-                </ul>
+                <h2 className="judul-bagian">Perlu Ditindak</h2>
+                <div className="kartu p-0">
+                  <ul className="divide-y divide-slate-100">{baris(tindakan.slice(0, 3))}</ul>
+                  {tindakan.length > 3 && (
+                    <details className="group border-t border-slate-100">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-1 text-sm font-semibold text-brand [&::-webkit-details-marker]:hidden">
+                        <span className="group-open:hidden">Lihat semua ({tindakan.length})</span>
+                        <span className="hidden group-open:inline">Tampilkan sedikit</span>
+                        <Ikon nama="bawah" className="h-4 w-4 transition group-open:rotate-180" />
+                      </summary>
+                      <ul className="divide-y divide-slate-100 border-t border-slate-100">{baris(tindakan.slice(3))}</ul>
+                    </details>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {jobs.length === 0 && (
+              <section className="kartu space-y-4 p-6 text-center">
+                <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand">
+                  <Ikon nama="kunci" className="h-7 w-7" />
+                </span>
+                <div>
+                  <p className="font-display text-lg font-bold">Belum ada pekerjaan servis</p>
+                  <p className="mt-1 text-sm text-slate-600">Tambah pekerjaan pertama, atau isi data contoh untuk mencoba ServisMate.</p>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <Link href="/pekerjaan/baru" className="tombol-utama w-full">
+                    <Ikon nama="plus" /> Tambah Pekerjaan
+                  </Link>
+                  <TombolIsiContoh />
+                </div>
               </section>
             )}
           </div>
+        )}
 
-          <div className="space-y-5 lg:col-span-5">
-            <div className="hidden lg:block">
-              <KartuBelumDibayar piutang={piutang} />
-            </div>
-            {utang > 0 && (
-              <Link href="/riwayat?filter=utang" className="kartu flex items-center gap-3 p-4 hover:bg-latar/60">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-oranye-50 text-oranye-tua">
-                  <Ikon nama="struk" className="h-5 w-5" />
-                </span>
-                <span className="flex-1">
-                  <span className="block text-sm text-slate-600">Utang ke toko</span>
-                  <span className="angka block text-lg font-bold text-slate-900">{rupiah(utang)}</span>
-                </span>
-                <Ikon nama="kanan" className="h-4 w-4 shrink-0 text-slate-400" />
-              </Link>
-            )}
-            <GrafikStatus jumlah={jumlah} />
-            <PasangPwa ringkas />
-          </div>
+        <div className="space-y-5 lg:col-span-5">
+          <GrafikStatus jumlah={jumlah} />
+          <KartuRingkasanMingguan ringkasan={mingguan} />
+          <PasangPwa ringkas />
         </div>
-      ) : (
-        <div className="space-y-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
-          <div className="lg:col-span-7">
-            <GrafikStatus jumlah={jumlah} />
-          </div>
-          <div className="space-y-5 lg:col-span-5">
-            <div className="hidden lg:block">
-              <KartuBelumDibayar piutang={piutang} />
-            </div>
-            <PasangPwa ringkas />
-          </div>
+      </div>
+    </>
+  );
+}
+
+function BarisTindakan({ t, wa }: { t: Tindakan; wa: string | null }) {
+  return (
+    <li>
+      <Link
+        href={t.jobId ? `/pekerjaan/${t.jobId}` : t.jenis === "utang" ? "/riwayat?filter=utang" : "/riwayat"}
+        className="flex items-center gap-3 p-4 text-sm hover:bg-latar/60"
+      >
+        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${PERINGATAN[t.jenis].warna}`}>
+          <Ikon nama={PERINGATAN[t.jenis].ikon} className="h-[18px] w-[18px]" />
+        </span>
+        <span className="flex-1 text-slate-800">{t.pesan}</span>
+        <Ikon nama="kanan" className="h-4 w-4 shrink-0 text-slate-400" />
+      </Link>
+      {wa && (
+        <div className="px-4 pb-4 pl-16">
+          <a href={wa} target="_blank" rel="noopener noreferrer" className="tombol min-h-11 bg-emerald-600 px-4 text-sm text-white shadow-sm hover:bg-emerald-700">
+            <Ikon nama="whatsapp" className="h-4 w-4" /> Ingatkan via WA
+          </a>
         </div>
       )}
-    </>
+    </li>
   );
 }
 
@@ -194,39 +169,36 @@ function Nominal({ children }: { children: ReactNode }) {
   );
 }
 
-/** Kartu saldo bergaya bank digital (spec beranda-peringatan: Kartu saldo keuntungan bersih). */
-function Hero({ tanggal, keuntungan }: { tanggal: string; keuntungan: RingkasanKeuntungan }) {
-  const rugi = keuntungan.labaKas < 0;
+/** Kartu saldo bergaya bank digital (spec beranda-peringatan: Kartu saldo keuntungan bersih); semua angka bulan berjalan. */
+function Hero({ bulan, untung, masuk, keluar }: { bulan: string; untung: number; masuk: number; keluar: number }) {
+  const rugi = untung < 0;
   const arus = [
-    { label: "Uang Masuk", nilai: keuntungan.pemasukan, ikon: "masuk", warna: "bg-emerald-400/20 text-emerald-300" },
-    { label: "Uang Keluar", nilai: keuntungan.pengeluaran, ikon: "keluar", warna: "bg-rose-400/20 text-rose-300" },
+    { label: "Uang Masuk", nilai: masuk, ikon: "masuk", warna: "bg-emerald-400/20 text-emerald-300" },
+    { label: "Uang Keluar", nilai: keluar, ikon: "keluar", warna: "bg-rose-400/20 text-rose-300" },
   ] as const;
 
   return (
     <section
       data-saldo
       data-sembunyi="false"
-      aria-label="Saldo keuntungan"
+      aria-label="Untung bulan ini"
       className="group pola-gelap hiasan-sirkuit -mx-4 -mt-4 rounded-b-[28px] px-5 pt-2 pb-5 md:mx-0 md:mt-0 md:rounded-3xl md:px-7 md:py-6 lg:flex lg:items-end lg:justify-between lg:gap-8"
     >
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium tracking-wide text-white/70">Ringkasan · {tanggal}</p>
+        <p className="text-xs font-medium tracking-wide text-white/70">{bulan}</p>
         <div className="mt-3 flex items-center gap-1">
-          <p className="text-sm font-medium text-white/85">{rugi ? "Rugi Bersih" : "Keuntungan Bersih"}</p>
+          <p className="text-sm font-medium text-white/85">{rugi ? "Rugi Servis Bulan Ini" : "Untung Servis Bulan Ini"}</p>
           <TombolMata />
         </div>
         <p className={`angka truncate text-[2.2rem] leading-tight font-bold md:text-[2.6rem] ${rugi ? "text-rose-300" : "text-white"}`}>
           <Nominal>
-            <AngkaBergulir nilai={keuntungan.labaKas} format="rupiah" />
+            <AngkaBergulir nilai={untung} format="rupiah" />
           </Nominal>
-        </p>
-        <p className="mt-0.5 text-xs text-white/70">
-          Untung dari pekerjaan <span className="angka font-semibold text-kuning"><Nominal>{rupiah(keuntungan.untungPekerjaan)}</Nominal></span>
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-2.5 lg:max-w-md">
           {arus.map((a) => (
-            <Link key={a.label} href="/riwayat" className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-white/10 px-3 py-2.5 ring-1 ring-white/15 hover:bg-white/15">
+            <Link key={a.label} href="/riwayat?filter=bulan" className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-white/10 px-3 py-2.5 ring-1 ring-white/15 hover:bg-white/15">
               <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${a.warna}`}>
                 <Ikon nama={a.ikon} className="h-4 w-4" />
               </span>
@@ -244,41 +216,9 @@ function Hero({ tanggal, keuntungan }: { tanggal: string; keuntungan: RingkasanK
           <Ikon nama="kamera" /> Foto Struk
         </Link>
         <Link href="/catat?tab=chat" className="tombol min-h-12 whitespace-nowrap bg-white/10 text-white ring-1 ring-white/25 hover:bg-white/15">
-          <Ikon nama="mikrofon" /> Catat Suara
+          <Ikon nama="mikrofon" /> Ketik/Suara
         </Link>
       </div>
-    </section>
-  );
-}
-
-/** Piutang pelanggan di luar kartu saldo (spec beranda-peringatan: Kartu belum dibayar pelanggan). */
-function KartuBelumDibayar({ piutang }: { piutang: { id: string; nama: string; sisa: number }[] }) {
-  if (!piutang.length) return null;
-  const total = piutang.reduce((n, p) => n + p.sisa, 0);
-  return (
-    <section aria-labelledby="judul-piutang" className="kartu">
-      <div className="flex items-baseline justify-between">
-        <h2 id="judul-piutang" className="judul-bagian">
-          Belum Dibayar Pelanggan
-        </h2>
-        <Link href="/pekerjaan" className="text-sm font-semibold text-brand">
-          Lihat semua
-        </Link>
-      </div>
-      <p className="angka mt-3 text-2xl font-bold text-slate-900">{rupiah(total)}</p>
-      <p className="text-xs text-oranye-tua">{piutang.length} pekerjaan menunggu pembayaran</p>
-      <ul className="mt-3 divide-y divide-slate-100">
-        {piutang.slice(0, 3).map((p) => (
-          <li key={p.id}>
-            <Link href={`/pekerjaan/${p.id}`} className="flex items-center gap-3 py-2.5 text-sm hover:text-brand">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-oranye" aria-hidden />
-              <span className="min-w-0 flex-1 truncate text-slate-700">{p.nama}</span>
-              <span className="angka font-semibold text-slate-900">{rupiah(p.sisa)}</span>
-              <Ikon nama="kanan" className="h-4 w-4 shrink-0 text-slate-400" />
-            </Link>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }
@@ -287,10 +227,10 @@ function KartuBelumDibayar({ piutang }: { piutang: { id: string; nama: string; s
 function KartuRingkasanMingguan({ ringkasan }: { ringkasan: RingkasanMingguan | null }) {
   if (!ringkasan) return null;
   const angka = [
-    ["Pendapatan", ringkasan.pendapatan],
-    ["Pengeluaran", ringkasan.pengeluaran],
-    ["Untung", ringkasan.untung],
-    ["Piutang", ringkasan.piutang],
+    ["Uang Masuk", ringkasan.pendapatan],
+    ["Uang Keluar", ringkasan.pengeluaran],
+    ["Sisa Uang", ringkasan.untung],
+    ["Belum Dibayar Pelanggan", ringkasan.piutang],
   ] as const;
   return (
     <section aria-labelledby="judul-mingguan" className="kartu">

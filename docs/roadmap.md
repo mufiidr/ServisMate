@@ -40,6 +40,7 @@ Kode KF mengacu ke proposal teknis V4 §2.1. Prioritas mengikuti proposal §7.
 | 20 | `tambah-ringkasan-mingguan` | KF-21 | Bila sempat | 6 | devops-engineer, backend-architect | 🟦 |
 | 21 | `tautkan-akun-opsional` (direvisi: username + password) | — (keandalan data) | Nilai plus | 6 | backend-architect, frontend-developer | 🟦 |
 | 22 | `profil-pengguna` | — (akun) | Nilai plus | 6 | backend-architect, frontend-developer, devops-engineer | 🟦 |
+| 23 | `sederhanakan-ui-ux` | KF-03, KF-10, KF-13, KF-15, KF-17 (tampilan) | Nilai plus | 6 | frontend-developer, ui-ux-designer | 🟦 |
 
 Change #1–#11 sedang dikerjakan bersama sebagai satu change: angun-mvp-servismate.
 

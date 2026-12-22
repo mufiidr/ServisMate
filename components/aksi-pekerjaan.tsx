@@ -61,7 +61,7 @@ export function AksiPekerjaan({
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <label className="block">
             <span className="label text-xs">Nama Pelanggan *</span>
-            <input name="pelanggan" type="text" required defaultValue={job.pelanggan} className="input min-h-10 text-sm" />
+            <input name="pelanggan" type="text" required defaultValue={job.pelanggan} className="input min-h-11 text-sm" />
           </label>
           <IsianTelepon awal={job.no_hp} ringkas />
           <div className="sm:col-span-2">
@@ -71,11 +71,11 @@ export function AksiPekerjaan({
           <IsianRupiah nama="harga_sparepart" label="Harga Spare Part" awal={job.harga_sparepart} readOnly={terkunci} ringkas />
           <label className="block sm:col-span-2">
             <span className="label text-xs">Jadwal Pengambilan</span>
-            <input name="janji_selesai" type="date" defaultValue={job.janji_selesai ?? ""} className="input min-h-10 text-sm" />
+            <input name="janji_selesai" type="date" defaultValue={job.janji_selesai ?? ""} className="input min-h-11 text-sm" />
           </label>
           <label className="block sm:col-span-2">
             <span className="label text-xs">Kerusakan</span>
-            <input name="kerusakan" type="text" defaultValue={job.kerusakan ?? ""} className="input min-h-10 text-sm" />
+            <input name="kerusakan" type="text" defaultValue={job.kerusakan ?? ""} className="input min-h-11 text-sm" />
           </label>
           {terkunci ? (
             <p className="text-xs text-slate-600 sm:col-span-2">
@@ -84,7 +84,7 @@ export function AksiPekerjaan({
           ) : (
             <label className="block sm:col-span-2">
               <span className="label text-xs">Status</span>
-              <select name="status" defaultValue={job.status} className="input min-h-10 text-sm">
+              <select name="status" defaultValue={job.status} className="input min-h-11 text-sm">
                 {STATUS_BISA_DIUBAH.map((s) => (
                   <option key={s} value={s}>
                     {LABEL_STATUS[s]}
@@ -103,7 +103,7 @@ export function AksiPekerjaan({
         )}
 
         <div className="flex gap-2">
-          <button type="submit" disabled={prosesEdit} className="tombol-utama min-h-10 flex-1 text-xs">
+          <button type="submit" disabled={prosesEdit} className="tombol-utama min-h-11 flex-1 text-xs">
             <Ikon nama="cek" className="h-4 w-4" />
             {prosesEdit ? "Menyimpan…" : "Simpan"}
           </button>
@@ -111,7 +111,7 @@ export function AksiPekerjaan({
             type="button"
             disabled={prosesEdit}
             onClick={() => setMode("lihat")}
-            className="tombol-garis min-h-10 px-3 text-xs"
+            className="tombol-garis min-h-11 px-3 text-xs"
           >
             Tutup
           </button>
@@ -146,7 +146,7 @@ export function AksiPekerjaan({
                 }
               })
             }
-            className="tombol min-h-10 flex-1 bg-red-600 text-xs text-white hover:bg-red-700"
+            className="tombol min-h-11 flex-1 bg-red-600 text-xs text-white hover:bg-red-700"
           >
             <Ikon nama="hapus" className="h-4 w-4" />
             {prosesHapus ? "Menghapus…" : "Ya, Hapus"}
@@ -158,7 +158,7 @@ export function AksiPekerjaan({
               setGalatHapus(null);
               setMode("lihat");
             }}
-            className="tombol-garis min-h-10 px-3 text-xs"
+            className="tombol-garis min-h-11 px-3 text-xs"
           >
             Batal
           </button>
@@ -178,7 +178,7 @@ export function AksiPekerjaan({
         <button
           type="button"
           onClick={() => setMode("edit")}
-          className="tombol-garis min-h-10 px-3 text-xs whitespace-nowrap"
+          className="tombol-garis min-h-11 px-3 text-xs whitespace-nowrap"
         >
           <Ikon nama="pensil" className="h-3.5 w-3.5" />
           Edit
@@ -186,7 +186,7 @@ export function AksiPekerjaan({
         <button
           type="button"
           onClick={() => setMode("hapus")}
-          className="tombol-garis min-h-10 px-3 text-xs text-red-700 ring-red-200 hover:bg-red-50 whitespace-nowrap"
+          className="tombol-garis min-h-11 px-3 text-xs text-red-700 ring-red-200 hover:bg-red-50 whitespace-nowrap"
         >
           <Ikon nama="hapus" className="h-3.5 w-3.5" />
           Hapus

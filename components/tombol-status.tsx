@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { batalkanPekerjaan, majukanStatus, tungguSparepart, type HasilAksi } from "@/app/actions";
 import { Ikon } from "@/components/ikon";
 import { bisaBatal, bisaTungguSparepart, type StatusPekerjaan } from "@/lib/domain/pekerjaan";
+import { LABEL_METODE, METODE_BAYAR, rupiah } from "@/lib/domain/uang";
 
 const TEKS: Partial<Record<StatusPekerjaan, string>> = {
   diterima: "Mulai Kerjakan",
@@ -13,22 +14,28 @@ const TEKS: Partial<Record<StatusPekerjaan, string>> = {
   selesai: "Tandai Lunas",
 };
 
-export function TombolStatus({ jobId, status }: { jobId: string; status: StatusPekerjaan }) {
+export function TombolStatus({ jobId, status, sisa }: { jobId: string; status: StatusPekerjaan; sisa: number }) {
   const router = useRouter();
   const [proses, mulai] = useTransition();
   const [galat, setGalat] = useState<string | null>(null);
   // Pesan sukses batal, mis. "Kembalikan Rp50.000 ke pelanggan." (tetap tampil walau status sudah Batal).
   const [info, setInfo] = useState<string | null>(null);
   const [batal, setBatal] = useState(false);
+  const [pilihMetode, setPilihMetode] = useState(false);
   const [ongkos, setOngkos] = useState("");
   const teks = TEKS[status];
+  const perluMetode = status === "selesai" && sisa > 0;
+  const tampilMetode = pilihMetode && perluMetode;
 
   const jalankan = (aksi: () => Promise<HasilAksi>, tampilkanSukses = false) =>
     mulai(async () => {
       const r = await aksi();
       setGalat(r && !r.ok ? r.pesan : null);
       setInfo(tampilkanSukses && r?.ok ? r.pesan : null);
-      if (r?.ok) setBatal(false);
+      if (r?.ok) {
+        setBatal(false);
+        setPilihMetode(false);
+      }
       router.refresh();
     });
 
@@ -40,10 +47,30 @@ export function TombolStatus({ jobId, status }: { jobId: string; status: StatusP
   if (!teks && !bisaBatal(status)) return pesanInfo || null;
   return (
     <div className="space-y-2">
-      {teks && (
-        <button type="button" className="tombol-aksen min-h-12 w-full" disabled={proses} onClick={() => jalankan(() => majukanStatus(jobId))}>
+      {teks && !tampilMetode && (
+        <button
+          type="button"
+          className="tombol-aksen min-h-12 w-full"
+          disabled={proses}
+          onClick={() => (perluMetode ? setPilihMetode(true) : jalankan(() => majukanStatus(jobId)))}
+        >
           {proses ? "Menyimpan…" : <><Ikon nama="cek" /> {teks}</>}
         </button>
+      )}
+      {tampilMetode && (
+        <div role="group" aria-labelledby="judul-terima" className="kartu space-y-3">
+          <p id="judul-terima" className="font-semibold text-slate-900">Terima {rupiah(sisa)} lewat</p>
+          <div className="grid grid-cols-3 gap-2">
+            {METODE_BAYAR.map((m) => (
+              <button key={m} type="button" className="tombol-utama px-2 text-sm" disabled={proses} onClick={() => jalankan(() => majukanStatus(jobId, m))}>
+                {LABEL_METODE[m]}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="tombol-garis w-full text-sm" disabled={proses} onClick={() => setPilihMetode(false)}>
+            Batal
+          </button>
+        </div>
       )}
       <div className="flex gap-2">
         {bisaTungguSparepart(status) && (

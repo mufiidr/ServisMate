@@ -13,7 +13,7 @@ type Awal = { merek_tipe?: string | null; nomor_seri?: string | null; kelengkapa
 export function IsianTandaTerima({ awal = {}, ringkas = false }: { awal?: Awal; ringkas?: boolean }) {
   const [pratinjau, setPratinjau] = useState<string | null>(null);
   useEffect(() => () => { if (pratinjau) URL.revokeObjectURL(pratinjau); }, [pratinjau]);
-  const kelasInput = ringkas ? "input min-h-10 text-sm" : "input";
+  const kelasInput = ringkas ? "input min-h-11 text-sm" : "input";
   const kelasLabel = ringkas ? "label text-xs" : "label";
   const isian = (nama: keyof Awal, label: string, placeholder: string) => (
     <label className="block">
@@ -30,15 +30,15 @@ export function IsianTandaTerima({ awal = {}, ringkas = false }: { awal?: Awal; 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {isian("merek_tipe", "Merek & Tipe", "LG 32LM550")}
         {isian("nomor_seri", "Nomor Seri/IMEI", "SN atau IMEI")}
-        {isian("kelengkapan", "Kelengkapan Unit", "Remote, kabel power")}
+        {isian("kelengkapan", "Kelengkapan Barang", "Remote, kabel power")}
         {isian("kondisi_awal", "Kondisi Fisik Awal", "Lecet di pojok kiri bawah")}
       </div>
       <div>
-        <span className={kelasLabel}>Foto Kondisi Unit</span>
+        <span className={kelasLabel}>Foto Kondisi Barang</span>
         <div className="flex items-center gap-3">
           {pratinjau && (
             // eslint-disable-next-line @next/next/no-img-element -- pratinjau blob lokal, bukan aset yang dioptimasi
-            <img src={pratinjau} alt="Pratinjau foto kondisi unit" className="h-16 w-16 shrink-0 rounded-xl object-cover ring-1 ring-brand/15" />
+            <img src={pratinjau} alt="Pratinjau foto kondisi barang" className="h-16 w-16 shrink-0 rounded-xl object-cover ring-1 ring-brand/15" />
           )}
           <label className="tombol-garis min-h-11 cursor-pointer px-4 text-sm focus-within:ring-4 focus-within:ring-brand/10">
             <Ikon nama="kamera" className="h-4 w-4" />

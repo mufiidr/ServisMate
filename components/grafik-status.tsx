@@ -21,11 +21,11 @@ export function GrafikStatus({ jumlah }: { jumlah: Jumlah }) {
 
   return (
     <section aria-labelledby="judul-progres" className="kartu">
-      <div className="flex items-baseline justify-between">
+      <div className="flex items-center justify-between">
         <h2 id="judul-progres" className="judul-bagian">
-          Progres pekerjaan
+          Status Pekerjaan
         </h2>
-        <Link href="/pekerjaan" className="text-sm font-semibold text-brand">
+        <Link href="/pekerjaan?filter=semua" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand">
           {total} total
         </Link>
       </div>

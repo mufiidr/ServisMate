@@ -2,11 +2,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Ikon } from "@/components/ikon";
 import { PanelEksporLaporan } from "@/components/panel-ekspor-laporan";
-import { BarisTransaksi, Judul, Kosong, Memuat } from "@/components/umum";
-import { kategoriKustom, semuaPekerjaan, transaksi } from "@/lib/data";
+import { BarisTransaksi, Judul, Kosong, Memuat, NavFilter } from "@/components/umum";
+import { kategoriKustom, semuaPekerjaan, transaksi, transaksiRingkas } from "@/lib/data";
 import { namaPekerjaan } from "@/lib/domain/pekerjaan";
 import { diambilPribadi, hariIni, ringkasMetode, rupiah } from "@/lib/domain/uang";
-import { utangAktif } from "@/lib/domain/utang";
+import { totalUtang, utangAktif } from "@/lib/domain/utang";
 
 export const metadata = { title: "Riwayat" };
 
@@ -34,7 +34,8 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
   const filter = typeof sp.filter === "string" ? sp.filter : "semua";
   const cari = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   // shortcut: filter & cari di memori atas 200 transaksi terbaru; pindahkan ke query bila riwayat > 200 baris.
-  const [semua, jobs, kustom] = await Promise.all([transaksi(), semuaPekerjaan(), kategoriKustom()]);
+  const [semua, jobs, kustom, ringkas] = await Promise.all([transaksi(), semuaPekerjaan(), kategoriKustom(), transaksiRingkas()]);
+  const utang = totalUtang(ringkas); // dari semua transaksi, bukan hanya 200 terbaru
   const opsiPekerjaan = jobs.map((j) => ({ id: j.id, nama: namaPekerjaan(j) }));
   const kategoriTambahan = {
     keluar: kustom.filter((k) => k.tipe === "keluar").map((k) => k.name),
@@ -68,19 +69,15 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
           </div>
           <button className="tombol-utama">Cari</button>
         </form>
-        <nav aria-label="Filter" className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
-          {FILTER.map((f) => (
-            <Link
-              key={f.kunci}
-              href={{ pathname: "/riwayat", query: { filter: f.kunci, ...(cari ? { q: cari } : {}) } }}
-              aria-current={filter === f.kunci ? "true" : undefined}
-              className={`shrink-0 rounded-full px-3.5 py-2 text-sm font-medium whitespace-nowrap ${filter === f.kunci ? "bg-brand text-white shadow-sm" : "bg-white text-slate-700 ring-1 ring-brand/15 hover:bg-brand-50"}`}
-            >
-              {f.label}
-            </Link>
-          ))}
-        </nav>
+        <NavFilter pilihan={FILTER} aktif={filter} path="/riwayat" query={cari ? { q: cari } : undefined} />
       </div>
+
+      {filter === "utang" && utang > 0 && (
+        <p className="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-2.5 text-sm ring-1 ring-brand/10">
+          <span className="text-slate-600">Total utang ke toko</span>{" "}
+          <span className="angka font-bold text-oranye-tua">{rupiah(utang)}</span>
+        </p>
+      )}
 
       <section aria-label="Uang bersih bulan ini per metode" className="space-y-1.5">
       <p className="text-xs font-semibold text-slate-600">Uang bersih bulan ini (masuk − keluar)</p>

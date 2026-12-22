@@ -1,7 +1,7 @@
 import type { Content, FunctionDeclaration } from "@google/genai";
 import { namaPekerjaan, type StatusPekerjaan } from "../domain/pekerjaan";
 import { putuskan, totalCocok, type Keputusan } from "../domain/otonomi";
-import { hariIni, KATEGORI_PRIBADI, rupiah } from "../domain/uang";
+import { hariIni, KATEGORI_PRIBADI, labelKategori, rupiah } from "../domain/uang";
 import { AgenError } from "./error";
 import { ArgsCekAturan, ArgsCekDuplikat, ArgsSimpan, HasilBacaStruk, toJson } from "./skema";
 import { INSTRUKSI_SISTEM } from "./instruksi";
@@ -119,7 +119,7 @@ async function jalankanTool(call: PanggilanTool, ctx: Konteks, repo: Repo, llm: 
       case "cek_aturan": {
         const { toko } = ArgsCekAturan.parse(call.args);
         const kategori = await repo.aturan(toko);
-        ctx.langkah.push({ aksi: kategori ? `Toko dikenal: ${toko} → ${kategori}` : `Toko baru: ${toko}, belum ada aturan`, selesai: true });
+        ctx.langkah.push({ aksi: kategori ? `Toko dikenal: ${toko} → ${labelKategori(kategori)}` : `Toko baru: ${toko}, belum dikenali`, selesai: true });
         return { ada: Boolean(kategori), kategori };
       }
       case "cek_duplikat": {
@@ -214,7 +214,7 @@ async function simpan(args: ArgsSimpan, mintaTanya: boolean, ctx: Konteks, repo:
   const langkah = [...ctx.langkah];
   if (tebakan) langkah.push({ aksi: `Mencocokkan ke ${namaPekerjaan(tebakan)}`, selesai: true });
   if (pribadi) langkah.push({ aksi: "Dicatat sebagai uang pribadi, tidak dikaitkan ke pekerjaan", selesai: true });
-  langkah.push(yakin ? { aksi: "Menyimpan otomatis", selesai: true } : { aksi: "Menunggu konfirmasi Anda", selesai: false });
+  langkah.push(yakin ? { aksi: "Menyimpan otomatis", selesai: true } : { aksi: "Menunggu konfirmasi kamu", selesai: false });
 
   const ringkasItem = items[0]?.nama_item ? `${items[0].nama_item} ` : "";
   const dariToko = toko ? ` dari ${toko}` : "";
@@ -237,7 +237,7 @@ async function simpan(args: ArgsSimpan, mintaTanya: boolean, ctx: Konteks, repo:
       pertanyaan = {
         jenis: "konfirmasi",
         pertanyaan: `${ringkasItem}${rupiah(total)}${dariToko} dicatat sebagai uang pribadi. Benar?`,
-        alasan: keputusan === "berisiko" ? "Agen bertanya karena nominal di atas Rp1.000.000 wajib dikonfirmasi." : "Agen bertanya karena uang pribadi dari struk perlu dipastikan.",
+        alasan: keputusan === "berisiko" ? "Asisten bertanya karena nominal di atas Rp1.000.000 wajib dikonfirmasi." : "Asisten bertanya karena uang pribadi dari struk perlu dipastikan.",
         pilihan: [{ label: "Ya, uang pribadi", nilai: "simpan" }, { label: "Batalkan", nilai: "batal" }],
       };
     } else {
@@ -295,5 +295,5 @@ function alasanRagu(f: { kandidat: number; aturanAda: boolean; adaItemRagu: bool
   if (f.foto && !f.aturanAda) r.push("toko ini baru pertama kali dicatat");
   if (f.adaItemRagu) r.push("ada angka yang kurang terbaca");
   if (!f.cocok) r.push("jumlah item tidak sama dengan total");
-  return r.length ? `Agen bertanya karena ${r.join(", ")}.` : "Agen ingin memastikan sebelum menyimpan.";
+  return r.length ? `Asisten bertanya karena ${r.join(", ")}.` : "Asisten ingin memastikan sebelum menyimpan.";
 }

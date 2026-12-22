@@ -13,15 +13,15 @@ type Pesan = {
 const PROMPT_CEPAT = [
   {
     label: "Analisis menyeluruh",
-    teks: "Analisis seluruh kondisi usaha saya sekarang: pemasukan, pengeluaran, keuntungan bersih, piutang pelanggan, margin tipis, stok spare part, dan saran praktis.",
+    teks: "Analisis seluruh kondisi usaha saya sekarang: pemasukan, pengeluaran, untung, yang belum dibayar pelanggan, servis yang untungnya tipis, stok spare part, dan saran praktis.",
   },
   {
-    label: "Piutang belum dibayar",
-    teks: "Pelanggan mana saja yang pekerjaannya sudah selesai tapi belum dibayar, dan berapa total piutangnya?",
+    label: "Belum dibayar pelanggan",
+    teks: "Pelanggan mana saja yang pekerjaannya sudah selesai tapi belum dibayar, dan berapa totalnya?",
   },
   {
     label: "Untung & rugi servis",
-    teks: "Urutkan pekerjaan servis dari yang paling untung sampai yang paling tipis marginnya atau rugi.",
+    teks: "Urutkan pekerjaan servis dari yang paling untung sampai yang paling tipis untungnya atau rugi.",
   },
   {
     label: "Cek stok & belanja",
@@ -34,7 +34,7 @@ function labelHalaman(path: string): string {
   if (path.startsWith("/catat")) return "Catat";
   if (path.startsWith("/pekerjaan")) return "Pekerjaan";
   if (path.startsWith("/riwayat")) return "Riwayat";
-  if (path.startsWith("/atur")) return "Atur";
+  if (path.startsWith("/atur")) return "Pengaturan";
   return "ServisMate";
 }
 
@@ -207,18 +207,21 @@ export function ChatbotAi() {
   return (
     <>
       {!terbuka && (
+        // HP: menempel di header, di kiri tombol akun, agar tidak menutupi isi halaman. Desktop: kanan bawah.
+        <div className="pointer-events-none fixed inset-x-0 top-0 z-30 mx-auto flex max-w-md justify-end pt-3 pr-17 md:max-w-3xl lg:inset-x-auto lg:top-auto lg:right-6 lg:bottom-6 lg:p-0 print:hidden">
         <button
           type="button"
           onClick={() => setTerbuka(true)}
           aria-label="Buka Chatbot AI ServisMate"
           title="Tanya & Analisis AI ServisMate"
-          className="pola-gelap fixed right-4 bottom-20 z-40 flex h-14 w-14 cursor-pointer items-center justify-center rounded-2xl shadow-[0_12px_28px_-6px_rgb(16_55_92/0.55)] ring-2 ring-kuning transition hover:scale-105 active:scale-95 lg:right-6 lg:bottom-6 print:hidden"
+          className="pola-gelap pointer-events-auto relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full ring-2 ring-kuning transition hover:scale-105 active:scale-95 lg:h-14 lg:w-14 lg:rounded-2xl lg:shadow-[0_12px_28px_-6px_rgb(16_55_92/0.55)]"
         >
           <Ikon nama="chatbot" className="h-6 w-6 text-kuning" />
           <span className="absolute -top-1.5 -right-1.5 rounded-full bg-kuning px-1.5 py-0.5 font-display text-[10px] leading-none font-bold text-brand shadow-sm">
             AI
           </span>
         </button>
+        </div>
       )}
 
       {terbuka && (
@@ -255,7 +258,7 @@ export function ChatbotAi() {
                     disabled={memuat}
                     title="Mulai obrolan baru"
                     aria-label="Mulai obrolan baru"
-                    className="grid h-9 w-9 cursor-pointer place-items-center rounded-xl text-white/80 transition hover:bg-white/15 hover:text-white disabled:opacity-40"
+                    className="grid h-11 w-11 cursor-pointer place-items-center rounded-xl text-white/80 transition hover:bg-white/15 hover:text-white disabled:opacity-40"
                   >
                     <Ikon nama="ulang" className="h-4 w-4" />
                   </button>
@@ -264,7 +267,7 @@ export function ChatbotAi() {
                   type="button"
                   onClick={() => setTerbuka(false)}
                   aria-label="Tutup chatbot"
-                  className="grid h-9 w-9 cursor-pointer place-items-center rounded-xl text-white/80 transition hover:bg-white/15 hover:text-white"
+                  className="grid h-11 w-11 cursor-pointer place-items-center rounded-xl text-white/80 transition hover:bg-white/15 hover:text-white"
                 >
                   <Ikon nama="tutup" className="h-5 w-5" />
                 </button>
@@ -277,7 +280,7 @@ export function ChatbotAi() {
                   <div className="rounded-2xl rounded-bl-sm bg-white p-3.5 text-sm leading-relaxed text-slate-700 ring-1 ring-brand/10">
                     <p className="font-semibold text-brand">Halo! Saya Asisten AI ServisMate.</p>
                     <p className="mt-1">
-                      Saya bisa mengecek data usaha Anda secara rinci: daftar pelanggan (aktif, selesai, lunas, batal), piutang, utang per toko, riwayat transaksi, stok spare part, hingga klaim garansi. Tanya apa saja atau pilih analisis cepat di bawah:
+                      Saya bisa mengecek data usaha kamu secara rinci: daftar pelanggan (aktif, selesai, lunas, batal), tagihan yang belum dibayar, utang per toko, riwayat transaksi, stok spare part, hingga klaim garansi. Tanya apa saja atau pilih analisis cepat di bawah:
                     </p>
                   </div>
 
@@ -288,7 +291,7 @@ export function ChatbotAi() {
                         type="button"
                         disabled={memuat}
                         onClick={() => void kirimPesan(item.teks)}
-                        className="flex cursor-pointer items-center justify-between gap-2 rounded-xl bg-white px-3 py-2.5 text-left text-xs font-semibold text-brand ring-1 ring-brand/15 transition hover:bg-brand-50 disabled:opacity-50"
+                        className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl bg-white px-3 py-2.5 text-left text-xs font-semibold text-brand ring-1 ring-brand/15 transition hover:bg-brand-50 disabled:opacity-50"
                       >
                         <span>{item.label}</span>
                         <Ikon nama="kanan" className="h-3.5 w-3.5 shrink-0 text-brand/60" />
@@ -347,7 +350,7 @@ export function ChatbotAi() {
                     type="button"
                     disabled={memuat}
                     onClick={() => void kirimPesan(item.teks)}
-                    className="shrink-0 cursor-pointer rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-semibold text-brand transition hover:bg-brand-100 disabled:opacity-50"
+                    className="min-h-11 shrink-0 cursor-pointer rounded-full bg-brand-50 px-3 text-[11px] font-semibold text-brand transition hover:bg-brand-100 disabled:opacity-50"
                   >
                     {item.label}
                   </button>
@@ -377,7 +380,7 @@ export function ChatbotAi() {
                     void kirimPesan(input);
                   }
                 }}
-                placeholder="Tanya tentang untung, piutang, stok…"
+                placeholder="Tanya tentang untung, tagihan, stok…"
                 className="min-h-11 max-h-24 flex-1 resize-none rounded-xl border border-slate-300 bg-latar/40 px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10 focus:outline-none"
               />
               <button

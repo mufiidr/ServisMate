@@ -78,7 +78,7 @@ export function PasangPwa({ ringkas = false }: { ringkas?: boolean }) {
             <p className="truncate text-xs text-slate-500">Tanpa Play Store, tampil layar penuh & tetap bisa dibuka offline</p>
           </div>
         </div>
-        <button type="button" onClick={() => void pasangSekarang()} className="tombol-garis min-h-9 shrink-0 px-3 text-xs">
+        <button type="button" onClick={() => void pasangSekarang()} className="tombol-garis min-h-11 shrink-0 px-3 text-xs">
           {promptEvent ? "Pasang" : "Panduan"}
         </button>
       </div>
@@ -93,7 +93,7 @@ export function PasangPwa({ ringkas = false }: { ringkas?: boolean }) {
             <Ikon nama="hp" className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="font-display text-sm font-bold text-brand">Pasang di HP (PWA)</h2>
+            <h2 className="font-display text-sm font-bold text-brand">Pasang di HP</h2>
             <p className="text-xs text-slate-500">
               {sudahStandalone || terpasangBaru
                 ? "Aplikasi sudah berjalan dalam mode layar penuh."
@@ -102,7 +102,7 @@ export function PasangPwa({ ringkas = false }: { ringkas?: boolean }) {
           </div>
         </div>
         {!sudahStandalone && !terpasangBaru && (
-          <button type="button" onClick={() => void pasangSekarang()} className="tombol-aksen min-h-9 shrink-0 px-3 text-xs">
+          <button type="button" onClick={() => void pasangSekarang()} className="tombol-aksen min-h-11 shrink-0 px-3 text-xs">
             {promptEvent ? "Pasang di HP" : bukaPanduan ? "Tutup" : "Cara Pasang"}
           </button>
         )}

@@ -186,6 +186,32 @@ export function hitungPeringatan(jobs: Pekerjaan[], transaksi: TransaksiRingkas[
   return hasil;
 }
 
+export type Tindakan = Peringatan & { belumDiambil: boolean };
+
+const URUTAN_TINDAKAN: Peringatan["jenis"][] = ["janji", "piutang", "belum_diambil", "utang", "margin", "tren"];
+
+/** Peringatan untuk beranda: urut prioritas, satu baris per pekerjaan (spec beranda-peringatan: Daftar perlu ditindak). */
+export function daftarTindakan(peringatan: Peringatan[]): Tindakan[] {
+  const belumDiambil = new Set(peringatan.filter((p) => p.jenis === "belum_diambil").map((p) => p.jobId));
+  const sudah = new Set<string>();
+  return [...peringatan]
+    .sort((a, b) => URUTAN_TINDAKAN.indexOf(a.jenis) - URUTAN_TINDAKAN.indexOf(b.jenis))
+    .filter((p) => {
+      if (!p.jobId) return true;
+      if (sudah.has(p.jobId)) return false;
+      sudah.add(p.jobId);
+      return true;
+    })
+    .map((p) => ({ ...p, belumDiambil: Boolean(p.jobId) && belumDiambil.has(p.jobId) }));
+}
+
+/** Total untung pekerjaan yang selesai pada `bulan` (YYYY-MM), termasuk yang belum dibayar; batal tidak dihitung. */
+export function untungServisBulan(jobs: Pekerjaan[], transaksi: TransaksiRingkas[], pemakaian: PemakaianStok[], bulan: string): number {
+  return jobs
+    .filter((j) => (j.status === "selesai" || j.status === "dibayar") && j.tanggal_selesai?.startsWith(bulan))
+    .reduce((n, j) => n + untungPekerjaan(j, transaksi, pemakaian), 0);
+}
+
 export type RingkasanKeuntungan = {
   pemasukan: number;
   pengeluaran: number;

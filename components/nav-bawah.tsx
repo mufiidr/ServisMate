@@ -9,7 +9,7 @@ const MENU: { href: string; label: string; ikon: NamaIkon }[] = [
   { href: "/catat", label: "Catat", ikon: "plus" },
   { href: "/pekerjaan", label: "Pekerjaan", ikon: "kunci" },
   { href: "/riwayat", label: "Riwayat", ikon: "daftar" },
-  { href: "/atur", label: "Atur", ikon: "atur" },
+  { href: "/atur", label: "Pengaturan", ikon: "atur" },
 ];
 
 /** Bagian dinamis: membaca URL, jadi dibungkus Suspense di layout (cacheComponents). */

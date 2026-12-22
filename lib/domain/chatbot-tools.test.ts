@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Job, KlaimGaransi, Pemakaian, Pertanyaan, StokSparepart, Transaksi } from "../data";
 import { jalankanToolChatbot, type DataChatbot } from "./chatbot-tools";
+import { untungServisBulan } from "./pekerjaan";
+import { konteksAsisten } from "./ringkasan";
 
 const job = (overrides: Partial<Job> & Pick<Job, "id" | "pelanggan" | "perangkat" | "status">): Job => ({
   no_hp: null,
@@ -182,6 +184,28 @@ describe("jalankanToolChatbot", () => {
     const qris = jalankanToolChatbot("cari_transaksi", { metode: "qris" }, d) as { total_cocok: number; daftar: { total: number }[] };
     expect(qris.total_cocok).toBe(1);
     expect(qris.daftar[0].total).toBe(100_000);
+  });
+
+  it("cari_transaksi mengenali nama kategori yang tampil di layar", () => {
+    const d = dataContoh();
+    const jumlah = (args: object) => (jalankanToolChatbot("cari_transaksi", args, d) as { total_cocok: number }).total_cocok;
+    expect(jumlah({ kategori: "Sparepart" })).toBeGreaterThan(0);
+    expect(jumlah({ kategori: "Spare Part" })).toBe(jumlah({ kategori: "Sparepart" }));
+    expect(jumlah({ kata_kunci: "Spare Part" })).toBeGreaterThan(0);
+  });
+
+  it("untung bulan ini sama dengan Beranda dan untung seluruh waktu tidak diberi label periode", () => {
+    const d = dataContoh();
+    d.jobs = d.jobs.map((j, i) => (i === 0 ? { ...j, status: "dibayar", tanggal_selesai: `${d.hariIni.slice(0, 7)}-01` } : j));
+    const beranda = untungServisBulan(d.jobs, d.transaksiRingkas, d.pemakaian, d.hariIni.slice(0, 7));
+    expect(beranda).not.toBe(0);
+    const periode = (p: string) => jalankanToolChatbot("ringkasan_periode", { periode: p }, d) as { keuangan: { untungPekerjaan?: number }; untung_servis_bulan_ini?: number };
+    expect(periode("bulan_ini").untung_servis_bulan_ini).toBe(beranda);
+    expect(periode("bulan_ini").keuangan.untungPekerjaan).toBeUndefined();
+    expect(periode("semua").keuangan.untungPekerjaan).toBeTypeOf("number");
+    const k = konteksAsisten({ jobs: d.jobs, transaksi: d.transaksiRingkas, pemakaian: d.pemakaian, hariIni: d.hariIni });
+    expect(k.untung_servis_bulan_ini).toBe(beranda);
+    expect(k.keuangan_bulan_ini.untungPekerjaan).toBeUndefined();
   });
 
   it("cek_utang_toko mengelompokkan utang per toko beserta umur hari", () => {

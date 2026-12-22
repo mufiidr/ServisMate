@@ -74,7 +74,7 @@ describe("tanda terima", () => {
     expect(t).toContain("TV LED 32 inci");
     expect(t).toContain("Tanggal masuk: 10 Des 2026");
     expect(t).toContain("Merek & Tipe: LG 32LM550");
-    expect(t).toContain("Kelengkapan Unit: Remote, kabel power");
+    expect(t).toContain("Kelengkapan Barang: Remote, kabel power");
     expect(t).not.toContain("IMEI");
     expect(t).not.toContain("Perkiraan selesai");
   });

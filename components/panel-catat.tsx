@@ -14,8 +14,8 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 type Tab = "foto" | "chat" | "cepat";
 const TABS: { id: Tab; label: string; ikon: NamaIkon }[] = [
   { id: "foto", label: "Foto Struk", ikon: "kamera" },
-  { id: "chat", label: "Chat/Suara", ikon: "mikrofon" },
-  { id: "cepat", label: "Catat Cepat", ikon: "pensil" },
+  { id: "chat", label: "Ketik/Suara", ikon: "mikrofon" },
+  { id: "cepat", label: "Isi Manual", ikon: "pensil" },
 ];
 
 type Respons = { ok: true; hasil: { pesan: string; keputusan: string }; pertanyaan: DataPertanyaan | null } | { ok: false; kode: string; pesan: string };
@@ -64,14 +64,14 @@ function useAgen() {
   const [hasil, setHasil] = useState<Respons | null>(null);
 
   async function kirim(body: object) {
-    setStatus("Agen sedang bekerja…");
+    setStatus("Asisten sedang bekerja…");
     setHasil(null);
     try {
       const res = await fetch("/api/agen", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       setHasil((await res.json()) as Respons);
       router.refresh();
     } catch {
-      setHasil({ ok: false, kode: "JARINGAN", pesan: "Tidak ada koneksi internet. Coba lagi, atau pakai Catat Cepat." });
+      setHasil({ ok: false, kode: "JARINGAN", pesan: "Tidak ada koneksi internet. Coba lagi, atau pakai Isi Manual." });
     } finally {
       setStatus(null);
     }
@@ -144,7 +144,7 @@ function FotoStruk({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
             <Ikon nama="kamera" className="h-7 w-7" />
           </span>
           <span className="font-display text-lg font-bold text-brand">Ambil Foto Struk</span>
-          <span className="max-w-sm text-sm text-slate-600">Agen membaca, mencocokkan ke pekerjaan, lalu menyimpan atau bertanya dulu.</span>
+          <span className="max-w-sm text-sm text-slate-600">Asisten membaca, mencocokkan ke pekerjaan, lalu menyimpan atau bertanya dulu.</span>
         </button>
         <input ref={kamera} type="file" accept="image/*" capture="environment" className="hidden" onChange={pilih} aria-label="Ambil foto struk" />
         <input ref={galeri} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={pilih} aria-label="Pilih foto dari galeri" />
@@ -231,7 +231,7 @@ function ChatSuara({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
             </button>
           )}
           <button className="tombol-utama flex-1" disabled={!!status || teks.trim().length < 3}>
-            <Ikon nama="kirim" /> Kirim ke Agen
+            <Ikon nama="kirim" /> Kirim ke Asisten
           </button>
         </div>
       </div>
@@ -376,7 +376,7 @@ function InfoPekerjaanAktif({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
         </span>
         <div>
           <h2 className="font-display text-sm font-bold text-brand">Referensi Pekerjaan Aktif</h2>
-          <p className="text-xs text-slate-500">Agen otomatis mencocokkan belanja ke daftar ini</p>
+          <p className="text-xs text-slate-500">Asisten otomatis mencocokkan belanja ke daftar ini</p>
         </div>
       </div>
       {pekerjaan.length > 0 ? (

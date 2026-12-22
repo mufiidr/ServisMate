@@ -62,7 +62,7 @@ async function Isi({
     <>
       <section className="pola-gelap hiasan-sirkuit -mx-4 -mt-4 rounded-b-[28px] px-5 pt-1 pb-5 lg:mx-0 lg:mt-0 lg:grid lg:grid-cols-12 lg:items-center lg:gap-6 lg:rounded-3xl lg:px-7 lg:py-6">
         <div className="lg:col-span-7">
-          <Link href="/pekerjaan" className="inline-flex items-center gap-1 text-sm font-medium text-white/80 hover:text-white">
+          <Link href="/pekerjaan" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-white/80 hover:text-white">
             <Ikon nama="kiri" className="h-4 w-4" /> Semua pekerjaan
           </Link>
           <div className="mt-3 flex items-start justify-between gap-3">
@@ -131,7 +131,7 @@ async function Isi({
               {PESAN_FOTO_GAGAL}
             </p>
           )}
-          <TombolStatus jobId={job.id} status={job.status} />
+          <TombolStatus jobId={job.id} status={job.status} sisa={sisa} />
           <PanelPembayaran jobId={job.id} sisa={sisa} bisaBayar={job.status !== "dibayar" && job.status !== "batal"} />
           <PanelStokPekerjaan jobId={job.id} pemakaian={pakai} stok={stok} bisaUbah={job.status !== "dibayar" && job.status !== "batal"} />
 
@@ -165,7 +165,7 @@ async function Isi({
               ))
             ) : (
               <Kosong ikon="struk" judul="Belum ada transaksi">
-                <p className="text-sm text-slate-600">Foto struk atau catat cepat, lalu kaitkan ke pekerjaan ini.</p>
+                <p className="text-sm text-slate-600">Foto struk atau isi manual, lalu kaitkan ke pekerjaan ini.</p>
               </Kosong>
             )}
           </section>

@@ -28,13 +28,13 @@ export async function POST(req: Request) {
   const prompt = `Kamu adalah konsultan keuangan UMKM untuk teknisi servis elektronik di Indonesia.
 Susun ringkasan eksekutif singkat (maksimal 2 paragraf padat, bahasa formal-ramah, mudah dibaca pihak bank/KUR) untuk lampiran pengajuan modal kerja atau KUR mikro berdasarkan pembukuan periode ${d.periode}:
 - Total Pemasukan Usaha: ${rupiah(d.pemasukan)}
-- Total Pengeluaran Operasional & Sparepart: ${rupiah(d.pengeluaran)}
-- Estimasi Laba Bersih Usaha: ${rupiah(d.labaBersih)}
-- Diambil Pribadi oleh Pemilik (prive, bukan biaya usaha dan tidak mengurangi laba): ${rupiah(d.pribadi)}
-- Piutang Pelanggan Berjalan: ${rupiah(d.piutang)}
+- Total Pengeluaran Operasional & Spare Part: ${rupiah(d.pengeluaran)}
+- Perkiraan Untung Usaha: ${rupiah(d.labaBersih)}
+- Keperluan Pribadi Pemilik (bukan biaya usaha dan tidak mengurangi untung): ${rupiah(d.pribadi)}
+- Belum Dibayar Pelanggan: ${rupiah(d.piutang)}
 - Pekerjaan Servis Selesai/Dibayar: ${d.pekerjaanSelesai} pekerjaan (${d.jumlahTransaksi} transaksi tercatat)
 
-Tekankan stabilitas perputaran usaha servis elektronik, keteraturan pencatatan transaksi digital, dan kelayakan arus kas untuk tambahan modal sparepart/alat kerja.`;
+Tekankan stabilitas perputaran usaha servis elektronik, keteraturan pencatatan transaksi digital, dan kelayakan arus kas untuk tambahan modal spare part/alat kerja. Pakai istilah persis seperti di atas.`;
 
   try {
     const narasi = await teksGemini({ contents: [{ role: "user", parts: [{ text: prompt }] }], batasAkhir: Date.now() + 25_000 });
@@ -55,6 +55,6 @@ Tekankan stabilitas perputaran usaha servis elektronik, keteraturan pencatatan t
       }
     }
     console.error("Laporan AI gagal:", e);
-    return NextResponse.json({ error: "Gagal menyusun narasi laporan modal." }, { status: 500 });
+    return NextResponse.json({ error: "Gagal membuat ringkasan laporan." }, { status: 500 });
   }
 }
