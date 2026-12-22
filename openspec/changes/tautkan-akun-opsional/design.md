@@ -28,7 +28,7 @@ Akun disimpan di `auth.users` milik database Supabase proyek, dan password di-ha
 *Alternatif:* tabel `users` + hash + sesi buatan sendiri. Ditolak karena RLS `auth.uid()` tidak lagi berlaku, semua query harus pindah ke service role, dan risiko keamanannya jauh lebih besar (keputusan pemilik proyek).
 
 ### 2. Username dipetakan ke email internal
-Supabase Auth hanya menerima email atau nomor HP sebagai identitas. `lib/domain/akun.ts` memetakan username ke `<username>@servismate.local`. Email ini tidak pernah dikirimi surat, karena konfirmasi email dimatikan. Domain `.local` dipilih karena tidak bisa dimiliki siapa pun di internet. `usernameDariEmail()` membalik pemetaan untuk tampilan.
+Supabase Auth hanya menerima email atau nomor HP sebagai identitas. `lib/domain/akun.ts` memetakan username ke `<username>@servismate.vercel.app`. Email ini tidak pernah dikirimi surat, karena konfirmasi email dimatikan. Domain ini milik proyek (deploy Vercel) dan tidak punya MX record, sehingga tidak bisa menerima surat. Versi awal memakai `servismate.local`, tetapi Supabase menolaknya (`email_address_invalid`, log Auth 22 Des 2026), karena domain berakhiran `.local` diblokir. `usernameDariEmail()` membalik pemetaan untuk tampilan.
 Validasi Zod (`SkemaAkun`): username `^[a-z0-9._]{3,20}$` setelah `trim().toLowerCase()`, dan password minimal 8 karakter (maksimal 72, batas bcrypt).
 *Alternatif:* login dengan nomor HP sebagai identitas Supabase. Ditolak karena provider Phone di Supabase mewajibkan SMS (berbayar).
 
@@ -39,18 +39,20 @@ Pemetaan error: `email_exists` atau `user_already_exists` menjadi "Username suda
 
 ### 4. Masuk dan keluar
 - `masukAkun(prev, formData)` memanggil `signInWithPassword({ email, password })`. Bila berhasil, sesi anonim di cookie diganti. Untuk error apa pun dari kredensial (`invalid_credentials`), pesannya "Username atau password salah."
-- `keluarAkun()` memanggil `signOut({ scope: "local" })`, lalu `redirect("/atur")`. Saat halaman dibuka, `proxy.ts` membuat sesi anonim baru seperti biasa.
+- `keluarAkun()` memanggil `signOut({ scope: "local" })`, lalu `redirect("/akun")`. Saat halaman dibuka, `proxy.ts` membuat sesi anonim baru seperti biasa.
 - Setiap aksi yang berhasil memanggil `revalidatePath("/", "layout")` supaya semua halaman membaca data pemilik baru.
 
 ### 5. Status akun dari klaim sesi
 `statusAkun()` mengembalikan `null` bila `supabaseAktif()` bernilai false (diperiksa lagi setelah `denganPengguna()`). Selain itu, fungsi ini mengembalikan `{ anonim, username }`: `anonim` bernilai true bila klaim tidak punya email, dan `username` berasal dari `usernameDariEmail(email)`. Pengecekan lewat email lebih andal daripada `is_anonymous`, karena mock dan sesi lama tidak selalu membawa klaim itu.
 
-### 6. UI kartu dengan `useActionState`
-`components/panel-akun.tsx` tetap satu client component dengan tiga tampilan: buat akun, masuk (dengan peringatan dan tombol Batal), dan sudah masuk (dengan konfirmasi keluar di dalam kartu). Form memakai `useActionState` untuk menampilkan pesan error dari aksi tanpa query string, sehingga `searchParams.akun` dan `PESAN_AKUN` dihapus dari halaman Atur. Isian password memakai `type="password"` dan `autoComplete` (`new-password` / `current-password`) supaya pengelola password HP bisa menyimpannya.
+### 6. Halaman Akun, banner, dan popup
+Form akun pindah dari Atur ke halaman `app/akun/page.tsx` (lebar `max-w-sm`, di tengah). Ikon akun (`Ikon nama="akun"`) di header HP dan menu samping desktop menautkan ke `/akun`. Beranda memanggil `statusAkun()` bersama data lain; bila `anonim`, Beranda merender `BannerAkun` (tautan biasa) dan `PopupAkun`. `PopupAkun` adalah client component dengan `<dialog>` bawaan (`showModal`, Esc menutup, fokus terkunci), dibuka saat mount bila `sessionStorage` belum berisi penanda "nanti saja". "Nanti saja" menulis penanda itu lalu menutup dialog. Penanda per sesi dipilih agar ajakan tidak mengganggu dalam satu kunjungan, tetapi muncul lagi di kunjungan berikutnya.
+`components/panel-akun.tsx` tetap satu client component dengan tiga tampilan: buat akun, masuk (dengan peringatan dan tombol Batal), dan sudah masuk (dengan konfirmasi keluar di dalam kartu). Form memakai `useActionState` untuk menampilkan pesan error dari aksi tanpa query string, sehingga `searchParams.akun` dan `PESAN_AKUN` tidak dipakai lagi. Isian password memakai `type="password"` dan `autoComplete` (`new-password` / `current-password`) supaya pengelola password HP bisa menyimpannya.
 
 ## Risks / Trade-offs
 
-- [Supabase menolak domain `.local` sebagai email tidak valid] → diverifikasi di task deploy. Bila ditolak, domain diganti di satu konstanta `DOMAIN_AKUN` (mis. subdomain milik proyek), tanpa perubahan spec.
+- [Supabase menolak domain email internal] → sudah terjadi dengan `.local`, lalu diganti `servismate.vercel.app` (punya A record, tanpa MX). Bila domain itu juga ditolak, ganti satu konstanta `DOMAIN_AKUN`.
+- [Popup dianggap mengganggu] → muncul paling banyak sekali per sesi browser, bisa ditutup dengan "Nanti saja" atau Esc, dan tidak tampil bagi pengguna yang sudah punya akun.
 - [*Confirm email* masih aktif di dashboard] → `updateUser({ email })` hanya mengirim email konfirmasi dan akun tidak terbentuk. Task deploy mewajibkan setelan ini, dan uji production membuktikannya.
 - [Lupa password berarti tidak bisa masuk] → teks bantuan di form buat akun: "Simpan password kamu baik-baik. Lupa password hanya bisa diatur ulang oleh admin." Pemilik proyek bisa mengatur ulang lewat dashboard Supabase.
 - [Data anonim tertinggal saat masuk atau keluar] → peringatan eksplisit di form masuk dan konfirmasi keluar.
@@ -63,4 +65,4 @@ Tidak ada migrasi skema.
 1. Pemilik proyek, di Supabase → Authentication → Providers → Email: pastikan provider aktif dan **Confirm email** dimatikan. Setelan Google dan Redirect URL dari versi sebelumnya tidak dibutuhkan.
 2. Deploy kode. Route `/auth/callback` hilang, tetapi tidak ada yang memakainya karena OAuth Google belum pernah aktif.
 
-Rollback: revert commit untuk menyembunyikan kartu. Akun yang sudah dibuat tetap valid karena `user_id` tidak berubah.
+Rollback: revert commit untuk menyembunyikan halaman Akun dan ajakan. Akun yang sudah dibuat tetap valid karena `user_id` tidak berubah.

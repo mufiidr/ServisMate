@@ -7,18 +7,37 @@ Memberi teknisi cara opsional untuk mengamankan data sesi anonim ke akun usernam
 ## ADDED Requirements
 
 ### Requirement: Sesi anonim tetap bawaan
-Sistem SHALL tetap membuka aplikasi dengan sesi anonim tanpa meminta login. Pembuatan akun MUST bersifat opsional dan tidak menghalangi fitur apa pun.
+Sistem SHALL tetap membuka aplikasi dengan sesi anonim. Pembuatan akun MUST bersifat opsional: ajakan apa pun MUST bisa ditutup dan tidak menghalangi fitur apa pun.
 
 #### Scenario: Pengguna tidak membuat akun
-- **WHEN** pengguna anonim memakai semua halaman tanpa pernah membuat akun
-- **THEN** semua fitur berjalan seperti sebelumnya dan tidak ada layar login yang muncul
+- **WHEN** pengguna anonim menutup ajakan buat akun lalu memakai semua halaman
+- **THEN** semua fitur berjalan seperti sebelumnya
 
-### Requirement: Kartu amankan data di halaman Atur
-Sistem SHALL menampilkan kartu berjudul "Amankan data kamu" di halaman Atur bagi pengguna anonim, berisi teks "Data kamu saat ini hanya tersimpan di HP ini. Buat akun supaya tidak hilang dan bisa dibuka di HP lain.", isian "Username" dan "Password", tombol "Buat akun", dan tautan "Sudah punya akun? Masuk".
+### Requirement: Halaman Akun
+Sistem SHALL menyediakan halaman `/akun` yang dibuka dari ikon akun berlabel "Akun" di header (HP) dan di menu samping (desktop). Bagi pengguna anonim, halaman ini berisi judul "Amankan data kamu", teks "Data kamu saat ini hanya tersimpan di HP ini. Buat akun supaya tidak hilang dan bisa dibuka di HP lain.", isian "Username" dan "Password", tombol "Buat akun", dan tautan "Sudah punya akun? Masuk". Halaman Atur MUST NOT lagi menampilkan form akun.
 
-#### Scenario: Pengguna anonim membuka Atur
-- **WHEN** pengguna anonim membuka halaman Atur
-- **THEN** kartu "Amankan data kamu" tampil dengan isian "Username", "Password", dan tombol "Buat akun"
+#### Scenario: Pengguna anonim membuka halaman Akun
+- **WHEN** pengguna anonim mengetuk ikon "Akun" di header
+- **THEN** halaman `/akun` tampil dengan isian "Username", "Password", dan tombol "Buat akun"
+
+#### Scenario: Halaman Atur tanpa form akun
+- **WHEN** pengguna membuka halaman Atur
+- **THEN** tidak ada isian username atau password di halaman itu
+
+### Requirement: Ajakan buat akun di Beranda
+Sistem SHALL menampilkan, hanya bagi pengguna anonim, banner "Data kamu belum aman" dengan tautan "Buat akun" ke `/akun` di Beranda, dan popup berjudul "Amankan data kamu" dengan tombol "Buat akun sekarang" (ke `/akun`) dan "Nanti saja". Popup MUST muncul paling banyak sekali per sesi browser dan MUST NOT tampil bagi pengguna yang sudah punya akun.
+
+#### Scenario: Popup muncul bagi pengguna anonim
+- **WHEN** pengguna anonim membuka Beranda pertama kali dalam satu sesi browser
+- **THEN** popup "Amankan data kamu" tampil dengan tombol "Buat akun sekarang" dan "Nanti saja"
+
+#### Scenario: Nanti saja
+- **WHEN** pengguna menekan "Nanti saja" lalu membuka Beranda lagi di sesi browser yang sama
+- **THEN** popup tidak muncul lagi, tetapi banner "Data kamu belum aman" tetap tampil
+
+#### Scenario: Pengguna sudah punya akun
+- **WHEN** pengguna yang sudah masuk membuka Beranda
+- **THEN** popup dan banner ajakan tidak tampil
 
 ### Requirement: Aturan username dan password
 Sistem MUST menerima username 3–20 karakter yang hanya berisi huruf kecil, angka, titik, atau garis bawah, dan password minimal 8 karakter. Huruf besar pada username MUST diubah menjadi huruf kecil. Input yang tidak memenuhi aturan MUST ditolak dengan pesan yang menjelaskan aturannya, tanpa mengubah data.
@@ -41,7 +60,7 @@ Sistem SHALL mengubah pengguna anonim menjadi pengguna permanen saat ia membuat 
 #### Scenario: Buat akun berhasil
 - **GIVEN** pengguna anonim punya 3 pekerjaan dan transaksi Rp85.000
 - **WHEN** ia mengisi username "andi_servis" dan password yang valid lalu menekan "Buat akun"
-- **THEN** kartu menampilkan "Masuk sebagai andi_servis", dan 3 pekerjaan serta transaksi Rp85.000 tetap tampil
+- **THEN** halaman Akun menampilkan "Masuk sebagai andi_servis", dan 3 pekerjaan serta transaksi Rp85.000 tetap tampil
 
 #### Scenario: Username sudah dipakai
 - **GIVEN** username "andi_servis" sudah dimiliki pengguna lain
@@ -54,7 +73,7 @@ Sistem SHALL menyediakan form "Masuk" (username + password) bagi pengguna anonim
 #### Scenario: Masuk di perangkat baru
 - **GIVEN** akun "andi_servis" berisi 3 pekerjaan, dan perangkat baru punya sesi anonim kosong
 - **WHEN** pengguna menekan "Sudah punya akun? Masuk", mengisi username dan password yang benar, lalu menekan "Masuk"
-- **THEN** ia melihat 3 pekerjaan miliknya dan kartu menampilkan "Masuk sebagai andi_servis"
+- **THEN** ia melihat 3 pekerjaan miliknya dan halaman Akun menampilkan "Masuk sebagai andi_servis"
 
 #### Scenario: Data terbuka lagi setelah cookie hilang
 - **GIVEN** pengguna sudah membuat akun "andi_servis"
@@ -67,7 +86,7 @@ Sistem SHALL menyediakan form "Masuk" (username + password) bagi pengguna anonim
 
 #### Scenario: Batal masuk
 - **WHEN** pengguna menekan "Batal" pada form masuk
-- **THEN** kartu kembali ke form "Buat akun" dan tidak ada yang berubah
+- **THEN** halaman Akun kembali ke form "Buat akun" dan tidak ada yang berubah
 
 ### Requirement: Keluar dari akun
 Sistem SHALL menampilkan tombol "Keluar" bagi pengguna yang sudah masuk. Sebelum keluar, sistem MUST meminta konfirmasi dengan teks "Setelah keluar, HP ini kembali kosong sampai kamu masuk lagi. Lanjutkan?" dan tombol "Ya, keluar" serta "Batal". Setelah keluar, perangkat MUST memakai sesi anonim baru.
@@ -75,7 +94,7 @@ Sistem SHALL menampilkan tombol "Keluar" bagi pengguna yang sudah masuk. Sebelum
 #### Scenario: Keluar
 - **GIVEN** pengguna masuk sebagai "andi_servis" dengan 3 pekerjaan
 - **WHEN** ia menekan "Keluar" lalu "Ya, keluar"
-- **THEN** halaman Atur menampilkan kartu "Amankan data kamu", daftar pekerjaan kosong, dan data akun "andi_servis" tetap utuh untuk dibuka lagi
+- **THEN** halaman Akun menampilkan form "Amankan data kamu", daftar pekerjaan kosong, dan data akun "andi_servis" tetap utuh untuk dibuka lagi
 
 #### Scenario: Batal keluar
 - **WHEN** pengguna menekan "Keluar" lalu "Batal"
@@ -88,9 +107,9 @@ Sistem SHALL menampilkan "Gagal memproses akun. Coba lagi." bila layanan autenti
 - **WHEN** pengguna menekan "Buat akun" saat layanan autentikasi gagal merespons
 - **THEN** sistem menampilkan "Gagal memproses akun. Coba lagi." dan data tidak berubah
 
-### Requirement: Kartu disembunyikan tanpa Supabase
-Sistem MUST NOT menampilkan kartu akun saat aplikasi berjalan dengan penyimpanan lokal tanpa Supabase, karena di mode itu tidak ada akun sungguhan.
+### Requirement: Akun tidak tersedia tanpa Supabase
+Sistem MUST NOT menampilkan banner atau popup ajakan saat aplikasi berjalan dengan penyimpanan lokal tanpa Supabase, karena di mode itu tidak ada akun sungguhan. Halaman `/akun` di mode itu SHALL menampilkan "Akun belum tersedia di mode penyimpanan lokal." tanpa form.
 
 #### Scenario: Mode penyimpanan lokal
-- **WHEN** aplikasi berjalan tanpa env Supabase dan pengguna membuka halaman Atur
-- **THEN** kartu "Amankan data kamu" tidak tampil dan bagian lain halaman Atur tetap tampil
+- **WHEN** aplikasi berjalan tanpa env Supabase dan pengguna membuka Beranda lalu halaman Akun
+- **THEN** Beranda tidak menampilkan banner atau popup, dan halaman Akun menampilkan "Akun belum tersedia di mode penyimpanan lokal."

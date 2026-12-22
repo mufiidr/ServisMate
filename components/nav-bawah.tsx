@@ -104,6 +104,14 @@ export function NavSamping({ path = "" }: { path?: string }) {
           <Ikon nama="plus" className="h-4 w-4 shrink-0" />
           Pekerjaan Baru
         </Link>
+        <Link
+          href="/akun"
+          aria-current={path.startsWith("/akun") ? "page" : undefined}
+          className="flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-medium whitespace-nowrap text-white/80 hover:bg-white/10 hover:text-white aria-[current=page]:text-kuning"
+        >
+          <Ikon nama="akun" className="h-5 w-5 shrink-0" />
+          Akun
+        </Link>
       </div>
     </aside>
   );

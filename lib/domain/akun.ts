@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-/** Supabase Auth wajib email; username dipetakan ke alamat internal yang tidak pernah dikirimi surat (design §2). */
-export const DOMAIN_AKUN = "servismate.local";
+/** Supabase Auth wajib email; username dipetakan ke domain milik proyek tanpa MX, jadi tidak pernah ada surat (design §2). `.local` ditolak Supabase. */
+export const DOMAIN_AKUN = "servismate.vercel.app";
 
 export const SkemaAkun = z.object({
   username: z
