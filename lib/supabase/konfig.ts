@@ -19,16 +19,27 @@ export const supabaseTersedia = () =>
 export const adalahUrlLokal = (url: string) =>
   /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|host\.docker\.internal)(:\d+)?(\/|$)/i.test(url);
 
-const g = globalThis as typeof globalThis & { __servismateSupabaseFailedUrl?: string };
+/** Dijalankan tanpa Supabase sungguhan (env kosong atau URL lokal); beda dengan Supabase yang sedang gangguan. */
+export const modeLokal = () => !supabaseTersedia() || !urlServer() || adalahUrlLokal(urlServer());
 
+export const opsiCookieLokal = (https: boolean) =>
+  ({ path: "/", httpOnly: false, sameSite: https ? "none" : "lax", secure: https }) as const;
+
+/** True bila memang tidak ada sesi sah. Gangguan jaringan, 429, dan 5xx bukan berarti sesi hilang. */
+export const sesiHilang = (error: { status?: number } | null | undefined) =>
+  !error || (error.status !== undefined && error.status >= 400 && error.status < 500 && error.status !== 429);
+
+const JEDA_OFFLINE_MS = 30_000;
+const g = globalThis as typeof globalThis & { __servismateSupabaseGagal?: { url: string; sejak: number } };
+
+/** Beralih ke cadangan lokal sebentar, lalu Supabase dicoba lagi. */
 export function tandaiSupabaseOffline() {
   const url = urlServer();
-  if (url) g.__servismateSupabaseFailedUrl = url;
+  if (url) g.__servismateSupabaseGagal = { url, sejak: Date.now() };
 }
 
 export function supabaseAktif(): boolean {
-  if (!supabaseTersedia()) return false;
-  const url = urlServer();
-  if (!url || adalahUrlLokal(url)) return false;
-  return g.__servismateSupabaseFailedUrl !== url;
+  if (modeLokal()) return false;
+  const gagal = g.__servismateSupabaseGagal;
+  return !gagal || gagal.url !== urlServer() || Date.now() - gagal.sejak > JEDA_OFFLINE_MS;
 }

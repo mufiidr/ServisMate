@@ -3,8 +3,8 @@ import type { Pekerjaan, PemakaianStok, StatusPekerjaan, TransaksiRingkas } from
 import type { Pilihan } from "./agent/agen";
 import { usernameDariEmail } from "./domain/akun";
 import { emailInternal, type Biodata } from "./domain/profil";
-import { supabaseAktif } from "./supabase/konfig";
-import { denganPengguna } from "./supabase/server";
+import { modeLokal, supabaseAktif } from "./supabase/konfig";
+import { denganPengguna, supabaseServer } from "./supabase/server";
 
 export type Job = Pekerjaan & {
   no_hp: string | null;
@@ -226,7 +226,7 @@ export type StatusAkun = { anonim: boolean };
 
 /** Status akun untuk ajakan buat akun, atau null bila tidak ada akun sungguhan (spec akun-pengguna). */
 export async function statusAkun(): Promise<StatusAkun | null> {
-  if (!supabaseAktif()) return null;
+  if (modeLokal()) return null;
   const { supabase } = await denganPengguna();
   // denganPengguna jatuh ke mock bila Supabase gagal; mock tidak punya akun.
   if (!supabaseAktif()) return null;
@@ -246,9 +246,34 @@ export type Profil = Biodata & {
   fotoUrl: string | null;
 };
 
+export type Identitas = { anonim: true } | { anonim: false; username: string; nama: string | null; fotoUrl: string | null };
+
+/**
+ * Identitas untuk menu samping, atau null bila belum bisa dibaca. Tidak memakai denganPengguna:
+ * layout ini juga membungkus /masuk, sehingga redirect di sini akan berulang tanpa henti.
+ */
+export async function identitasMenu(): Promise<Identitas | null> {
+  if (modeLokal()) return null;
+  const supabase = await supabaseServer();
+  // Setelah supabaseServer (io): supabaseAktif membaca jam, yang dilarang saat prerender.
+  if (!supabaseAktif()) return null;
+  try {
+    const { data } = await supabase.auth.getClaims();
+    const klaim = data?.claims;
+    if (!klaim?.sub) return null;
+    if (!klaim.email) return { anonim: true };
+    const { data: p } = await supabase.from("profiles").select("username, nama_lengkap, foto_path").eq("user_id", klaim.sub).maybeSingle();
+    if (!p) return null;
+    const foto = p.foto_path ? await supabase.storage.from("avatar").createSignedUrl(p.foto_path, 3600) : null;
+    return { anonim: false, username: p.username, nama: p.nama_lengkap, fotoUrl: foto?.data?.signedUrl ?? null };
+  } catch {
+    return null;
+  }
+}
+
 /** Profil pengguna yang sudah masuk untuk halaman /akun, atau null (spec profil-pengguna). */
 export async function profilSaya(): Promise<Profil | null> {
-  if (!supabaseAktif()) return null;
+  if (modeLokal()) return null;
   const { supabase } = await denganPengguna();
   if (!supabaseAktif()) return null;
   const { data: u } = await supabase.auth.getUser();

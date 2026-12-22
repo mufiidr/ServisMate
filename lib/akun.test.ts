@@ -6,7 +6,7 @@ const klaim = vi.fn<() => Record<string, unknown> | null>();
 const user = vi.fn<() => Record<string, unknown> | null>();
 const baris = vi.fn<() => Record<string, unknown> | null>();
 const tandaUrl = vi.fn();
-vi.mock("./supabase/konfig", () => ({ supabaseAktif: () => aktif() }));
+vi.mock("./supabase/konfig", () => ({ supabaseAktif: () => aktif(), modeLokal: () => !aktif() }));
 vi.mock("./supabase/server", () => ({
   denganPengguna: async () => ({
     supabase: {

@@ -1,4 +1,4 @@
-import { createBrowserClient } from "@supabase/ssr";
+import { createBrowserClient, parseCookieHeader, serializeCookieHeader } from "@supabase/ssr";
 import {
   adalahUrlLokal,
   COOKIE_SESI_LOKAL,
@@ -45,46 +45,18 @@ function createMockBrowserClient() {
 
 export function supabaseBrowser() {
   const pubUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-  if (!supabaseTersedia() || adalahUrlLokal(pubUrl) || ambilCookieLokal()) {
-    return createMockBrowserClient();
-  }
-  const client = createBrowserClient(pubUrl, KUNCI_PUBLIK, {
+  if (!supabaseTersedia() || adalahUrlLokal(pubUrl)) return createMockBrowserClient();
+  return createBrowserClient(pubUrl, KUNCI_PUBLIK, {
     cookieOptions: OPSI_COOKIE,
+    cookies: {
+      getAll: () => parseCookieHeader(document.cookie).map(({ name, value }) => ({ name, value: value ?? "" })),
+      setAll: (list) => {
+        // Sama seperti server.ts: auth-js membuang sesi pada 429, dan sesi tamu yang terhapus tidak bisa dipulihkan.
+        if (list.every(({ value }) => !value)) return;
+        list.forEach(({ name, value, options }) => {
+          document.cookie = serializeCookieHeader(name, value, options);
+        });
+      },
+    },
   });
-  const mock = createMockBrowserClient();
-  return {
-    auth: {
-      async getUser() {
-        try {
-          const res = await client.auth.getUser();
-          if (res.data.user) return res;
-          const anon = await client.auth.signInAnonymously();
-          if (anon.data.user) return { data: { user: anon.data.user }, error: null };
-        } catch {
-          // Abaikan dan gunakan sesi lokal
-        }
-        return mock.auth.getUser();
-      },
-    },
-    storage: {
-      from(bucket: string) {
-        const realBucket = client.storage.from(bucket);
-        const mockBucket = mock.storage.from(bucket);
-        return {
-          async upload(path: string, file: Blob, options?: { contentType?: string }) {
-            try {
-              const { data } = await client.auth.getUser();
-              if (data.user) {
-                const uploaded = await realBucket.upload(path, file, options);
-                if (!uploaded.error) return uploaded;
-              }
-            } catch {
-              // Fallback ke penyimpanan lokal
-            }
-            return mockBucket.upload(path, file, options);
-          },
-        };
-      },
-    },
-  } as unknown as ReturnType<typeof createBrowserClient>;
 }

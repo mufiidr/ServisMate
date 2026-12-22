@@ -24,7 +24,7 @@ Isi `.env.local`:
 - `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: lihat keluaran `npx supabase status`.
 - `GEMINI_API_KEY`: buat gratis di https://aistudio.google.com/apikey. Kunci ini hanya dipakai di server.
 
-Buka aplikasi, tekan **Isi Data Contoh** di Beranda, lalu coba **Foto Struk → Struk Contoh**.
+Buka aplikasi, tekan **Coba Tanpa Akun**, lalu **Isi Data Contoh** di Beranda, lalu coba **Foto Struk → Struk Contoh**.
 Reset database lokal: `npm run db:reset`. Pemeriksaan: `npm run lint`, `npm run typecheck`, `npm test`.
 
 > **Docker Desktop crash dengan error `dockerInference`?** Klik *Quit* (jangan *Reset to factory defaults*), lalu matikan *Settings → AI → Enable Docker Model Runner*.
@@ -32,6 +32,7 @@ Reset database lokal: `npm run db:reset`. Pemeriksaan: `npm run lint`, `npm run 
 ## Deploy
 
 - Database: `npx supabase db push --remote` mengirim migrasi baru ke Supabase Cloud. Login anonim harus aktif di *Authentication → Sign In / Providers*.
+- Alur tamu: perangkat tanpa sesi selalu ke `/masuk`. Akun tamu hanya dibuat saat "Coba Tanpa Akun" ditekan. Sebelum demo, periksa batas *anonymous sign-ins* di *Authentication → Rate Limits*, karena semua pengunjung bisa terhitung dari IP server yang sama.
 - Aplikasi: Vercel (proyek `servismate`). Env diatur di dashboard Vercel; nilainya sama dengan `.env.example`, dengan URL dan kunci publik Supabase Cloud.
 - Supabase Free dijeda setelah 7 hari tanpa aktivitas: buka aplikasinya sebelum demo.
 

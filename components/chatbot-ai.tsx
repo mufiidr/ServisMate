@@ -208,7 +208,7 @@ export function ChatbotAi() {
     <>
       {!terbuka && (
         // HP: menempel di header, di kiri tombol akun, agar tidak menutupi isi halaman. Desktop: kanan bawah.
-        <div className="pointer-events-none fixed inset-x-0 top-0 z-30 mx-auto flex max-w-md justify-end pt-3 pr-17 md:max-w-3xl lg:inset-x-auto lg:top-auto lg:right-6 lg:bottom-6 lg:p-0 print:hidden">
+        <div data-kerangka className="pointer-events-none fixed inset-x-0 top-0 z-30 mx-auto flex max-w-md justify-end pt-3 pr-17 md:max-w-3xl lg:inset-x-auto lg:top-auto lg:right-6 lg:bottom-6 lg:p-0 print:hidden">
         <button
           type="button"
           onClick={() => setTerbuka(true)}

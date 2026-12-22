@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Ikon, Logo, type NamaIkon } from "@/components/ikon";
@@ -21,6 +22,7 @@ export function NavBawahAktif() {
 export function NavBawah({ path = "" }: { path?: string }) {
   return (
     <nav
+      data-kerangka
       aria-label="Menu utama"
       className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md border-t md:max-w-3xl border-brand/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden"
     >
@@ -48,14 +50,15 @@ export function NavBawah({ path = "" }: { path?: string }) {
 }
 
 /** Sidebar desktop dinamis: membaca URL, dibungkus Suspense di layout. */
-export function NavSampingAktif() {
-  return <NavSamping path={usePathname()} />;
+export function NavSampingAktif({ akun }: { akun: ReactNode }) {
+  return <NavSamping path={usePathname()} akun={akun} />;
 }
 
 /** Sidebar desktop statis (juga dipakai sebagai fallback Suspense). */
-export function NavSamping({ path = "" }: { path?: string }) {
+export function NavSamping({ path = "", akun }: { path?: string; akun: ReactNode }) {
   return (
     <aside
+      data-kerangka
       aria-label="Navigasi desktop"
       className="bg-brand text-white hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between lg:p-5 print:hidden"
     >
@@ -110,8 +113,7 @@ export function NavSamping({ path = "" }: { path?: string }) {
             aria-current={path.startsWith("/akun") ? "page" : undefined}
             className="flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-medium whitespace-nowrap text-white/80 hover:bg-white/10 hover:text-white aria-[current=page]:text-kuning"
           >
-            <Ikon nama="akun" className="h-5 w-5 shrink-0" />
-            Akun
+            {akun}
           </Link>
         </div>
       </div>

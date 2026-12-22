@@ -61,7 +61,7 @@ async function IsiBeranda() {
 
   return (
     <>
-      {akun?.anonim && (
+      {akun?.anonim && (jobs.length > 0 || transaksi.length > 0) && (
         <>
           <PopupAkun />
           <BannerAkun />

@@ -241,6 +241,7 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
     private readonly tabel: TabelNama,
     /** null = mode admin (service role): tanpa filter pemilik. */
     private readonly userId: string | null,
+    private readonly hanyaBaca = false,
   ) {}
 
   private pemilik(r: Row): string {
@@ -338,6 +339,7 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
   }
 
   private jalankan(): HasilQuery {
+    if (this.hanyaBaca && this.aksi !== "select") return { data: null, error: { message: "Layanan sedang gangguan" } };
     const db = ambilDb();
     const tabelData = db[this.tabel];
     const cocok = (r: Row) => (this.userId === null || r.user_id === this.userId) && this.filters.every((f) => f(r));
@@ -451,7 +453,10 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
   }
 }
 
-export function createMockSupabaseServer(userId: string | null) {
+/** Pengganti saat Supabase gangguan: kosong dan menolak semua penulisan, agar catatan tidak hilang diam-diam. */
+export const klienGangguan = () => createMockSupabaseServer(crypto.randomUUID(), true);
+
+export function createMockSupabaseServer(userId: string | null, hanyaBaca = false) {
   return {
     auth: {
       async getClaims() {
@@ -462,7 +467,7 @@ export function createMockSupabaseServer(userId: string | null) {
       },
     },
     from(tabel: TabelNama) {
-      return new MockQueryBuilder(tabel, userId);
+      return new MockQueryBuilder(tabel, userId, hanyaBaca);
     },
     storage: {
       from() {

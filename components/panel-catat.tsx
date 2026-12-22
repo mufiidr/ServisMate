@@ -69,7 +69,8 @@ function useAgen() {
     try {
       const res = await fetch("/api/agen", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       setHasil((await res.json()) as Respons);
-      router.refresh();
+      // 401: refresh langsung pindah ke layar masuk sebelum pesannya terbaca.
+      if (res.status !== 401) router.refresh();
     } catch {
       setHasil({ ok: false, kode: "JARINGAN", pesan: "Tidak ada koneksi internet. Coba lagi, atau pakai Isi Manual." });
     } finally {
