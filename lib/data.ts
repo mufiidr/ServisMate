@@ -1,6 +1,7 @@
 import "server-only";
 import type { Pekerjaan, PemakaianStok, StatusPekerjaan, TransaksiRingkas } from "./domain/pekerjaan";
 import type { Pilihan } from "./agent/agen";
+import { usernameDariEmail } from "./domain/akun";
 import { supabaseAktif } from "./supabase/konfig";
 import { denganPengguna } from "./supabase/server";
 
@@ -220,7 +221,7 @@ export async function ringkasanMingguanTerakhir(): Promise<RingkasanMingguan | n
   return data as RingkasanMingguan | null;
 }
 
-export type StatusAkun = { anonim: boolean; email: string | null };
+export type StatusAkun = { anonim: boolean; username: string | null };
 
 /** Status akun untuk kartu "Amankan data kamu", atau null bila tidak ada akun sungguhan (spec akun-pengguna). */
 export async function statusAkun(): Promise<StatusAkun | null> {
@@ -231,5 +232,7 @@ export async function statusAkun(): Promise<StatusAkun | null> {
   const { data } = await supabase.auth.getClaims();
   const klaim = data?.claims;
   if (!klaim?.sub) return null;
-  return { anonim: klaim.is_anonymous === true, email: typeof klaim.email === "string" && klaim.email ? klaim.email : null };
+  // Akun permanen selalu punya email (internal); sesi anonim tidak.
+  const email = typeof klaim.email === "string" ? klaim.email : "";
+  return email ? { anonim: false, username: usernameDariEmail(email) } : { anonim: true, username: null };
 }

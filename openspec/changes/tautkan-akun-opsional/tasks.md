@@ -1,30 +1,36 @@
 # Tasks
 
-## 1. Status akun dan callback
+## 1. Domain akun
 
-- [x] 1.1 Tambah `statusAkun()` di `lib/data.ts`: `null` bila `supabaseAktif()` false, selain itu `{ anonim, email }` dari `getClaims()`. Test dengan mock: mode lokal menghasilkan `null`, klaim anonim menghasilkan `anonim: true`, klaim Google menghasilkan email.
-- [x] 1.2 Buat `app/auth/callback/route.ts`: tukar `code` menjadi sesi, redirect ke `next` yang aman, `?akun=sudah-dipakai` untuk `identity_already_exists`, dan `?akun=gagal` untuk error lain. Test: `next=https://jahat.com` dan `next=//jahat.com` jatuh ke `/atur`, error dipetakan dengan benar, dan sukses redirect ke `next`.
+- [x] 1.1 Buat `lib/domain/akun.ts`: `DOMAIN_AKUN`, `SkemaAkun` (Zod, username di-trim dan dikecilkan lalu `^[a-z0-9._]{3,20}$`, password 8–72 karakter, pesan persis dari spec), `emailDariUsername()`, dan `usernameDariEmail()`. Test di `lib/domain/akun.test.ts`: "an" dan "andi servis" ditolak, "Andi_Servis" menjadi "andi_servis", password 7 karakter ditolak, dan pemetaan bolak-balik konsisten.
 
-## 2. Aksi OAuth
+## 2. Status akun dan pembersihan Google
 
-- [ ] 2.1 Buat `app/atur/aksi-akun.ts` berisi Server Action `tautkanGoogle()` (`linkIdentity`) dan `masukGoogle()` (`signInWithOAuth`), keduanya dengan `redirectTo` = origin + `/auth/callback?next=/atur`, lalu `redirect(data.url)`. Bila error, redirect ke `/atur?akun=gagal`. Verifikasi: `npm run typecheck` hijau dan klik tombol di lokal membuka halaman persetujuan Google.
+- [x] 2.1 Ubah `statusAkun()` di `lib/data.ts` menjadi `{ anonim, username }` berdasarkan ada atau tidaknya email di klaim. Perbarui `lib/akun.test.ts`: mode lokal dan tanpa sesi menghasilkan null, klaim tanpa email menghasilkan anonim, dan klaim `andi_servis@servismate.local` menghasilkan username "andi_servis".
+- [x] 2.2 Hapus `app/auth/callback/route.ts` dan `route.test.ts`. Verifikasi: `grep -r "auth/callback\|Google" app components lib` tidak menemukan sisa kode Google, dan `npm run typecheck` hijau.
 
-## 3. Kartu akun di Atur
+## 3. Server Action akun
 
-- [x] 3.1 Buat `components/panel-akun.tsx` dengan state anonim (judul, teks, tombol "Tautkan akun Google", tautan masuk, konfirmasi "Lanjut masuk"/"Batal") dan state tertaut ("Data kamu tersimpan di akun <email>"), memakai teks persis dari spec. Ikon dari `components/ikon.tsx`, target sentuh ≥ 44 px, dan label aksesibel. Verifikasi dengan test render untuk kedua state serta pesan `gagal` dan `sudah-dipakai`.
-- [x] 3.2 Render `PanelAkun` di `app/atur/page.tsx` di atas `PasangPwa`, dengan meneruskan `statusAkun()` dan `searchParams.akun`. Kartu tidak dirender bila status `null`. Verifikasi: tanpa env Supabase, halaman Atur tampil tanpa kartu.
-- [x] 3.3 Verifikasi di viewport HP 375 px: kartu anonim, konfirmasi masuk, pesan gagal, dan kartu tertaut tidak terpotong dan kontrasnya memenuhi AA.
+- [x] 3.1 Tulis ulang `app/atur/aksi-akun.ts` menjadi `daftarAkun`, `masukAkun` (`(prev, formData) => { pesan } | null`), dan `keluarAkun`, sesuai design §3–4: validasi `SkemaAkun`, `updateUser` email lalu password (password diulang sekali bila gagal), `signInWithPassword`, `signOut({ scope: "local" })`, `revalidatePath`, dan pemetaan error ke pesan spec. Mode lokal mengembalikan pesan gagal umum.
+- [x] 3.2 Test `app/atur/aksi-akun.test.ts` dengan `supabaseServer` di-mock: input tidak valid tidak memanggil Supabase; buat akun memanggil `updateUser` dua kali; `email_exists` menghasilkan "Username sudah dipakai."; kredensial salah menghasilkan "Username atau password salah."; error lain menghasilkan "Gagal memproses akun. Coba lagi."; dan password tidak pernah muncul di nilai kembalian.
 
-## 4. Deploy (pemilik proyek)
+## 4. Kartu akun di Atur
 
-- [ ] 4.1 Pemilik proyek membuat OAuth client Google, lalu di Supabase mengaktifkan provider Google, *Allow manual linking*, dan Redirect URL `<domain>/auth/callback` serta `http://localhost:3000/auth/callback`. Agen tidak memasukkan client secret.
-- [ ] 4.2 Uji di production dengan HP: buat pekerjaan sebagai anonim, tautkan Google, hapus data situs, "Masuk dengan Google", lalu pastikan pekerjaan kembali dan `user_id` tidak berubah (cek di tabel `jobs`). Uji juga tautkan akun yang sudah dipakai dan batal di Google. Catat hasilnya di `verifikasi.md`.
+- [x] 4.1 Ubah `components/panel-akun.tsx` sesuai design §6: tampilan buat akun (teks bantuan lupa password), tampilan masuk (peringatan, Masuk, Batal), dan tampilan sudah masuk ("Masuk sebagai <username>", Keluar dengan konfirmasi "Ya, keluar"/"Batal"). Pakai `useActionState`, isian berlabel, `type="password"` + `autoComplete`, dan target sentuh ≥ 44 px. Hapus `PESAN_AKUN`.
+- [x] 4.2 Sesuaikan `app/atur/page.tsx`: lepaskan `searchParams` dan teruskan `statusAkun()` saja. Kartu tetap tidak dirender bila status null.
+- [x] 4.3 Perbarui `components/panel-akun.test.tsx`: teks persis untuk ketiga tampilan, label isian, dan isian password bertipe `password`.
+- [x] 4.4 Verifikasi di viewport HP 375 px (tanpa env Supabase, status dipaksa sementara lalu dikembalikan): ketiga tampilan, konfirmasi keluar, Batal, pesan error, dan username panjang tidak terpotong. Pastikan juga kartu tidak tampil di mode lokal.
 
-## 5. Definition of Done
+## 5. Deploy (pemilik proyek)
 
-- [x] 5.1 `npm run lint`, `npm run typecheck`, dan `npm test` hijau.
-- [ ] 5.2 Semua scenario di `specs/akun-pengguna/spec.md` terbukti oleh test atau verifikasi manual, dan buktinya dicatat di `verifikasi.md`.
-- [ ] 5.3 Alur tautkan dan masuk diuji di viewport HP.
-- [x] 5.4 Tidak ada secret di diff dan tidak ada `console.error` baru di browser.
-- [x] 5.5 `npx @fission-ai/openspec validate tautkan-akun-opsional --strict` lolos.
-- [x] 5.6 Semua teks UI dalam Bahasa Indonesia, dan kolom Status di `docs/roadmap.md` diperbarui.
+- [ ] 5.1 Pemilik proyek, di Supabase → Authentication → Providers → Email: provider aktif dan **Confirm email** dimatikan. Setelan Google dari versi sebelumnya boleh dibiarkan atau dimatikan.
+- [ ] 5.2 Uji di production dengan HP: buat pekerjaan sebagai anonim, buat akun, cek `user_id` di tabel `jobs` tidak berubah, hapus data situs, masuk lagi, dan pastikan data kembali. Uji juga username terpakai, password salah, dan keluar. Bila Supabase menolak domain `.local`, ganti `DOMAIN_AKUN` lalu ulangi. Catat hasilnya di `verifikasi.md` (ganti catatan versi Google).
+
+## 6. Definition of Done
+
+- [x] 6.1 `npm run lint`, `npm run typecheck`, dan `npm test` hijau.
+- [ ] 6.2 Semua scenario di `specs/akun-pengguna/spec.md` terbukti oleh test atau verifikasi manual, dan buktinya dicatat di `verifikasi.md`.
+- [ ] 6.3 Alur buat akun, masuk, dan keluar diuji di viewport HP.
+- [x] 6.4 Tidak ada secret di diff, tidak ada password di log, dan tidak ada `console.error` baru di browser.
+- [x] 6.5 `npx @fission-ai/openspec validate tautkan-akun-opsional --strict` lolos.
+- [x] 6.6 Semua teks UI dalam Bahasa Indonesia, dan kolom Status di `docs/roadmap.md` diperbarui.

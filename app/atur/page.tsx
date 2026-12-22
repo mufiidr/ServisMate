@@ -7,12 +7,12 @@ import { kategoriKustom, semuaAturan, semuaStok, statusAkun } from "@/lib/data";
 
 export const metadata = { title: "Atur" };
 
-export default function AturPage({ searchParams }: PageProps<"/atur">) {
+export default function AturPage() {
   return (
     <>
       <Judul sub="Kategori, aturan agen, stok spare part, dan instalasi HP">Atur</Judul>
       <Suspense fallback={null}>
-        <KartuAkun searchParams={searchParams} />
+        <KartuAkun />
       </Suspense>
       <PasangPwa />
       <Suspense fallback={<Memuat baris={4} />}>
@@ -22,10 +22,10 @@ export default function AturPage({ searchParams }: PageProps<"/atur">) {
   );
 }
 
-async function KartuAkun({ searchParams }: Pick<PageProps<"/atur">, "searchParams">) {
-  const [status, { akun }] = await Promise.all([statusAkun(), searchParams]);
+async function KartuAkun() {
+  const status = await statusAkun();
   if (!status) return null;
-  return <PanelAkun status={status} kode={typeof akun === "string" ? akun : undefined} />;
+  return <PanelAkun status={status} />;
 }
 
 async function IsiAtur() {

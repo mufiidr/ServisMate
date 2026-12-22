@@ -17,14 +17,16 @@ describe("statusAkun", () => {
     expect(await statusAkun()).toBeNull();
   });
 
-  it("anonim untuk sesi anonim", async () => {
+  it("anonim untuk klaim tanpa email", async () => {
     klaim.mockReturnValue({ sub: "u1", is_anonymous: true, email: "" });
-    expect(await statusAkun()).toEqual({ anonim: true, email: null });
+    expect(await statusAkun()).toEqual({ anonim: true, username: null });
+    klaim.mockReturnValue({ sub: "u1" });
+    expect(await statusAkun()).toEqual({ anonim: true, username: null });
   });
 
-  it("email untuk akun Google tertaut", async () => {
-    klaim.mockReturnValue({ sub: "u1", is_anonymous: false, email: "andi@gmail.com" });
-    expect(await statusAkun()).toEqual({ anonim: false, email: "andi@gmail.com" });
+  it("username untuk akun permanen", async () => {
+    klaim.mockReturnValue({ sub: "u1", is_anonymous: false, email: "andi_servis@servismate.local" });
+    expect(await statusAkun()).toEqual({ anonim: false, username: "andi_servis" });
   });
 
   it("null tanpa sesi", async () => {
