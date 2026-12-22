@@ -131,7 +131,7 @@ export async function simpanProfil(_prev: HasilProfil, fd: FormData): Promise<Ha
     if (emailBaru) {
       const gagal = await simpanEmail(sesi, emailBaru);
       if (gagal) return selesai(gagal);
-      return selesai({ pesan: `Profil tersimpan. Cek email ${emailBaru} untuk konfirmasi.`, ok: true });
+      return selesai({ pesan: "Profil tersimpan. Cek emailmu untuk konfirmasi.", ok: true });
     }
     return selesai({ pesan: "Profil tersimpan.", ok: true });
   } catch {

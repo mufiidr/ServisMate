@@ -18,14 +18,25 @@ Sistem SHALL menampilkan halaman profil di `/akun` bagi pengguna yang sudah masu
 - **THEN** form "Buat akun" dengan isian "Username" dan "Password" tampil, dan bagian "Biodata" tidak tampil
 
 ### Requirement: Dua tombol simpan di profil
-Foto, biodata, dan email SHALL disimpan bersama lewat tombol "Simpan profil", yang berhasil menampilkan "Profil tersimpan.". Username dan password SHALL disimpan terpisah lewat tombol "Ubah Username dan Password" di kartu "Keamanan", yang berhasil menampilkan "Username dan password tersimpan.". Setiap tombol MUST memvalidasi semua isiannya sebelum ada yang disimpan dan MUST NOT mengubah isian milik tombol lain.
+Foto, biodata, dan email SHALL disimpan bersama lewat tombol "Simpan profil", yang berhasil menampilkan "Profil tersimpan.". Username dan password SHALL disimpan terpisah lewat tombol "Simpan" di kartu "Keamanan", yang berhasil menampilkan "Username dan password tersimpan.". Setiap tombol MUST memvalidasi semua isiannya sebelum ada yang disimpan dan MUST NOT mengubah isian milik tombol lain.
 
 #### Scenario: Ubah foto, biodata, dan email sekaligus
 - **WHEN** pengguna mengganti Nama lengkap menjadi "Andi Saputra" dan mengisi email "andi@gmail.com", lalu menekan "Simpan profil" sekali
-- **THEN** pesan "Profil tersimpan. Cek email andi@gmail.com untuk konfirmasi." tampil dan nama "Andi Saputra" tampil setelah dimuat ulang
+- **THEN** pesan "Profil tersimpan. Cek emailmu untuk konfirmasi." tampil dan nama "Andi Saputra" tampil setelah dimuat ulang
+
+#### Scenario: Simpan keamanan tidak mengubah biodata
+- **WHEN** pengguna mengubah Nama lengkap tanpa menekan "Simpan profil", lalu menyimpan username baru di kartu "Keamanan"
+- **THEN** username berubah dan Nama lengkap tetap yang lama setelah dimuat ulang
+
+### Requirement: Isian keamanan tersembunyi sampai dibuka
+Kartu "Keamanan" SHALL awalnya hanya menampilkan tombol "Ubah Username dan Password". Isian username, password baru, dan password lama MUST baru muncul setelah tombol itu ditekan, bersama tombol "Simpan" dan "Batal". Setelah tersimpan atau dibatalkan, isian MUST tertutup lagi.
+
+#### Scenario: Buka dan batal ubah username dan password
+- **WHEN** pengguna membuka `/akun`, menekan "Ubah Username dan Password", lalu menekan "Batal"
+- **THEN** isian username dan password tidak tampil sebelum tombol ditekan, tampil setelah ditekan, dan tertutup lagi tanpa menyimpan apa pun setelah "Batal"
 
 #### Scenario: Simpan profil tidak mengubah username
-- **WHEN** pengguna mengetik username baru di kartu "Keamanan" tetapi menekan "Simpan profil"
+- **WHEN** pengguna membuka isian Keamanan, mengetik username baru, tetapi menekan "Simpan profil"
 - **THEN** username tidak berubah
 
 #### Scenario: Satu isian tidak valid
@@ -51,11 +62,11 @@ Sistem SHALL menyimpan biodata opsional: "Nama lengkap" (maks. 80 karakter), "Na
 - **THEN** pesan "No. HP harus 8–15 digit." tampil dan biodata lama tidak berubah
 
 ### Requirement: Email opsional dengan verifikasi
-Isian email SHALL opsional; kosong berarti email tidak diubah. Profil yang disimpan dengan email baru MUST mengirim link konfirmasi dan menampilkan "Profil tersimpan. Cek email <alamat> untuk konfirmasi.". Email MUST NOT dipakai login sebelum link diklik. Bagian "Email" menampilkan "Belum ada email", "Menunggu konfirmasi: <alamat>", atau alamat dengan label "Terverifikasi".
+Isian email SHALL opsional; kosong berarti email tidak diubah. Profil yang disimpan dengan email baru MUST mengirim link konfirmasi dan menampilkan "Profil tersimpan. Cek emailmu untuk konfirmasi.". Email MUST NOT dipakai login sebelum link diklik. Bagian "Email" menampilkan "Belum ada email", label "Menunggu konfirmasi" tanpa menampilkan alamat yang menunggu, atau alamat dengan label "Terverifikasi".
 
 #### Scenario: Tambah email
 - **WHEN** pengguna mengisi email "andi@gmail.com" lalu menekan "Simpan profil"
-- **THEN** pesan "Profil tersimpan. Cek email andi@gmail.com untuk konfirmasi." tampil dan bagian "Email" menampilkan "Menunggu konfirmasi: andi@gmail.com"
+- **THEN** pesan "Profil tersimpan. Cek emailmu untuk konfirmasi." tampil, bagian "Email" menampilkan label "Menunggu konfirmasi", dan "andi@gmail.com" tidak tampil di halaman
 
 #### Scenario: Link konfirmasi diklik
 - **WHEN** pengguna mengklik link konfirmasi untuk "andi@gmail.com"
@@ -91,18 +102,18 @@ Form "Masuk" SHALL berisi isian "Username atau email" dan "Password". Isian yang
 Sistem SHALL membiarkan pengguna mengganti username dengan aturan yang sama seperti saat register. Username yang sudah dipakai akun lain MUST ditolak dengan "Username sudah dipakai.". Setelah berhasil, username lama MUST NOT bisa dipakai untuk masuk, dan username baru MUST bisa dipakai dengan password yang sama.
 
 #### Scenario: Ganti username
-- **WHEN** pengguna "andi_servis" mengganti username menjadi "andi.servis" lalu menekan "Ubah Username dan Password"
+- **WHEN** pengguna "andi_servis" mengganti username menjadi "andi.servis" lalu menekan "Simpan" di kartu "Keamanan"
 - **THEN** pesan "Username dan password tersimpan." tampil, halaman profil menampilkan "@andi.servis", dan masuk dengan "andi_servis" ditolak sementara "andi.servis" diterima
 
 ### Requirement: Ganti password
 Isian "Password baru" (8–72 karakter) SHALL bersifat opsional; kosong berarti password tidak diganti. Bila diisi, "Password lama" MUST diisi dan benar. Password lama yang salah MUST ditolak dengan "Password lama salah." tanpa mengubah username maupun password. Setelah berhasil, pengguna tetap masuk.
 
 #### Scenario: Password lama salah
-- **WHEN** pengguna mengganti username, mengisi password baru, dan mengisi password lama yang salah, lalu menekan "Ubah Username dan Password"
+- **WHEN** pengguna mengganti username, mengisi password baru, dan mengisi password lama yang salah, lalu menekan "Simpan" di kartu "Keamanan"
 - **THEN** pesan "Password lama salah." tampil, dan username maupun password tidak berubah
 
 #### Scenario: Ganti password berhasil
-- **WHEN** pengguna mengisi password lama yang benar dan password baru "rahasia456", lalu menekan "Ubah Username dan Password"
+- **WHEN** pengguna mengisi password lama yang benar dan password baru "rahasia456", lalu menekan "Simpan" di kartu "Keamanan"
 - **THEN** pesan "Username dan password tersimpan." tampil, dan login berikutnya hanya berhasil dengan "rahasia456"
 
 ### Requirement: Foto profil
