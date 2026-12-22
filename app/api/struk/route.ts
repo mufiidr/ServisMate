@@ -1,8 +1,10 @@
-import { COOKIE_SESI_LOKAL, USER_LOKAL_DEFAULT } from "@/lib/supabase/konfig";
+import { COOKIE_SESI_LOKAL, modeLokal, USER_LOKAL_DEFAULT } from "@/lib/supabase/konfig";
 import { ambilStorageLokal } from "@/lib/supabase/mock";
 import { cookies } from "next/headers";
 
+/** Mode lokal saja: di luar itu foto harus masuk ke Supabase Storage, bukan memori. */
 export async function POST(request: Request) {
+  if (!modeLokal()) return Response.json({ error: "Tidak tersedia" }, { status: 404 });
   const form = await request.formData().catch(() => null);
   const path = form?.get("path");
   const file = form?.get("file");

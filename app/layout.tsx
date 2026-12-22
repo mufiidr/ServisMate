@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Ikon, Logo } from "@/components/ikon";
 import { NavBawah, NavBawahAktif, NavSamping, NavSampingAktif } from "@/components/nav-bawah";
 import { ChatbotAi } from "@/components/chatbot-ai";
+import { AkunBawaan, IdentitasAkun } from "@/components/identitas-akun";
 import { DaftarkanSW } from "@/components/daftarkan-sw";
 import "./globals.css";
 
@@ -25,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="id" className={`${inter.variable} ${display.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">
         <div className="mx-auto flex min-h-dvh max-w-md flex-col md:max-w-3xl lg:max-w-none lg:flex-row">
-          <header className="pola-gelap sticky top-0 z-10 flex items-center justify-between gap-3 px-4 pt-3 pb-3 lg:hidden print:hidden">
+          <header data-kerangka className="pola-gelap sticky top-0 z-10 flex items-center justify-between gap-3 px-4 pt-3 pb-3 lg:hidden print:hidden">
             <Link href="/" className="flex min-h-11 w-fit items-center gap-2.5">
               <Logo />
               <span>
@@ -44,8 +45,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
           </header>
 
-          <Suspense fallback={<NavSamping />}>
-            <NavSampingAktif />
+          <Suspense fallback={<NavSamping akun={<AkunBawaan />} />}>
+            <NavSampingAktif
+              akun={
+                <Suspense fallback={<AkunBawaan />}>
+                  <IdentitasAkun />
+                </Suspense>
+              }
+            />
           </Suspense>
 
           <main className="min-w-0 flex-1 p-4 pb-28 lg:px-8 lg:py-8">

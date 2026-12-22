@@ -30,7 +30,7 @@ export function Pesan({ hasil }: { hasil: (HasilAkun & { ok?: boolean }) | null 
   );
 }
 
-function Isian({ mode, username }: { mode: "daftar" | "masuk"; username?: string }) {
+export function Isian({ mode, username }: { mode: "daftar" | "masuk"; username?: string }) {
   const kelas = "mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-800";
   return (
     <div className="space-y-2">
