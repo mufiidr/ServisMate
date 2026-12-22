@@ -3,6 +3,7 @@ import { createMockSupabaseServer } from "./supabase/mock";
 
 const USER = "11111111-1111-4111-8111-111111111111";
 let tabelGagal: { nama: string; code: string } | null = null;
+let bacaTransaksiGagalKe = 0; // pembacaan ke-n gagal; 0 = tidak pernah
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -12,6 +13,17 @@ vi.mock("@/lib/supabase/server", () => ({
     const db = createMockSupabaseServer(USER);
     const from = (nama: string) => {
       const q = db.from(nama as never);
+      if (nama === "transactions" && bacaTransaksiGagalKe > 0) {
+        // Hanya select langsung (baca); insert().select() memakai query yang sama dan tetap berjalan.
+        const insert = q.insert.bind(q);
+        const select = q.select.bind(q);
+        let menulis = false;
+        return Object.assign(q, {
+          insert: (isi: never) => ((menulis = true), insert(isi)),
+          select: (...a: never[]) =>
+            !menulis && --bacaTransaksiGagalKe === 0 ? { eq: async () => ({ data: null, error: { message: "gagal" } }) } : select(...(a as [])),
+        });
+      }
       if (tabelGagal?.nama !== nama) return q;
       const galat = { data: null, error: { message: "gagal", code: tabelGagal.code } };
       return Object.assign(q, { delete: () => ({ eq: async () => galat }) });
@@ -19,13 +31,14 @@ vi.mock("@/lib/supabase/server", () => ({
     return { supabase: { from }, userId: USER };
   },
 }));
-const { majukanStatus, resetDanIsiDataContoh } = await import("@/app/actions");
+const { batalkanPekerjaan, catatPembayaran, majukanStatus, resetDanIsiDataContoh, ubahPekerjaan } = await import("@/app/actions");
 
 const db = () => createMockSupabaseServer(USER);
 const isi = async (tabel: string) => ((await db().from(tabel as never).select("*")) as unknown as { data: Record<string, unknown>[] }).data;
 
 beforeEach(async () => {
   tabelGagal = null;
+  bacaTransaksiGagalKe = 0;
   for (const t of ["transactions", "jobs"]) await db().from(t as never).delete().eq("user_id", USER);
 });
 
@@ -60,6 +73,37 @@ describe("majukanStatus ke Lunas", () => {
     const id = await pekerjaan(100000);
     await Promise.all([majukanStatus(id, "tunai"), majukanStatus(id, "tunai")]);
     expect(await isi("transactions")).toHaveLength(1);
+  });
+});
+
+describe("pembayaran gagal dibaca", () => {
+  const GAGAL = { ok: false, pesan: "Gagal membaca pembayaran pekerjaan ini. Belum ada yang diubah, coba lagi." };
+  const form = (isi: Record<string, string>) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries(isi)) f.set(k, v);
+    return f;
+  };
+
+  it.each([
+    ["lunas", (id: string) => majukanStatus(id, "tunai")],
+    ["batal", (id: string) => batalkanPekerjaan(id, 20000)],
+    ["catat pembayaran", (id: string) => catatPembayaran(null, form({ job_id: id, total: "50000", metode: "tunai" }))],
+    ["ubah tagihan", (id: string) => ubahPekerjaan(null, form({ id, pelanggan: "Andi", perangkat: "HP", tarif_jasa: "50000", harga_sparepart: "0", status: "selesai", tanggal_masuk: "2026-12-01" }))],
+  ])("%s: ditolak tanpa mengubah apa pun", async (_nama, aksi) => {
+    const id = await pekerjaan(270000, 100000);
+    bacaTransaksiGagalKe = 1;
+    expect(await aksi(id)).toEqual(GAGAL);
+    expect((await isi("jobs"))[0]).toMatchObject({ status: "selesai", tarif_jasa: 270000 });
+    expect(await isi("transactions")).toHaveLength(1);
+  });
+
+  it("cek ulang sesudah pembayaran gagal: tetap tercatat sekali dan dilaporkan tersimpan", async () => {
+    const id = await pekerjaan(270000, 100000);
+    bacaTransaksiGagalKe = 2;
+    const r = await catatPembayaran(null, form({ job_id: id, total: "50000", metode: "tunai" }));
+    expect(r?.ok).toBe(true);
+    expect(r?.pesan).toContain("sisa tagihan belum bisa dicek");
+    expect(await isi("transactions")).toHaveLength(2);
   });
 });
 
