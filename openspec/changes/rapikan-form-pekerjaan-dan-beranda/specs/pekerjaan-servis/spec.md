@@ -40,11 +40,11 @@ Isian Perangkat SHALL berupa daftar pilihan: HP, Tablet, Laptop, Komputer/PC, TV
 - **THEN** sistem menolak dan menampilkan "Perangkat wajib diisi"
 
 ### Requirement: Isian nominal rupiah
-Isian Tarif Jasa dan Harga Spare Part SHALL menampilkan awalan "Rp", titik pemisah ribuan otomatis saat mengetik, dan akhiran ",00". Nilai yang dikirim ke server MUST berupa integer rupiah tanpa titik.
+Isian Tarif Jasa dan Harga Spare Part SHALL menampilkan awalan "Rp" dan titik pemisah ribuan otomatis saat mengetik, tanpa akhiran desimal. Nilai yang dikirim ke server MUST berupa integer rupiah tanpa titik.
 
 #### Scenario: Format otomatis
 - **WHEN** pengguna mengetik 200000 di Tarif Jasa
-- **THEN** isian tampil "Rp 200.000,00" dan pekerjaan tersimpan dengan tarif jasa 200000
+- **THEN** isian tampil "Rp 200.000" dan pekerjaan tersimpan dengan tarif jasa 200000
 
 #### Scenario: Isian dikosongkan
 - **WHEN** pengguna menghapus seluruh angka di Harga Spare Part lalu menyimpan
