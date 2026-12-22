@@ -60,7 +60,7 @@ export default function PekerjaanBaru() {
       <form action={aksi} className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
         <div className="kartu space-y-3 lg:col-span-7">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Isian nama="pelanggan" label="Nama Pelanggan" wajib placeholder="Bu Rina" />
+            <Isian nama="pelanggan" label="Nama Pelanggan" wajib placeholder="Contoh: Bu Rina" />
             <IsianTelepon />
           </div>
           <IsianPerangkat onNilai={setPerangkat} />
@@ -70,13 +70,13 @@ export default function PekerjaanBaru() {
               name="kerusakan"
               type="text"
               className="input"
-              placeholder="Mati total, bagian power"
+              placeholder="Contoh: Mati total"
               value={kerusakan}
               onChange={(e) => setKerusakan(e.target.value)}
             />
           </label>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <IsianRupiah nama="tarif_jasa" label="Tarif Jasa" nilai={tarif} onNilai={setTarif} />
+            <IsianRupiah nama="tarif_jasa" label="Tarif Jasa" keterangan="Bisa diisi nanti." nilai={tarif} onNilai={setTarif} />
             <IsianRupiah nama="harga_sparepart" label="Harga Spare Part" keterangan="Harga jual spare part ke pelanggan. Bisa diisi nanti." />
           </div>
           <label className="block">

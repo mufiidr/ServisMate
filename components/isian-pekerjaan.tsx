@@ -13,7 +13,7 @@ const kelas = (ringkas: boolean) => ({
 const bingkai =
   "flex w-full items-center rounded-xl border border-slate-300 bg-white transition focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/10";
 
-/** Isian rupiah: tampil "Rp 200.000,00", terkirim integer lewat input tersembunyi (spec pekerjaan-servis: Isian nominal rupiah). */
+/** Isian rupiah: tampil "Rp 200.000", terkirim integer lewat input tersembunyi (spec pekerjaan-servis: Isian nominal rupiah). */
 export function IsianRupiah({
   nama,
   label,
@@ -49,29 +49,21 @@ export function IsianRupiah({
       {/* Label kedua membungkus bingkai: ketuk di mana pun memfokuskan isian. */}
       <label htmlFor={id} className={`${bingkai} cursor-text ${readOnly ? "bg-slate-50" : ""}`}>
         <span className="pr-1.5 pl-3 font-medium text-slate-500" aria-hidden>Rp</span>
-        {/* Span bayangan menentukan lebar input agar ",00" menempel tepat di belakang angka. */}
-        <span className={`angka inline-grid shrink-0 items-center ${k.tinggi}`}>
-          <span className="invisible col-start-1 row-start-1 pr-px whitespace-pre" aria-hidden>
-            {teks || "0"}
-          </span>
-          <input
-            id={id}
-            type="text"
-            inputMode="numeric"
-            autoComplete="off"
-            size={1}
-            readOnly={readOnly}
-            placeholder="0"
-            value={teks}
-            onChange={(e) => {
-              const n = Number(e.target.value.replace(/\D/g, "").slice(0, 12)) || 0;
-              setLokal(n);
-              onNilai?.(n);
-            }}
-            className="col-start-1 row-start-1 w-full min-w-0 bg-transparent p-0 focus:outline-none"
-          />
-        </span>
-        <span className={`angka flex-1 pr-3 ${angka ? "text-slate-900" : "text-slate-400"}`} aria-hidden>,00</span>
+        <input
+          id={id}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          readOnly={readOnly}
+          placeholder="0"
+          value={teks}
+          onChange={(e) => {
+            const n = Number(e.target.value.replace(/\D/g, "").slice(0, 12)) || 0;
+            setLokal(n);
+            onNilai?.(n);
+          }}
+          className={`angka w-full min-w-0 flex-1 bg-transparent pr-3 focus:outline-none ${k.tinggi}`}
+        />
       </label>
       <input type="hidden" name={nama} value={angka} />
       {keterangan && <span className="mt-1 block text-xs text-slate-500">{keterangan}</span>}
