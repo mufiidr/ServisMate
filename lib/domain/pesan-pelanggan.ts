@@ -91,7 +91,7 @@ export function teksTandaTerima(d: DataTandaTerima): string {
     d.merekTipe ? `Merek & Tipe: ${d.merekTipe}` : null,
     d.nomorSeri ? `Nomor Seri/IMEI: ${d.nomorSeri}` : null,
     d.kerusakan ? `Keluhan: ${d.kerusakan}` : null,
-    d.kelengkapan ? `Kelengkapan Unit: ${d.kelengkapan}` : null,
+    d.kelengkapan ? `Kelengkapan Barang: ${d.kelengkapan}` : null,
     d.kondisiAwal ? `Kondisi Fisik Awal: ${d.kondisiAwal}` : null,
     "",
     "Simpan pesan ini sebagai bukti saat mengambil perangkat.",

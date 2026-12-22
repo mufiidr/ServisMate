@@ -336,7 +336,7 @@ describe("ambil pribadi", () => {
     expect(diambilPribadi(t)).toBe(150000);
   });
   it("ambil pribadi tidak bisa dikaitkan ke pekerjaan", () => {
-    expect(tolakKaitanPribadi("Ambil Pribadi", "job-1")).toBe("Ambil pribadi tidak bisa dikaitkan ke pekerjaan");
+    expect(tolakKaitanPribadi("Ambil Pribadi", "job-1")).toBe("Keperluan pribadi tidak bisa dikaitkan ke pekerjaan");
     expect(tolakKaitanPribadi("Ambil Pribadi", null)).toBeNull();
     expect(tolakKaitanPribadi("Sparepart", "job-1")).toBeNull();
   });
@@ -369,5 +369,6 @@ describe("label kategori", () => {
   it("Sparepart tampil Spare Part, lainnya apa adanya", () => {
     expect(labelKategori("Sparepart")).toBe("Spare Part");
     expect(labelKategori("Operasional")).toBe("Operasional");
+    expect(labelKategori("Ambil Pribadi")).toBe("Keperluan Pribadi");
   });
 });

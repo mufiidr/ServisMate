@@ -7,7 +7,7 @@ import { KODE_NEGARA, nomorLokal } from "@/lib/domain/pesan-pelanggan";
 const LAINNYA = "Lainnya";
 const kelas = (ringkas: boolean) => ({
   label: ringkas ? "label text-xs" : "label",
-  tinggi: ringkas ? "min-h-10 text-sm" : "min-h-11 text-base",
+  tinggi: ringkas ? "min-h-11 text-sm" : "min-h-11 text-base",
 });
 // Bingkai bergaya .input untuk isian berawalan/berakhiran; fokus ditandai lewat focus-within.
 const bingkai =

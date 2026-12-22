@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AksiTransaksi } from "@/components/aksi-transaksi";
 import { Ikon } from "@/components/ikon";
 import { LABEL_STATUS, type StatusPekerjaan } from "@/lib/domain/pekerjaan";
@@ -29,6 +30,24 @@ export function Judul({ children, sub, aksi }: { children: React.ReactNode; sub?
   );
 }
 
+/** Chip filter berbasis URL, dipakai Pekerjaan dan Riwayat. */
+export function NavFilter({ pilihan, aktif, path, query }: { pilihan: readonly { kunci: string; label: string }[]; aktif: string; path: string; query?: Record<string, string> }) {
+  return (
+    <nav aria-label="Filter" className="flex gap-1.5 overflow-x-auto p-0.5 [scrollbar-width:none]">
+      {pilihan.map((f) => (
+        <Link
+          key={f.kunci}
+          href={{ pathname: path, query: { filter: f.kunci, ...query } }}
+          aria-current={aktif === f.kunci ? "true" : undefined}
+          className={`flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap ${aktif === f.kunci ? "bg-brand text-white shadow-sm" : "bg-white text-slate-700 ring-1 ring-brand/15 hover:bg-brand-50"}`}
+        >
+          {f.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 const WARNA_STATUS: Record<StatusPekerjaan, { latar: string; titik: string }> = {
   diterima: { latar: "bg-white text-slate-700 ring-slate-300", titik: "bg-slate-400" },
   dikerjakan: { latar: "bg-kuning-50 text-brand ring-kuning/60", titik: "bg-kuning" },
@@ -53,7 +72,7 @@ export function JejakAgen({ langkah }: { langkah: Langkah[] }) {
   return (
     <div className="mt-4 rounded-xl bg-latar p-3 ring-1 ring-brand/10">
       <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-brand uppercase">
-        <Ikon nama="agen" className="h-4 w-4" /> Jejak kerja agen
+        <Ikon nama="agen" className="h-4 w-4" /> Langkah Asisten
       </p>
       <ol className="relative space-y-2 text-sm before:absolute before:top-2 before:bottom-2 before:left-[7px] before:w-px before:bg-brand/15">
         {langkah.map((l) => (
@@ -75,7 +94,7 @@ export function JejakAgen({ langkah }: { langkah: Langkah[] }) {
   );
 }
 
-const SUMBER: Record<Transaksi["input_method"], string> = { manual: "Catat Cepat", foto: "Foto struk", chat: "Chat/suara", sistem: "Otomatis" };
+const SUMBER: Record<Transaksi["input_method"], string> = { manual: "Isi Manual", foto: "Foto struk", chat: "Ketik/Suara", sistem: "Otomatis" };
 
 export function BarisTransaksi({
   t,
@@ -108,7 +127,7 @@ export function BarisTransaksi({
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {t.tempo && (
                   <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${t.tempo_lunas ? "bg-slate-100 text-slate-600" : "bg-oranye-50 text-oranye-tua ring-1 ring-oranye/40"}`}>
-                    {t.tempo_lunas ? `Tempo · lunas ${tanggalId(t.tempo_lunas)}` : "Tempo"}
+                    {t.tempo_lunas ? `Utang · lunas ${tanggalId(t.tempo_lunas)}` : "Utang"}
                   </span>
                 )}
                 {t.status === "perlu_dicek" && <span className="rounded-md bg-kuning px-2 py-0.5 text-[11px] font-bold text-brand">Perlu Dicek</span>}
@@ -146,28 +165,28 @@ export function BarisTransaksi({
             <p className="pt-2 text-sm text-slate-500">Tidak ada rincian barang.</p>
           )}
           <JejakAgen langkah={t.agent_steps} />
+          <div className="mt-3 border-t border-slate-100 pt-3">
+            <AksiTransaksi
+              tx={{
+                id: t.id,
+                tipe: t.tipe,
+                total: t.total,
+                kategori: t.kategori,
+                toko: t.toko,
+                tanggal: t.tanggal,
+                job_id: t.job_id,
+                status: t.status,
+                catatan: t.catatan,
+                metode: t.metode,
+                tempo: t.tempo,
+                tempo_lunas: t.tempo_lunas,
+              }}
+              pekerjaan={pekerjaan}
+              kategoriTambahan={kategoriTambahan}
+            />
+          </div>
         </div>
       </details>
-      <div className="border-t border-slate-100 px-4 py-2.5">
-        <AksiTransaksi
-          tx={{
-            id: t.id,
-            tipe: t.tipe,
-            total: t.total,
-            kategori: t.kategori,
-            toko: t.toko,
-            tanggal: t.tanggal,
-            job_id: t.job_id,
-            status: t.status,
-            catatan: t.catatan,
-            metode: t.metode,
-            tempo: t.tempo,
-            tempo_lunas: t.tempo_lunas,
-          }}
-          pekerjaan={pekerjaan}
-          kategoriTambahan={kategoriTambahan}
-        />
-      </div>
     </div>
   );
 }

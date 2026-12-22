@@ -9,6 +9,7 @@ import {
   STATUS_AKTIF,
   totalTagihan,
   untungPekerjaan,
+  untungServisBulan,
   type Pekerjaan,
   type PemakaianStok,
   type TransaksiRingkas,
@@ -147,7 +148,9 @@ export function konteksAsisten({ jobs, transaksi, pemakaian = [], stok = [], per
   return {
     tanggal_hari_ini: hariIni,
     keuangan_seluruh_waktu: ringkasKeuangan({ jobs, transaksi, pemakaian }),
-    keuangan_bulan_ini: ringkasKeuangan({ jobs, transaksi, pemakaian, bulan }),
+    // untungPekerjaan selalu seluruh waktu, jadi tidak dikirim di bawah label bulan ini.
+    keuangan_bulan_ini: { ...ringkasKeuangan({ jobs, transaksi, pemakaian, bulan }), untungPekerjaan: undefined },
+    untung_servis_bulan_ini: untungServisBulan(jobs, transaksi, pemakaian, bulan),
     jumlah_pekerjaan: {
       total: jobs.length,
       sedang_dikerjakan: jobs.filter((j) => janjiAktif(j.status)).length,

@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import {
   hapusAturanKategori,
   hapusKategoriKustom,
+  isiDataContoh,
   resetDanIsiDataContoh,
   tambahAturanKategori,
   tambahKategoriKustom,
   tambahStok,
   ubahQtyStok,
+  type HasilAksi,
 } from "@/app/actions";
 import { Ikon } from "@/components/ikon";
 import type { AturanKategori, KategoriKustom, StokSparepart } from "@/lib/data";
@@ -19,12 +21,15 @@ type Props = {
   aturan: AturanKategori[];
   kategori: KategoriKustom[];
   stok: StokSparepart[];
+  /** Ada pekerjaan, transaksi, stok, atau toko yang dikenali: isi ulang data contoh harus dikonfirmasi. */
+  adaData: boolean;
 };
 
-export function PanelAtur({ aturan, kategori, stok }: Props) {
+export function PanelAtur({ aturan, kategori, stok, adaData }: Props) {
   const router = useRouter();
   const [prosesReset, mulaiReset] = useTransition();
-  const [pesanReset, setPesanReset] = useState<string | null>(null);
+  const [pesanReset, setPesanReset] = useState<HasilAksi>(null);
+  const [konfirmasiReset, setKonfirmasiReset] = useState(false);
 
   const [hasilStok, aksiStok, prosesStok] = useActionState(tambahStok, null);
   const [hasilAturan, aksiAturan, prosesAturan] = useActionState(tambahAturanKategori, null);
@@ -62,16 +67,23 @@ export function PanelAtur({ aturan, kategori, stok }: Props) {
     }
   }
 
+  const isiContoh = (aksi: () => Promise<HasilAksi>) =>
+    mulaiReset(async () => {
+      setPesanReset(await aksi());
+      setKonfirmasiReset(false);
+      router.refresh();
+    });
+
   return (
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:gap-6">
-      <section className="kartu space-y-3" aria-label="Stok spare part sisa">
+      <section className="kartu space-y-3" aria-label="Stok spare part">
         <div className="flex items-center gap-2.5">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand">
             <Ikon nama="kotak" className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="font-display text-sm font-bold text-brand">Stok Spare Part Sisa</h2>
-            <p className="text-xs text-slate-500">Agen mengingatkan bila stok masih ada sebelum beli lagi</p>
+            <h2 className="font-display text-sm font-bold text-brand">Stok Spare Part</h2>
+            <p className="text-xs text-slate-500">Asisten mengingatkan bila stok masih ada sebelum beli lagi</p>
           </div>
         </div>
 
@@ -91,7 +103,7 @@ export function PanelAtur({ aturan, kategori, stok }: Props) {
                     disabled={pendingId === s.id}
                     onClick={() => void jalankanAksiItem(s.id, () => ubahQtyStok(s.id, -1))}
                     aria-label={`Kurangi stok ${s.nama_item}`}
-                    className="tombol-garis min-h-8 px-2.5 text-xs"
+                    className="tombol-garis min-h-11 min-w-11 px-2.5 text-xs"
                   >
                     −
                   </button>
@@ -100,7 +112,7 @@ export function PanelAtur({ aturan, kategori, stok }: Props) {
                     disabled={pendingId === s.id}
                     onClick={() => void jalankanAksiItem(s.id, () => ubahQtyStok(s.id, 1))}
                     aria-label={`Tambah stok ${s.nama_item}`}
-                    className="tombol-garis min-h-8 px-2.5 text-xs"
+                    className="tombol-garis min-h-11 min-w-11 px-2.5 text-xs"
                   >
                     +
                   </button>
@@ -109,35 +121,35 @@ export function PanelAtur({ aturan, kategori, stok }: Props) {
             ))}
           </ul>
         ) : (
-          <p className="text-xs text-slate-500">Belum ada spare part sisa yang dicatat.</p>
+          <p className="text-xs text-slate-500">Belum ada stok yang dicatat.</p>
         )}
 
         <form ref={formStokRef} action={aksiStok} className="space-y-2 border-t border-slate-100 pt-3">
-          <p className="text-xs font-semibold text-slate-700">Tambah stok sisa</p>
+          <p className="text-xs font-semibold text-slate-700">Tambah stok</p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <input name="nama_item" type="text" required placeholder="Nama spare part" className="input min-h-10 text-sm sm:col-span-1" />
-            <input name="qty_sisa" type="number" min={1} defaultValue={1} required placeholder="Qty" className="input min-h-10 text-sm" />
-            <input name="harga_beli" type="number" min={0} defaultValue={0} required placeholder="Harga/pcs" className="input min-h-10 text-sm" />
+            <input name="nama_item" type="text" required placeholder="Nama spare part" className="input min-h-11 text-sm sm:col-span-1" />
+            <input name="qty_sisa" type="number" min={1} defaultValue={1} required placeholder="Qty" className="input min-h-11 text-sm" />
+            <input name="harga_beli" type="number" min={0} defaultValue={0} required placeholder="Harga/pcs" className="input min-h-11 text-sm" />
           </div>
           {hasilStok && (
             <p role={hasilStok.ok ? "status" : "alert"} className={`text-xs font-medium ${hasilStok.ok ? "text-emerald-700" : "text-red-700"}`}>
               {hasilStok.pesan}
             </p>
           )}
-          <button type="submit" disabled={prosesStok} className="tombol-utama min-h-10 w-full text-xs">
+          <button type="submit" disabled={prosesStok} className="tombol-utama min-h-11 w-full text-xs">
             <Ikon nama="plus" className="h-4 w-4" />
             {prosesStok ? "Menyimpan…" : "Tambah Stok"}
           </button>
         </form>
       </section>
 
-      <section className="kartu space-y-3" aria-label="Aturan yang dipelajari agen">
+      <section className="kartu space-y-3" aria-label="Toko yang dikenali">
         <div className="flex items-center gap-2.5">
           <span className="pola-gelap grid h-9 w-9 shrink-0 place-items-center rounded-xl text-kuning">
             <Ikon nama="agen" className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="font-display text-sm font-bold text-brand">Aturan Agen (Belajar Otomatis)</h2>
+            <h2 className="font-display text-sm font-bold text-brand">Toko yang Dikenali</h2>
             <p className="text-xs text-slate-500">Struk dari toko di daftar ini langsung masuk kategorinya</p>
           </div>
         </div>
@@ -156,8 +168,8 @@ export function PanelAtur({ aturan, kategori, stok }: Props) {
                   type="button"
                   disabled={pendingId === a.id}
                   onClick={() => void jalankanAksiItem(a.id, () => hapusAturanKategori(a.id))}
-                  aria-label={`Hapus aturan ${a.toko}`}
-                  className="tombol-garis min-h-8 px-2.5 text-xs text-red-700"
+                  aria-label={`Hapus toko ${a.toko}`}
+                  className="tombol-garis min-h-11 min-w-11 px-2.5 text-xs text-red-700"
                 >
                   <Ikon nama="hapus" className="h-4 w-4" />
                 </button>
@@ -165,14 +177,14 @@ export function PanelAtur({ aturan, kategori, stok }: Props) {
             ))}
           </ul>
         ) : (
-          <p className="text-xs text-slate-500">Belum ada aturan toko tersimpan. Agen akan belajar saat kamu menjawab kartu pertanyaan.</p>
+          <p className="text-xs text-slate-500">Belum ada toko yang dikenali. Asisten belajar setiap kamu menjawab pertanyaannya.</p>
         )}
 
         <form ref={formAturanRef} action={aksiAturan} className="space-y-2 border-t border-slate-100 pt-3">
-          <p className="text-xs font-semibold text-slate-700">Tambah aturan toko baru</p>
+          <p className="text-xs font-semibold text-slate-700">Tambah toko</p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <input name="toko" type="text" required placeholder="Nama toko (mis. Toko Jaya Elektronik)" className="input min-h-10 text-sm" />
-            <select name="kategori" className="input min-h-10 text-sm">
+            <input name="toko" type="text" required placeholder="Nama toko (mis. Toko Jaya Elektronik)" className="input min-h-11 text-sm" />
+            <select name="kategori" className="input min-h-11 text-sm">
               {semuaKategoriKeluar.map((k) => (
                 <option key={k} value={k}>
                   {labelKategori(k)}
@@ -185,9 +197,9 @@ export function PanelAtur({ aturan, kategori, stok }: Props) {
               {hasilAturan.pesan}
             </p>
           )}
-          <button type="submit" disabled={prosesAturan} className="tombol-garis min-h-10 w-full text-xs">
+          <button type="submit" disabled={prosesAturan} className="tombol-garis min-h-11 w-full text-xs">
             <Ikon nama="plus" className="h-4 w-4" />
-            {prosesAturan ? "Menyimpan…" : "Simpan Aturan Toko"}
+            {prosesAturan ? "Menyimpan…" : "Simpan Toko"}
           </button>
         </form>
       </section>
@@ -239,7 +251,7 @@ export function PanelAtur({ aturan, kategori, stok }: Props) {
                       disabled={pendingId === k.id}
                       onClick={() => void jalankanAksiItem(k.id, () => hapusKategoriKustom(k.id))}
                       aria-label={`Hapus kategori ${k.name}`}
-                      className="tombol-garis min-h-8 px-2.5 text-xs text-red-700"
+                      className="tombol-garis min-h-11 min-w-11 px-2.5 text-xs text-red-700"
                     >
                       <Ikon nama="hapus" className="h-4 w-4" />
                     </button>
@@ -253,8 +265,8 @@ export function PanelAtur({ aturan, kategori, stok }: Props) {
         <form ref={formKategoriRef} action={aksiKategori} className="space-y-2 border-t border-slate-100 pt-3">
           <p className="text-xs font-semibold text-slate-700">Tambah kategori baru</p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <input name="name" type="text" required placeholder="Nama kategori (mis. Kurir Ekspedisi)" className="input min-h-10 text-sm" />
-            <select name="tipe" className="input min-h-10 text-sm" defaultValue="keluar">
+            <input name="name" type="text" required placeholder="Nama kategori (mis. Kurir Ekspedisi)" className="input min-h-11 text-sm" />
+            <select name="tipe" className="input min-h-11 text-sm" defaultValue="keluar">
               <option value="keluar">Pengeluaran</option>
               <option value="masuk">Pemasukan</option>
             </select>
@@ -264,37 +276,52 @@ export function PanelAtur({ aturan, kategori, stok }: Props) {
               {hasilKategori.pesan}
             </p>
           )}
-          <button type="submit" disabled={prosesKategori} className="tombol-garis min-h-10 w-full text-xs">
+          <button type="submit" disabled={prosesKategori} className="tombol-garis min-h-11 w-full text-xs">
             <Ikon nama="plus" className="h-4 w-4" />
             {prosesKategori ? "Menyimpan…" : "Tambah Kategori"}
           </button>
         </form>
       </section>
 
-      <section className="kartu space-y-3" aria-label="Data contoh untuk demo">
+      <section className="kartu space-y-3" aria-label="Data contoh">
         <div>
-          <h2 className="font-display text-sm font-bold text-brand">Data Contoh Demo</h2>
+          <h2 className="font-display text-sm font-bold text-brand">Data Contoh</h2>
           <p className="text-xs text-slate-500">
-            Muat ulang 4 pekerjaan contoh (Bu Rina, Pak Budi, Andi, Bu Sari), riwayat transaksi, stok sisa, dan aturan awal sesuai skenario demo.
+            Pekerjaan, transaksi, stok, dan toko contoh untuk mencoba ServisMate.
           </p>
         </div>
-        <button
-          type="button"
-          disabled={prosesReset}
-          onClick={() =>
-            mulaiReset(async () => {
-              const r = await resetDanIsiDataContoh();
-              setPesanReset(r?.pesan ?? null);
-              router.refresh();
-            })
-          }
-          className="tombol-aksen w-full text-sm"
-        >
-          {prosesReset ? "Mengisi ulang data contoh…" : "Isi / Reset Data Contoh"}
-        </button>
+        {konfirmasiReset ? (
+          <div role="alert" className="space-y-3 rounded-xl bg-red-50 p-3 ring-1 ring-red-200">
+            <p className="text-sm font-medium text-red-900">
+              Semua pekerjaan, transaksi, stok, dan toko yang dikenali akan dihapus dan diganti data contoh. Data tidak bisa dikembalikan.
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={prosesReset}
+                onClick={() => isiContoh(resetDanIsiDataContoh)}
+                className="tombol flex-1 bg-red-700 text-sm text-white hover:bg-red-800"
+              >
+                {prosesReset ? "Mengisi ulang…" : "Ya, Hapus Semua"}
+              </button>
+              <button type="button" disabled={prosesReset} onClick={() => setKonfirmasiReset(false)} className="tombol-garis text-sm">
+                Batal
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled={prosesReset}
+            onClick={() => (adaData ? setKonfirmasiReset(true) : isiContoh(isiDataContoh))}
+            className="tombol-garis w-full text-sm"
+          >
+            {prosesReset ? "Mengisi…" : adaData ? "Isi Ulang Data Contoh" : "Isi Data Contoh"}
+          </button>
+        )}
         {pesanReset && (
-          <p role="status" className="text-center text-xs font-medium text-emerald-700">
-            {pesanReset}
+          <p role={pesanReset.ok ? "status" : "alert"} className={`text-center text-xs font-medium ${pesanReset.ok ? "text-emerald-700" : "text-red-700"}`}>
+            {pesanReset.pesan}
           </p>
         )}
       </section>

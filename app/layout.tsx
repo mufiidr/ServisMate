@@ -26,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full font-sans">
         <div className="mx-auto flex min-h-dvh max-w-md flex-col md:max-w-3xl lg:max-w-none lg:flex-row">
           <header className="pola-gelap sticky top-0 z-10 flex items-center justify-between gap-3 px-4 pt-3 pb-3 lg:hidden print:hidden">
-            <Link href="/" className="flex w-fit items-center gap-2.5">
+            <Link href="/" className="flex min-h-11 w-fit items-center gap-2.5">
               <Logo />
               <span>
                 <span className="block font-display text-lg leading-none font-bold tracking-tight">

@@ -9,7 +9,7 @@ import { FormPekerjaan, FormUbahPekerjaan, OngkosCek, pathFotoValid } from "@/li
 import {
   bisaBatal, bisaTungguSparepart, rencanaBatal, sisaTagihan, STATUS_BERIKUTNYA, sudahDibayar, tolakPembayaran, tolakTagihanBaru,
   tolakJanji, totalTagihan, type StatusPekerjaan, type TransaksiRingkas, tolakPakaiStok } from "@/lib/domain/pekerjaan";
-import { hariIni, KATEGORI_KELUAR, KATEGORI_MASUK, METODE_BAYAR, rupiah, tambahHari, tolakKaitanPribadi } from "@/lib/domain/uang";
+import { hariIni, KATEGORI_KELUAR, KATEGORI_MASUK, labelKategori, METODE_BAYAR, rupiah, tambahHari, tolakKaitanPribadi, type MetodeBayar } from "@/lib/domain/uang";
 import { tempoDariForm } from "@/lib/domain/utang";
 import { denganPengguna } from "@/lib/supabase/server";
 
@@ -45,7 +45,8 @@ export async function buatPekerjaan(_: HasilAksi, form: FormData): Promise<Hasil
   redirect(`/pekerjaan/${data.id}${form.get("foto_gagal") ? "?foto=gagal" : ""}`);
 }
 
-export async function majukanStatus(jobId: string): Promise<HasilAksi> {
+/** `metode` wajib saat menandai lunas pekerjaan yang masih punya sisa tagihan. */
+export async function majukanStatus(jobId: string, metode?: MetodeBayar): Promise<HasilAksi> {
   const id = z.uuid().parse(jobId);
   const { supabase } = await denganPengguna();
   const { data: job, error } = await supabase
@@ -56,6 +57,12 @@ export async function majukanStatus(jobId: string): Promise<HasilAksi> {
   if (error || !job) return { ok: false, pesan: "Pekerjaan tidak ditemukan." };
   const berikut = STATUS_BERIKUTNYA[job.status as StatusPekerjaan];
   if (!berikut) return { ok: false, pesan: job.status === "batal" ? "Pekerjaan sudah dibatalkan." : "Pekerjaan sudah lunas." };
+
+  // Hanya sisa tagihan yang dicatat: DP/cicilan sudah tercatat sebagai pemasukan pekerjaan ini.
+  const sisa = berikut === "dibayar"
+    ? sisaTagihan({ id, tarif_jasa: job.tarif_jasa, harga_sparepart: job.harga_sparepart ?? 0 }, await transaksiPekerjaan(supabase, id))
+    : 0;
+  if (sisa > 0 && !z.enum(METODE_BAYAR).safeParse(metode).success) return { ok: false, pesan: "Pilih metode bayar" };
 
   const hari = hariIni();
   const ubah: Record<string, unknown> = { status: berikut };
@@ -75,15 +82,11 @@ export async function majukanStatus(jobId: string): Promise<HasilAksi> {
   if (e2) return { ok: false, pesan: "Gagal mengubah status." };
   if (!diubah?.length) return { ok: false, pesan: "Status sudah berubah. Muat ulang halaman." };
 
-  // Hanya sisa tagihan yang dicatat: DP/cicilan sudah tercatat sebagai pemasukan pekerjaan ini.
-  const sisa = berikut === "dibayar"
-    ? sisaTagihan({ id, tarif_jasa: job.tarif_jasa, harga_sparepart: job.harga_sparepart ?? 0 }, await transaksiPekerjaan(supabase, id))
-    : 0;
   if (sisa > 0) {
     const { error: e3 } = await supabase.from("transactions").insert({
-      total: sisa, kategori: "Ongkos Servis", tipe: "masuk", job_id: id, input_method: "sistem", toko: job.pelanggan,
+      total: sisa, kategori: "Ongkos Servis", tipe: "masuk", job_id: id, input_method: "sistem", toko: job.pelanggan, metode,
     });
-    if (e3) return { ok: false, pesan: "Status berubah, tetapi pemasukan gagal dicatat. Catat lewat Catat Cepat." };
+    if (e3) return { ok: false, pesan: "Status berubah, tetapi pemasukan gagal dicatat. Catat lewat Isi Manual." };
   }
   revalidatePath("/", "layout");
   return { ok: true, pesan: "Status diperbarui." };
@@ -131,14 +134,14 @@ export async function batalkanPekerjaan(jobId: string, ongkosCek: unknown): Prom
     const { error: e2 } = await supabase.from("transactions").insert({
       total: masuk, kategori: "Ongkos Servis", tipe: "masuk", job_id: id.data, input_method: "sistem", toko: job.pelanggan,
     });
-    if (e2) return { ok: false, pesan: "Pekerjaan dibatalkan, tetapi ongkos cek gagal dicatat. Catat lewat Catat Cepat." };
+    if (e2) return { ok: false, pesan: "Pekerjaan dibatalkan, tetapi ongkos cek gagal dicatat. Catat lewat Isi Manual." };
   }
   if (kembali > 0) {
     // Tanpa job_id: untung pekerjaan batal tetap = ongkos cek − pengeluaran (design.md keputusan 4).
     const { error: e3 } = await supabase.from("transactions").insert({
       total: kembali, kategori: "Pengembalian ke Pelanggan", tipe: "keluar", job_id: null, input_method: "sistem", toko: job.pelanggan,
     });
-    if (e3) return { ok: false, pesan: `Pekerjaan dibatalkan. Kembalikan ${rupiah(kembali)} ke pelanggan, lalu catat lewat Catat Cepat.` };
+    if (e3) return { ok: false, pesan: `Pekerjaan dibatalkan. Kembalikan ${rupiah(kembali)} ke pelanggan, lalu catat lewat Isi Manual.` };
     revalidatePath("/", "layout");
     return { ok: true, pesan: `Pekerjaan dibatalkan. Kembalikan ${rupiah(kembali)} ke pelanggan.` };
   }
@@ -275,7 +278,7 @@ export async function jawabPertanyaan(pertanyaanId: string, nilai: string): Prom
   if (tx?.toko && q.jenis !== "duplikat") {
     const { data: ada } = await supabase.from("category_rules").select("id").ilike("toko", persis(tx.toko)).maybeSingle();
     if (!ada) await supabase.from("category_rules").insert({ toko: tx.toko, kategori: tx.kategori });
-    pesan = `Oke, lain kali ${tx.toko} otomatis masuk ${tx.kategori}.`;
+    pesan = `Oke, lain kali ${tx.toko} otomatis masuk ${labelKategori(tx.kategori)}.`;
   }
   revalidatePath("/", "layout");
   return { ok: true, pesan };
@@ -391,14 +394,15 @@ export async function isiDataContoh(): Promise<HasilAksi> {
 
 export async function resetDanIsiDataContoh(): Promise<HasilAksi> {
   const { supabase, userId } = await denganPengguna();
-  await supabase.from("agent_questions").delete().eq("user_id", userId);
-  await supabase.from("warranty_claims").delete().eq("user_id", userId);
-  await supabase.from("transactions").delete().eq("user_id", userId);
-  // Di Postgres ikut terhapus lewat cascade jobs; mock tidak punya cascade.
-  await supabase.from("stock_usages").delete().eq("user_id", userId);
-  await supabase.from("jobs").delete().eq("user_id", userId);
-  await supabase.from("stock_items").delete().eq("user_id", userId);
-  await supabase.from("category_rules").delete().eq("user_id", userId);
+  // stock_usages di Postgres ikut terhapus lewat cascade jobs; mock tidak punya cascade.
+  for (const tabel of ["agent_questions", "warranty_claims", "transactions", "stock_usages", "jobs", "stock_items", "category_rules"]) {
+    const { error } = await supabase.from(tabel).delete().eq("user_id", userId);
+    // PGRST205/42P01 = tabel belum ada karena migrasinya belum dijalankan: tidak ada yang perlu dihapus.
+    if (error && !["PGRST205", "42P01"].includes(error.code)) {
+      revalidatePath("/", "layout");
+      return { ok: false, pesan: "Gagal mengisi ulang data contoh. Sebagian data mungkin sudah terhapus. Coba lagi." };
+    }
+  }
   return masukkanContohKeDb();
 }
 
@@ -473,25 +477,25 @@ export async function tambahAturanKategori(_: HasilAksi, form: FormData): Promis
   if (ada) {
     await supabase.from("category_rules").update({ kategori: parsed.data.kategori, sumber: "manual" }).eq("id", ada.id);
     revalidatePath("/", "layout");
-    return { ok: true, pesan: `Aturan ${parsed.data.toko} diperbarui.` };
+    return { ok: true, pesan: `Toko ${parsed.data.toko} diperbarui.` };
   }
   const { error } = await supabase.from("category_rules").insert({
     toko: parsed.data.toko,
     kategori: parsed.data.kategori,
     sumber: "manual",
   });
-  if (error) return { ok: false, pesan: "Gagal menambah aturan." };
+  if (error) return { ok: false, pesan: "Gagal menambah toko." };
   revalidatePath("/", "layout");
-  return { ok: true, pesan: `Lain kali ${parsed.data.toko} otomatis masuk ${parsed.data.kategori}.` };
+  return { ok: true, pesan: `Lain kali ${parsed.data.toko} otomatis masuk ${labelKategori(parsed.data.kategori)}.` };
 }
 
 export async function hapusAturanKategori(id: string): Promise<HasilAksi> {
   const validId = z.uuid().parse(id);
   const { supabase } = await denganPengguna();
   const { error } = await supabase.from("category_rules").delete().eq("id", validId);
-  if (error) return { ok: false, pesan: "Gagal menghapus aturan." };
+  if (error) return { ok: false, pesan: "Gagal menghapus toko." };
   revalidatePath("/", "layout");
-  return { ok: true, pesan: "Aturan dihapus." };
+  return { ok: true, pesan: "Toko dihapus." };
 }
 
 const FormKategori = z.object({

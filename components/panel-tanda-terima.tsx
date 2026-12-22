@@ -7,7 +7,7 @@ export function PanelTandaTerima({ noHp, fotoUrl, ...data }: Props) {
   const rincian = [
     ["Merek & Tipe", data.merekTipe],
     ["Nomor Seri/IMEI", data.nomorSeri],
-    ["Kelengkapan Unit", data.kelengkapan],
+    ["Kelengkapan Barang", data.kelengkapan],
     ["Kondisi Fisik Awal", data.kondisiAwal],
   ].filter((r): r is [string, string] => Boolean(r[1]));
   const bisaKirim = nomorWa(noHp) !== "";

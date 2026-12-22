@@ -158,7 +158,7 @@ export function dataContoh(hari: string) {
       input_method: "foto",
       langkah: [
         "Membaca struk (1 barang, total Rp180.000)",
-        "Toko dikenal: Marketplace → Sparepart",
+        "Toko dikenal: Marketplace → Spare Part",
         "Mencocokkan ke Servis HP Andi",
         "Menyimpan otomatis",
       ],

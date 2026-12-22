@@ -25,14 +25,14 @@ export function PanelGaransi({ jobId, garansiHingga, klaim }: Props) {
   }, [hasil]);
 
   return (
-    <section aria-label="Pelacak garansi servis" className="kartu space-y-3">
+    <section aria-label="Garansi servis" className="kartu space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand">
             <Ikon nama="garansi" className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="font-display text-sm font-bold text-brand">Pelacak Garansi Servis</h2>
+            <h2 className="font-display text-sm font-bold text-brand">Garansi Servis</h2>
             <p className="text-xs text-slate-500">
               {garansiHingga
                 ? `Berlaku s/d ${tanggalId(garansiHingga)}`
@@ -43,7 +43,7 @@ export function PanelGaransi({ jobId, garansiHingga, klaim }: Props) {
         <button
           type="button"
           onClick={() => setBukaForm((v) => !v)}
-          className="tombol-garis min-h-9 px-3 text-xs"
+          className="tombol-garis min-h-11 px-3 text-xs"
         >
           {bukaForm ? "Batal" : "Klaim Garansi"}
         </button>

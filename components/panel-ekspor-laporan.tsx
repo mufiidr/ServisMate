@@ -20,6 +20,7 @@ function escapeCsv(val: string | number | null | undefined): string {
 }
 
 export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }: Props) {
+  const [buka, setBuka] = useState(false);
   const [bukaLaporan, setBukaLaporan] = useState(false);
   const [tersalin, setTersalin] = useState(false);
   const [narasi, setNarasi] = useState<string | null>(null);
@@ -61,7 +62,7 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
       t.transaction_items.map((i) => `${i.qty}x ${i.nama_item}`).join("; ") || "-",
       t.jobs ? `Servis ${t.jobs.perangkat} ${t.jobs.pelanggan}` : "-",
       t.tipe === "masuk" ? t.total : -t.total,
-      t.menunggu_konfirmasi ? "Menunggu Konfirmasi" : t.status === "perlu_dicek" ? "Perlu Dicek" : "Sudah Benar",
+      t.menunggu_konfirmasi ? "Menunggu Konfirmasi" : t.status === "perlu_dicek" ? "Perlu Dicek" : "Sudah Dicek",
     ]);
 
     const csv = "\uFEFF" + [header, ...rows].map((r) => r.map(escapeCsv).join(",")).join("\r\n");
@@ -78,16 +79,16 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
 
   function teksRingkasanKur(): string {
     return [
-      `LAPORAN ARUS KAS USAHA SERVIS ELEKTRONIK`,
+      `LAPORAN UANG MASUK & KELUAR USAHA SERVIS ELEKTRONIK`,
       `Periode: ${labelBulan} (dicetak ${tanggalId(hariIni)})`,
       `- Pemasukan Bulan Ini: ${rupiah(pemasukanBulan)}`,
       `- Pengeluaran Usaha Bulan Ini: ${rupiah(pengeluaranBulan)}`,
-      `- Estimasi Laba Usaha Bulan Ini: ${rupiah(labaBulan)}`,
+      `- Perkiraan Untung Bulan Ini: ${rupiah(labaBulan)}`,
       pribadiBulan > 0 ? `- Diambil Pribadi Bulan Ini: ${rupiah(pribadiBulan)}` : "",
       `- Pekerjaan Selesai/Dibayar: ${pekerjaanSelesai} pekerjaan`,
-      `- Piutang Pelanggan Berjalan: ${rupiah(piutangBerjalan)}`,
-      `- Total Arus Kas Tercatat: +${rupiah(totalPemasukan)} / -${rupiah(totalPengeluaran)}`,
-      narasi ? `\nRingkasan Pengajuan Modal:\n${narasi}` : "",
+      `- Belum Dibayar Pelanggan: ${rupiah(piutangBerjalan)}`,
+      `- Total Uang Masuk/Keluar Tercatat: +${rupiah(totalPemasukan)} / -${rupiah(totalPengeluaran)}`,
+      narasi ? `\nRingkasan untuk Pinjaman:\n${narasi}` : "",
     ]
       .filter(Boolean)
       .join("\n");
@@ -123,7 +124,7 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
       });
       const data = (await res.json().catch(() => null)) as { narasi?: string; error?: string } | null;
       if (!res.ok || !data?.narasi) {
-        setGalatAi(data?.error || "Gagal menyusun narasi laporan.");
+        setGalatAi(data?.error || "Gagal membuat ringkasan laporan.");
         return;
       }
       setNarasi(data.narasi);
@@ -135,7 +136,12 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
   }
 
   return (
-    <section aria-label="Ekspor data dan laporan pengajuan modal" className="space-y-3">
+    <section aria-label="Laporan" className="space-y-3">
+      <button type="button" onClick={() => setBuka((v) => !v)} aria-expanded={buka} className="tombol-garis w-full text-sm">
+        <Ikon nama="dokumen" className="h-4 w-4 shrink-0" />
+        {buka ? "Tutup Laporan" : "Laporan"}
+      </button>
+      {buka && (
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
@@ -153,19 +159,20 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
           className="tombol-garis min-h-11 px-3 text-xs sm:text-sm"
         >
           <Ikon nama="dokumen" className="h-4 w-4 shrink-0" />
-          {bukaLaporan ? "Tutup Laporan KUR" : "Laporan Modal (KUR)"}
+          Laporan untuk Pinjaman
         </button>
       </div>
+      )}
 
-      {bukaLaporan && (
+      {buka && bukaLaporan && (
         <div className="kartu space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h2 className="font-display text-sm font-bold text-brand">Laporan Arus Kas Bulanan</h2>
-              <p className="text-xs text-slate-500">Siap dilampirkan untuk pengajuan KUR / pinjaman usaha ({labelBulan})</p>
+              <h2 className="font-display text-sm font-bold text-brand">Laporan Uang Masuk &amp; Keluar</h2>
+              <p className="text-xs text-slate-500">Siap dilampirkan untuk pengajuan pinjaman usaha atau KUR ({labelBulan})</p>
             </div>
             <span className="rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand">
-              {txBulan.length} tx bulan ini
+              {txBulan.length} transaksi
             </span>
           </div>
 
@@ -179,13 +186,13 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
               <dd className="angka mt-0.5 font-bold text-slate-900">{rupiah(pengeluaranBulan)}</dd>
             </div>
             <div className="rounded-xl bg-latar p-3 ring-1 ring-brand/10">
-              <dt className="text-[11px] text-slate-500">Estimasi laba usaha</dt>
+              <dt className="text-[11px] text-slate-500">Perkiraan untung</dt>
               <dd className={`angka mt-0.5 font-bold ${labaBulan < 0 ? "text-red-700" : "text-emerald-700"}`}>
                 {rupiah(labaBulan)}
               </dd>
             </div>
             <div className="rounded-xl bg-latar p-3 ring-1 ring-brand/10">
-              <dt className="text-[11px] text-slate-500">Piutang pelanggan</dt>
+              <dt className="text-[11px] text-slate-500">Belum dibayar pelanggan</dt>
               <dd className="angka mt-0.5 font-bold text-oranye-tua">{rupiah(piutangBerjalan)}</dd>
             </div>
             {pribadiBulan > 0 && (
@@ -209,7 +216,7 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
 
           {narasi && (
             <div className="space-y-1.5 rounded-xl bg-latar p-3 text-xs leading-relaxed text-slate-700 ring-1 ring-brand/10">
-              <p className="font-semibold text-brand">Ringkasan Pengajuan Modal (AI)</p>
+              <p className="font-semibold text-brand">Ringkasan untuk Pinjaman</p>
               <p className="whitespace-pre-line">{narasi}</p>
             </div>
           )}
@@ -222,7 +229,7 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
               className="tombol-aksen flex-1 text-xs"
             >
               <Ikon nama="agen" className="h-4 w-4" />
-              {memuatAi ? "Menyusun…" : narasi ? "Susun Ulang Narasi AI" : "Buat Narasi KUR (AI)"}
+              {memuatAi ? "Menyusun…" : narasi ? "Buat Ulang Ringkasan" : "Buat Ringkasan Otomatis"}
             </button>
             <button type="button" onClick={() => void salinLaporan()} className="tombol-garis text-xs">
               <Ikon nama="salin" className="h-4 w-4" />

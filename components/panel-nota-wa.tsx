@@ -26,21 +26,21 @@ export function PanelNotaWa({ noHp, ...data }: Props) {
   }
 
   return (
-    <section aria-label="Nota tagihan WhatsApp" className="kartu space-y-3">
+    <section aria-label="Nota pelanggan" className="kartu space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
             <Ikon nama="whatsapp" className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="font-display text-sm font-bold text-brand">Nota Tagihan WhatsApp</h2>
+            <h2 className="font-display text-sm font-bold text-brand">Nota Pelanggan</h2>
             <p className="text-xs text-slate-500">
               {!tersedia ? "Nota tersedia setelah pekerjaan siap diambil." : lunas ? "Tanda lunas siap dikirim" : "Siap ditagihkan ke pelanggan"}
             </p>
           </div>
         </div>
         {tersedia && (
-          <button type="button" onClick={() => setTerbuka((v) => !v)} className="tombol-garis min-h-9 px-3 text-xs">
+          <button type="button" onClick={() => setTerbuka((v) => !v)} className="tombol-garis min-h-11 px-3 text-xs">
             {terbuka ? "Tutup" : "Buat Nota"}
           </button>
         )}

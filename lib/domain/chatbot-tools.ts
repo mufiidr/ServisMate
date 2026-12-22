@@ -11,11 +11,12 @@ import {
   sudahDibayar,
   totalTagihan,
   untungPekerjaan,
+  untungServisBulan,
   type StatusPekerjaan,
   type TransaksiRingkas,
 } from "./pekerjaan";
 import { mingguLalu, ringkasKeuangan, STOK_MENIPIS } from "./ringkasan";
-import { selisihHari, tambahHari } from "./uang";
+import { labelKategori, selisihHari, tambahHari } from "./uang";
 import { totalUtang, utangAktif } from "./utang";
 
 const tanggalIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "format YYYY-MM-DD");
@@ -306,7 +307,7 @@ export function jalankanToolChatbot(name: string, rawArgs: unknown, data: DataCh
 
         const cocok = transaksiDetail.filter((t) => {
           if (tipe !== "semua" && t.tipe !== tipe) return false;
-          if (a.kategori && !cocokTeks(a.kategori, t.kategori)) return false;
+          if (a.kategori && !cocokTeks(a.kategori, t.kategori, labelKategori(t.kategori))) return false;
           if (metode !== "semua" && (t.metode ?? "tunai") !== metode) return false;
           if (a.dari_tanggal && t.tanggal < a.dari_tanggal) return false;
           if (a.sampai_tanggal && t.tanggal > a.sampai_tanggal) return false;
@@ -319,6 +320,7 @@ export function jalankanToolChatbot(name: string, rawArgs: unknown, data: DataCh
               t.toko,
               t.catatan,
               t.kategori,
+              labelKategori(t.kategori),
               t.jobs?.pelanggan,
               t.jobs?.perangkat,
               ...t.transaction_items.map((i) => i.nama_item),
@@ -489,7 +491,9 @@ export function jalankanToolChatbot(name: string, rawArgs: unknown, data: DataCh
           label: r.label,
           dari: r.dari ?? null,
           sampai: r.sampai ?? null,
-          keuangan,
+          // untungPekerjaan selalu seluruh waktu, jadi tidak dikirim di bawah label sebuah periode.
+          keuangan: a.periode === "semua" ? keuangan : { ...keuangan, untungPekerjaan: undefined },
+          ...(a.periode === "bulan_ini" && r.bulan ? { untung_servis_bulan_ini: untungServisBulan(jobs, transaksiRingkas, pemakaian, r.bulan) } : {}),
           metode_pembayaran: metode,
           belanja_per_kategori: belanjaKategori,
           pemasukan_per_kategori: pemasukanKategori,

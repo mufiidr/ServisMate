@@ -16,7 +16,7 @@ function KepalaAgen({ status }: { status: string }) {
         <Ikon nama="agen" className="h-5 w-5" />
       </span>
       <div className="leading-tight">
-        <p className="text-sm font-semibold text-slate-900">Agen ServisMate</p>
+        <p className="text-sm font-semibold text-slate-900">Asisten ServisMate</p>
         <p className="text-xs text-slate-500">{status}</p>
       </div>
     </div>
@@ -50,7 +50,7 @@ export function KartuPertanyaan({ q, pekerjaan }: { q: DataPertanyaan; pekerjaan
 
   const [utama, ...lain] = q.pilihan;
   return (
-    <section aria-label="Pertanyaan agen" className="kartu relative overflow-hidden pl-5">
+    <section aria-label="Pertanyaan asisten" className="kartu relative overflow-hidden pl-5">
       <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-oranye" />
       <KepalaAgen status="Butuh jawabanmu" />
       <p className="mt-3 font-display text-[17px] leading-snug font-semibold text-slate-900">{q.pertanyaan}</p>
@@ -75,7 +75,7 @@ export function KartuPertanyaan({ q, pekerjaan }: { q: DataPertanyaan; pekerjaan
               disabled={proses}
               onClick={() => (p.nilai === "lain" ? setPilihLain((v) => !v) : jawab(p.nilai))}
               aria-expanded={p.nilai === "lain" ? pilihLain : undefined}
-              className="tombol-garis min-h-10 flex-auto px-3 text-sm"
+              className="tombol-garis min-h-11 flex-auto px-3 text-sm"
             >
               {p.label}
             </button>

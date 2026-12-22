@@ -78,7 +78,7 @@ describe("agen pencatat", () => {
     expect(t.job_id).toBeNull();
     expect(t.pertanyaan?.pertanyaan).toContain("sepertinya untuk Servis TV Bu Rina");
     expect(t.pertanyaan?.pilihan.map((p) => p.label)).toEqual(["Servis TV Bu Rina", "Servis Kulkas Pak Budi", "Pekerjaan lain", "Stok spare part (tanpa pekerjaan)"]);
-    expect(t.langkah.at(-1)).toEqual({ aksi: "Menunggu konfirmasi Anda", selesai: false });
+    expect(t.langkah.at(-1)).toEqual({ aksi: "Menunggu konfirmasi kamu", selesai: false });
     expect(t.langkah[0].aksi).toBe("Membaca struk (2 barang, total Rp85.000)");
   });
 

@@ -27,9 +27,10 @@ export const diambilPribadi = (tx: TxKeluar[]) => jumlahKeluar(tx, true);
 
 /** Pesan penolakan bila Ambil Pribadi dikaitkan ke pekerjaan (spec uang-pribadi), atau null. */
 export const tolakKaitanPribadi = (kategori: string, jobId: string | null) =>
-  kategori === KATEGORI_PRIBADI && jobId ? "Ambil pribadi tidak bisa dikaitkan ke pekerjaan" : null;
-/** Nilai kategori tersimpan tetap "Sparepart"; yang tampil "Spare Part" (spec pekerjaan-servis). */
-export const labelKategori = (kategori: string) => (kategori === "Sparepart" ? "Spare Part" : kategori);
+  kategori === KATEGORI_PRIBADI && jobId ? "Keperluan pribadi tidak bisa dikaitkan ke pekerjaan" : null;
+/** Nilai kategori tersimpan tidak berubah; hanya yang tampil (spec pencatatan-transaksi: Kategori servis elektronik). */
+export const labelKategori = (kategori: string) =>
+  kategori === "Sparepart" ? "Spare Part" : kategori === KATEGORI_PRIBADI ? "Keperluan Pribadi" : kategori;
 export const KATEGORI_MASUK = ["Ongkos Servis", "Lainnya"] as const;
 export const METODE_BAYAR = ["tunai", "transfer", "qris"] as const;
 export type MetodeBayar = (typeof METODE_BAYAR)[number];

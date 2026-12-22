@@ -41,7 +41,7 @@ export function TombolMata() {
           // abaikan: pilihan hanya berlaku sampai halaman dimuat ulang
         }
       }}
-      className="grid h-9 w-9 place-items-center rounded-full text-white/80 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-kuning focus-visible:outline-none"
+      className="grid h-11 w-11 place-items-center rounded-full text-white/80 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-kuning focus-visible:outline-none"
     >
       <Ikon nama="mata" className="h-5 w-5 group-data-[sembunyi=true]:hidden" />
       <Ikon nama="mataTutup" className="hidden h-5 w-5 group-data-[sembunyi=true]:block" />
