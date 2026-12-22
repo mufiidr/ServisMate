@@ -23,8 +23,16 @@
 
 ## 5. Deploy (pemilik proyek)
 
-- [ ] 5.1 Pemilik proyek, di Supabase → Authentication → Providers → Email: provider aktif dan **Confirm email** dimatikan. Setelan Google dari versi sebelumnya boleh dibiarkan atau dimatikan.
-- [ ] 5.2 Uji di production dengan HP: buat pekerjaan sebagai anonim, buat akun, cek `user_id` di tabel `jobs` tidak berubah, hapus data situs, masuk lagi, dan pastikan data kembali. Uji juga username terpakai, password salah, dan keluar. Bila Supabase menolak domain `.local`, ganti `DOMAIN_AKUN` lalu ulangi. Catat hasilnya di `verifikasi.md` (ganti catatan versi Google).
+- [x] 5.1 Pemilik proyek, di Supabase → Authentication → Providers → Email: provider aktif dan **Confirm email** dimatikan. Setelan Google dari versi sebelumnya boleh dibiarkan atau dimatikan.
+- [ ] 5.2 Uji di production dengan HP: buat pekerjaan sebagai anonim, buat akun, cek `user_id` di tabel `jobs` tidak berubah, hapus data situs, masuk lagi, dan pastikan data kembali. Uji juga username terpakai, password salah, dan keluar. Bila Supabase menolak domain email internal, ganti `DOMAIN_AKUN` lalu ulangi. Catat hasilnya di `verifikasi.md` (ganti catatan versi Google).
+
+## 7. Revisi: domain dan tempat ajakan (22 Des 2026)
+
+- [x] 7.1 Ganti `DOMAIN_AKUN` menjadi `servismate.vercel.app` (Supabase menolak `.local`, `email_address_invalid`), lalu perbarui test domain dan aksi. Verifikasi: test akun lolos.
+- [x] 7.2 Tambah ikon `akun` di `components/ikon.tsx`, tautan "Akun" ke `/akun` di header HP (`app/layout.tsx`) dan menu samping desktop (`components/nav-bawah.tsx`), berlabel aksesibel dan target sentuh ≥ 44 px.
+- [x] 7.3 Buat `app/akun/page.tsx` yang merender `PanelAkun` di tengah dengan lebar `max-w-sm`, atau "Akun belum tersedia di mode penyimpanan lokal." bila `statusAkun()` null. Hapus kartu akun dari `app/atur/page.tsx`, dan ubah redirect `keluarAkun` ke `/akun`.
+- [x] 7.4 Buat `components/ajakan-akun.tsx` berisi `BannerAkun` dan `PopupAkun` (`<dialog>` bawaan, penanda "nanti saja" di `sessionStorage`), lalu render di Beranda hanya bila `statusAkun()?.anonim`. Test render: teks banner dan popup sesuai spec.
+- [x] 7.5 Verifikasi di viewport HP 375 px dan desktop (status dipaksa sementara lalu dikembalikan): popup muncul, "Nanti saja" menutup dan tidak muncul lagi setelah reload, banner tetap ada, halaman Akun rapi, dan Atur tanpa form akun. Di mode lokal: tidak ada banner atau popup, dan halaman Akun menampilkan pesan mode lokal.
 
 ## 6. Definition of Done
 

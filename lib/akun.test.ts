@@ -25,7 +25,7 @@ describe("statusAkun", () => {
   });
 
   it("username untuk akun permanen", async () => {
-    klaim.mockReturnValue({ sub: "u1", is_anonymous: false, email: "andi_servis@servismate.local" });
+    klaim.mockReturnValue({ sub: "u1", is_anonymous: false, email: "andi_servis@servismate.vercel.app" });
     expect(await statusAkun()).toEqual({ anonim: false, username: "andi_servis" });
   });
 

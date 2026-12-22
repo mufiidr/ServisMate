@@ -23,7 +23,7 @@ describe("SkemaAkun", () => {
 
 describe("pemetaan username", () => {
   it("bolak-balik konsisten", () => {
-    expect(emailDariUsername("andi_servis")).toBe("andi_servis@servismate.local");
+    expect(emailDariUsername("andi_servis")).toBe("andi_servis@servismate.vercel.app");
     expect(usernameDariEmail(emailDariUsername("andi.servis"))).toBe("andi.servis");
   });
 

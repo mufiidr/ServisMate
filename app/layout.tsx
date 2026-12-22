@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Logo } from "@/components/ikon";
+import { Ikon, Logo } from "@/components/ikon";
 import { NavBawah, NavBawahAktif, NavSamping, NavSampingAktif } from "@/components/nav-bawah";
 import { ChatbotAi } from "@/components/chatbot-ai";
 import { DaftarkanSW } from "@/components/daftarkan-sw";
@@ -25,7 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="id" className={`${inter.variable} ${display.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">
         <div className="mx-auto flex min-h-dvh max-w-md flex-col md:max-w-3xl lg:max-w-none lg:flex-row">
-          <header className="pola-gelap sticky top-0 z-10 px-4 pt-3 pb-3 lg:hidden print:hidden">
+          <header className="pola-gelap sticky top-0 z-10 flex items-center justify-between gap-3 px-4 pt-3 pb-3 lg:hidden print:hidden">
             <Link href="/" className="flex w-fit items-center gap-2.5">
               <Logo />
               <span>
@@ -34,6 +34,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </span>
                 <span className="mt-1 block text-[11px] leading-none text-white/70">Rekan AI pembukuan teknisi servis</span>
               </span>
+            </Link>
+            <Link
+              href="/akun"
+              aria-label="Akun"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/15"
+            >
+              <Ikon nama="akun" className="h-5 w-5" />
             </Link>
           </header>
 

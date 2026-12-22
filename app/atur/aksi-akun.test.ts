@@ -37,7 +37,7 @@ describe("daftarAkun", () => {
 
   it("berhasil: email lalu password, lalu sesi disegarkan", async () => {
     expect(await daftarAkun(null, form("Andi_Servis", "rahasia123"))).toBeNull();
-    expect(auth.updateUser).toHaveBeenNthCalledWith(1, { email: "andi_servis@servismate.local" });
+    expect(auth.updateUser).toHaveBeenNthCalledWith(1, { email: "andi_servis@servismate.vercel.app" });
     expect(auth.updateUser).toHaveBeenNthCalledWith(2, { password: "rahasia123" });
     expect(auth.refreshSession).toHaveBeenCalled();
   });
@@ -69,7 +69,7 @@ describe("masukAkun", () => {
 
   it("berhasil memakai email internal", async () => {
     expect(await masukAkun(null, form("andi_servis", "rahasia123"))).toBeNull();
-    expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: "andi_servis@servismate.local", password: "rahasia123" });
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: "andi_servis@servismate.vercel.app", password: "rahasia123" });
   });
 
   it("kredensial salah atau format salah memberi pesan yang sama", async () => {

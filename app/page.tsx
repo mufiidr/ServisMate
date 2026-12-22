@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import { BannerAkun, PopupAkun } from "@/components/ajakan-akun";
 import { AngkaBergulir } from "@/components/angka-bergulir";
 import { GrafikStatus } from "@/components/grafik-status";
 import { Ikon, type NamaIkon } from "@/components/ikon";
@@ -7,7 +8,7 @@ import { KartuPertanyaan } from "@/components/kartu-pertanyaan";
 import { PasangPwa } from "@/components/pasang-pwa";
 import { TombolIsiContoh } from "@/components/tombol-contoh";
 import { TombolMata } from "@/components/tombol-mata";
-import { pemakaianStok, pertanyaanMenunggu, ringkasanMingguanTerakhir, semuaPekerjaan, transaksiRingkas, type RingkasanMingguan } from "@/lib/data";
+import { pemakaianStok, pertanyaanMenunggu, ringkasanMingguanTerakhir, semuaPekerjaan, statusAkun, transaksiRingkas, type RingkasanMingguan } from "@/lib/data";
 import {
   hitungPeringatan, hitungRingkasanKeuntungan, namaPekerjaan, sisaTagihan, STATUS_AKTIF, type Peringatan, type RingkasanKeuntungan, type StatusPekerjaan,
 } from "@/lib/domain/pekerjaan";
@@ -33,8 +34,8 @@ const PERINGATAN: Record<Peringatan["jenis"], { ikon: NamaIkon; warna: string }>
 };
 
 async function IsiBeranda() {
-  const [jobs, transaksi, pertanyaan, pakai, mingguan] = await Promise.all([
-    semuaPekerjaan(), transaksiRingkas(), pertanyaanMenunggu(), pemakaianStok(), ringkasanMingguanTerakhir(),
+  const [jobs, transaksi, pertanyaan, pakai, mingguan, akun] = await Promise.all([
+    semuaPekerjaan(), transaksiRingkas(), pertanyaanMenunggu(), pemakaianStok(), ringkasanMingguanTerakhir(), statusAkun(),
   ]);
   const hari = hariIni(); // setelah IO, agar tidak ikut prerender
   const belumLunas = jobs.filter((j) => (STATUS_AKTIF as readonly string[]).includes(j.status));
@@ -65,6 +66,12 @@ async function IsiBeranda() {
 
   return (
     <>
+      {akun?.anonim && (
+        <>
+          <PopupAkun />
+          <BannerAkun />
+        </>
+      )}
       <Hero
         tanggal={tanggalId(hari)}
         keuntungan={keuntungan}

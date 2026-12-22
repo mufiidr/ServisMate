@@ -8,12 +8,14 @@ Versi pertama change ini memakai akun Google. Pemilik proyek memutuskan menggant
 
 ## What Changes
 
-- Sesi anonim **tetap menjadi bawaan**. Tidak ada layar login di awal, dan alur kunjungan pertama tidak berubah.
-- Halaman **Atur** mendapat kartu **"Amankan data kamu"** dengan form **"Buat akun"** (username + password). Membuat akun mengubah pengguna anonim menjadi pengguna permanen **dengan ID yang sama**, sehingga semua data lama tetap miliknya tanpa migrasi data.
-- Kartu yang sama punya tautan **"Sudah punya akun? Masuk"** untuk membuka data lama di perangkat baru. Sebelum masuk, pengguna diperingatkan bahwa catatan anonim di perangkat ini akan ditinggalkan.
-- Setelah punya akun, kartu menampilkan "Masuk sebagai <username>" dan tombol **"Keluar"** dengan konfirmasi. Setelah keluar, perangkat kembali ke sesi anonim baru yang kosong.
+- Sesi anonim **tetap menjadi bawaan**. Aplikasi tetap bisa dipakai tanpa akun, dan setiap ajakan bisa ditutup.
+- Halaman baru **`/akun`**, dibuka dari ikon akun di header (HP) dan menu samping (desktop), berisi form **"Buat akun"** (username + password). Membuat akun mengubah pengguna anonim menjadi pengguna permanen **dengan ID yang sama**, sehingga semua data lama tetap miliknya tanpa migrasi data.
+- Halaman yang sama punya tautan **"Sudah punya akun? Masuk"** untuk membuka data lama di perangkat baru. Sebelum masuk, pengguna diperingatkan bahwa catatan anonim di perangkat ini akan ditinggalkan.
+- Setelah punya akun, halaman Akun menampilkan "Masuk sebagai <username>" dan tombol **"Keluar"** dengan konfirmasi. Setelah keluar, perangkat kembali ke sesi anonim baru yang kosong.
+- **Beranda**, hanya bagi pengguna anonim: banner **"Data kamu belum aman"** ke `/akun`, dan **popup ajakan register** yang muncul sekali per sesi browser dengan tombol "Buat akun sekarang" dan "Nanti saja".
+- Halaman **Atur** tidak lagi menampilkan form akun (keputusan pemilik proyek: ajakan muncul saat memang belum punya akun, bukan menetap di Atur).
 - Akun disimpan di Supabase Auth (tabel `auth.users` di database proyek). Password di-hash oleh Supabase, bukan oleh kode aplikasi.
-- Kartu disembunyikan saat aplikasi berjalan tanpa Supabase (mode penyimpanan lokal), karena di mode itu tidak ada akun sungguhan.
+- Ajakan disembunyikan saat aplikasi berjalan tanpa Supabase (mode penyimpanan lokal), karena di mode itu tidak ada akun sungguhan.
 - **Dihapus** dari versi sebelumnya: tombol dan Server Action Google, serta route `/auth/callback`.
 
 Kode fitur: tidak ada di daftar KF proposal teknis V4. Change ini adalah pendukung keandalan data untuk P5 (untung per pekerjaan hanya berguna kalau riwayatnya tidak hilang). Prioritas: **Nilai plus** (roadmap no. 21).

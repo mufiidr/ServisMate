@@ -79,5 +79,5 @@ export async function keluarAkun() {
     await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
   }
   revalidatePath("/", "layout");
-  redirect("/atur");
+  redirect("/akun");
 }
