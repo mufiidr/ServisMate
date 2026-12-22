@@ -7,15 +7,26 @@ Memberi pengguna yang sudah punya akun halaman profil untuk melengkapi biodata, 
 ## ADDED Requirements
 
 ### Requirement: Halaman profil
-Sistem SHALL menampilkan halaman profil di `/akun` bagi pengguna yang sudah masuk, berisi foto profil (atau inisial bila belum ada foto), nama lengkap (atau username bila nama kosong), "@<username>", bagian "Biodata", bagian "Email", bagian "Keamanan" (ganti username dan ganti password), dan tombol "Keluar". Pengguna anonim di `/akun` MUST tetap melihat form "Buat akun" dan "Masuk".
+Sistem SHALL menampilkan halaman profil di `/akun` bagi pengguna yang sudah masuk, berisi foto profil (atau inisial bila belum ada foto), nama lengkap (atau username bila nama kosong), "@<username>", bagian "Biodata", bagian "Email", bagian "Keamanan" (username dan password), dan tombol "Keluar". Pengguna anonim di `/akun` MUST tetap melihat form "Buat akun" dan "Masuk".
 
 #### Scenario: Pengguna yang sudah masuk membuka Akun
 - **WHEN** pengguna "andi_servis" yang sudah masuk membuka `/akun`
-- **THEN** halaman menampilkan "@andi_servis", bagian "Biodata", "Email", "Keamanan", dan tombol "Keluar", tanpa form "Buat akun"
+- **THEN** halaman menampilkan "@andi_servis", bagian "Biodata", "Email", "Keamanan", tepat satu tombol "Simpan profil", dan tombol "Keluar", tanpa form "Buat akun"
 
 #### Scenario: Pengguna anonim membuka Akun
 - **WHEN** pengguna anonim membuka `/akun`
 - **THEN** form "Buat akun" dengan isian "Username" dan "Password" tampil, dan bagian "Biodata" tidak tampil
+
+### Requirement: Satu tombol simpan profil
+Foto, biodata, email, username, dan password SHALL berada dalam satu form dengan satu tombol "Simpan profil", tanpa tombol simpan lain di halaman profil. Semua isian MUST divalidasi sebelum ada yang disimpan. Penyimpanan berhasil menampilkan "Profil tersimpan.".
+
+#### Scenario: Ubah beberapa bagian sekaligus
+- **WHEN** pengguna mengganti Nama lengkap menjadi "Andi Saputra" dan username menjadi "andi.servis", lalu menekan "Simpan profil" sekali
+- **THEN** pesan "Profil tersimpan." tampil, dan setelah dimuat ulang nama "Andi Saputra" serta "@andi.servis" tampil
+
+#### Scenario: Satu isian tidak valid
+- **WHEN** pengguna mengganti Nama lengkap dan mengisi No. HP "12ab", lalu menekan "Simpan profil"
+- **THEN** pesan "No. HP harus 8–15 digit." tampil dan tidak ada bagian profil yang berubah
 
 ### Requirement: Register tanpa email
 Sistem SHALL membuat akun hanya dengan username dan password. Form "Buat akun" MUST NOT meminta email. Akun yang dibuat MUST langsung bisa dipakai tanpa konfirmasi email, dan semua data sesi anonim MUST tetap milik akun itu.
@@ -25,22 +36,22 @@ Sistem SHALL membuat akun hanya dengan username dan password. Form "Buat akun" M
 - **THEN** halaman profil "@andi_servis" tampil, 2 pekerjaan tetap tampil, dan tidak ada email yang dikirim
 
 ### Requirement: Biodata opsional
-Sistem SHALL menyimpan biodata opsional: "Nama lengkap" (maks. 80 karakter), "Nama usaha/bengkel" (maks. 80 karakter), "No. HP/WhatsApp" (8–15 digit setelah spasi, tanda hubung, dan awalan + dibuang), dan "Alamat usaha" (maks. 200 karakter). Isian kosong MUST disimpan sebagai kosong. Input yang melanggar aturan MUST ditolak dengan pesan yang menyebut isiannya, tanpa mengubah data. Setelah tersimpan, sistem menampilkan "Biodata tersimpan."
+Sistem SHALL menyimpan biodata opsional: "Nama lengkap" (maks. 80 karakter), "Nama usaha/bengkel" (maks. 80 karakter), "No. HP/WhatsApp" (8–15 digit setelah spasi, tanda hubung, dan awalan + dibuang), dan "Alamat usaha" (maks. 200 karakter). Isian kosong MUST disimpan sebagai kosong. Input yang melanggar aturan MUST ditolak dengan pesan yang menyebut isiannya, tanpa mengubah data.
 
 #### Scenario: Simpan biodata sebagian
-- **WHEN** pengguna mengisi Nama lengkap "Andi Saputra" dan No. HP "0812-3456-7890", membiarkan isian lain kosong, lalu menekan "Simpan biodata"
-- **THEN** pesan "Biodata tersimpan." tampil, dan setelah halaman dimuat ulang Nama lengkap berisi "Andi Saputra" dan No. HP berisi "081234567890"
+- **WHEN** pengguna mengisi Nama lengkap "Andi Saputra" dan No. HP "0812-3456-7890", membiarkan isian lain kosong, lalu menekan "Simpan profil"
+- **THEN** pesan "Profil tersimpan." tampil, dan setelah halaman dimuat ulang Nama lengkap berisi "Andi Saputra" dan No. HP berisi "081234567890"
 
 #### Scenario: No. HP tidak valid
 - **WHEN** pengguna mengisi No. HP "12ab"
 - **THEN** pesan "No. HP harus 8–15 digit." tampil dan biodata lama tidak berubah
 
 ### Requirement: Email opsional dengan verifikasi
-Sistem SHALL membiarkan pengguna menambahkan atau mengganti email di bagian "Email". Setelah email valid dikirim, sistem MUST mengirim link konfirmasi ke email itu dan menampilkan "Cek email <alamat> untuk konfirmasi.". Email MUST NOT dipakai untuk login sebelum link diklik. Setelah link diklik, bagian "Email" menampilkan alamat itu dengan label "Terverifikasi". Bila belum pernah diisi, bagian ini menampilkan "Belum ada email".
+Isian email SHALL opsional; kosong berarti email tidak diubah. Profil yang disimpan dengan email baru MUST mengirim link konfirmasi dan menampilkan "Profil tersimpan. Cek email <alamat> untuk konfirmasi.". Email MUST NOT dipakai login sebelum link diklik. Bagian "Email" menampilkan "Belum ada email", "Menunggu konfirmasi: <alamat>", atau alamat dengan label "Terverifikasi".
 
 #### Scenario: Tambah email
-- **WHEN** pengguna mengisi email "andi@gmail.com" lalu menekan "Kirim link konfirmasi"
-- **THEN** pesan "Cek email andi@gmail.com untuk konfirmasi." tampil dan bagian "Email" menampilkan "Menunggu konfirmasi: andi@gmail.com"
+- **WHEN** pengguna mengisi email "andi@gmail.com" lalu menekan "Simpan profil"
+- **THEN** pesan "Profil tersimpan. Cek email andi@gmail.com untuk konfirmasi." tampil dan bagian "Email" menampilkan "Menunggu konfirmasi: andi@gmail.com"
 
 #### Scenario: Link konfirmasi diklik
 - **WHEN** pengguna mengklik link konfirmasi untuk "andi@gmail.com"
@@ -80,25 +91,36 @@ Sistem SHALL membiarkan pengguna mengganti username dengan aturan yang sama sepe
 - **THEN** halaman profil menampilkan "@andi.servis", dan masuk dengan "andi_servis" ditolak sementara "andi.servis" diterima
 
 ### Requirement: Ganti password
-Sistem SHALL meminta "Password lama" dan "Password baru" (8–72 karakter) untuk mengganti password. Password lama yang salah MUST ditolak dengan "Password lama salah." tanpa mengubah apa pun. Setelah berhasil, sistem menampilkan "Password diganti." dan pengguna tetap masuk.
+Isian "Password baru" (8–72 karakter) SHALL bersifat opsional; kosong berarti password tidak diganti. Bila diisi, "Password lama" MUST diisi dan benar. Password lama yang salah MUST ditolak dengan "Password lama salah." tanpa mengubah bagian profil apa pun. Setelah berhasil, pengguna tetap masuk.
 
 #### Scenario: Password lama salah
-- **WHEN** pengguna mengisi password lama yang salah
-- **THEN** pesan "Password lama salah." tampil dan password tidak berubah
+- **WHEN** pengguna mengganti Nama lengkap, mengisi password baru, dan mengisi password lama yang salah, lalu menekan "Simpan profil"
+- **THEN** pesan "Password lama salah." tampil, dan password maupun Nama lengkap tidak berubah
 
 #### Scenario: Ganti password berhasil
 - **WHEN** pengguna mengisi password lama yang benar dan password baru "rahasia456"
-- **THEN** pesan "Password diganti." tampil, dan login berikutnya hanya berhasil dengan "rahasia456"
+- **THEN** pesan "Profil tersimpan." tampil, dan login berikutnya hanya berhasil dengan "rahasia456"
 
 ### Requirement: Foto profil
-Sistem SHALL membiarkan pengguna memilih foto dari galeri atau kamera. Foto MUST dikompres di browser menjadi paling besar 512 px dan disimpan di bucket privat `avatar` pada folder milik pengguna, menggantikan foto lama. Foto hanya MUST bisa dibaca oleh pemiliknya. Pengguna bisa menekan "Hapus foto" untuk kembali ke inisial.
+Sistem SHALL membiarkan pengguna memilih foto dari galeri atau kamera, mengatur potongannya, lalu menyimpannya saat "Simpan profil" ditekan, di bucket privat `avatar` pada folder milik pengguna, menggantikan foto lama. Foto hanya MUST bisa dibaca oleh pemiliknya. Pengguna bisa menekan "Hapus foto" untuk kembali ke inisial; penghapusan juga baru terjadi saat "Simpan profil" ditekan.
 
 #### Scenario: Unggah foto
-- **WHEN** pengguna memilih foto 3 MB dari galeri
-- **THEN** foto baru tampil di halaman profil, dan file yang tersimpan berukuran paling besar 512 px
+- **WHEN** pengguna memilih foto, menekan "Pakai foto", lalu "Simpan profil"
+- **THEN** foto itu tampil sebagai foto profil dan tersimpan di folder miliknya
+
+### Requirement: Atur potongan foto
+Setelah memilih foto, sistem SHALL membuka jendela "Atur foto" berbentuk lingkaran untuk menggeser foto, memperbesar atau memperkecil dengan slider "Zoom" maupun cubit dua jari, lalu "Pakai foto" atau "Batal". Potongan MUST dibuat di browser sebagai gambar 512 × 512 px dan tampil sebagai pratinjau sebelum disimpan.
+
+#### Scenario: Atur potongan foto
+- **WHEN** pengguna memilih foto 3 MB dari galeri, menggeser dan memperbesar wajah ke tengah lingkaran, menekan "Pakai foto", lalu "Simpan profil"
+- **THEN** potongan itu tampil sebagai foto profil, dan file yang tersimpan berukuran 512 × 512 px
+
+#### Scenario: Batal mengatur foto
+- **WHEN** pengguna memilih foto lalu menekan "Batal" di jendela "Atur foto"
+- **THEN** foto lama tetap tampil dan tidak ada yang diunggah
 
 #### Scenario: Hapus foto
-- **WHEN** pengguna menekan "Hapus foto"
+- **WHEN** pengguna menekan "Hapus foto" lalu "Simpan profil"
 - **THEN** inisial nama tampil menggantikan foto dan file foto dihapus dari Storage
 
 ### Requirement: Profil hanya milik pemiliknya

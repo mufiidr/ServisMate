@@ -24,6 +24,13 @@
 - [x] 4.3 Ubah `app/akun/page.tsx`: pengguna masuk melihat profil, pengguna anonim melihat form, dan mode lokal melihat pesan mode lokal. Terjemahkan `?email=ok|gagal` ke pesan di spec.
 - [x] 4.4 Verifikasi di viewport 375 px dan desktop (status dipaksa sementara lalu dikembalikan): semua kartu profil rapi, pesan error tampil, dan tidak ada error console.
 
+## 7. Revisi: satu tombol simpan dan atur potongan foto
+
+- [x] 7.1 Ganti aksi `simpanBiodata`, `kirimEmail`, `gantiUsername`, `gantiPassword`, `simpanFoto`, dan `hapusFoto` dengan satu `simpanProfil` (design §9). Test: validasi semua isian sebelum menulis, password lama salah tidak mengubah apa pun, beberapa bagian tersimpan sekaligus, email dan password kosong tidak diubah, foto dan hapus foto, serta pesan "Profil tersimpan." dan "Profil tersimpan. Cek email … untuk konfirmasi.".
+- [x] 7.2 Pasang `react-easy-crop`, lalu buat jendela "Atur foto" (lingkaran, slider "Zoom", "Pakai foto", "Batal") yang menghasilkan JPEG 512 × 512 sebagai pratinjau (design §7). Hasil potongan diverifikasi di browser (canvas tidak tersedia di lingkungan test).
+- [x] 7.3 Satukan komponen profil menjadi satu form dengan satu tombol "Simpan profil". Test render: tepat satu tombol submit di form profil dan "Keluar" di luar form.
+- [x] 7.4 Verifikasi di viewport 375 px dan desktop: atur foto (geser, zoom, batal, pakai), satu tombol simpan, dan pesan error.
+
 ## 5. Setelan dan deploy
 
 - [ ] 5.1 Pastikan `SUPABASE_SERVICE_ROLE_KEY` ada di env Vercel production (pemilik proyek). Verifikasi: membuat akun di preview berhasil.

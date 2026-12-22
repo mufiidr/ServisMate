@@ -1,21 +1,26 @@
 "use client";
 
-import { useActionState, useRef, useState, useTransition } from "react";
-import { gantiPassword, gantiUsername, hapusFoto, kirimEmail, simpanBiodata, simpanFoto, type HasilProfil } from "@/app/akun/aksi-profil";
-import { Pesan, TombolKeluar, TombolKirim } from "@/components/panel-akun";
+import { useActionState, useEffect, useRef, useState, startTransition } from "react";
+import Cropper, { type Area } from "react-easy-crop";
+import { simpanProfil, type HasilProfil } from "@/app/akun/aksi-profil";
+import { Pesan, TombolKeluar } from "@/components/panel-akun";
 import type { Profil } from "@/lib/data";
-import { kompresGambar } from "@/lib/foto";
+import { potongGambar } from "@/lib/foto";
 
 const KELAS_ISIAN = "mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-800";
 
 function Isian(
-  props: { label: string; name: string; defaultValue?: string | null } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "defaultValue">,
+  props: { label: string; name: string; defaultValue?: string | null; bantuan?: string } & Omit<
+    React.InputHTMLAttributes<HTMLInputElement>,
+    "defaultValue"
+  >,
 ) {
-  const { label, defaultValue, ...rest } = props;
+  const { label, defaultValue, bantuan, ...rest } = props;
   return (
     <label className="block text-xs font-semibold text-slate-700">
       {label}
       <input {...rest} defaultValue={defaultValue ?? ""} className={KELAS_ISIAN} />
+      {bantuan && <span className="mt-1 block font-normal text-slate-500">{bantuan}</span>}
     </label>
   );
 }
@@ -28,31 +33,95 @@ const inisial = (p: Profil) =>
     .map((k) => k[0]!.toUpperCase())
     .join("");
 
-function KepalaProfil({ profil }: { profil: Profil }) {
-  const [hasil, setHasil] = useState<HasilProfil>(null);
-  const [sibuk, mulai] = useTransition();
-  const pilih = useRef<HTMLInputElement>(null);
+/** Jendela "Atur foto": geser, zoom (slider atau cubit), lalu potong 512 × 512 (spec: Atur potongan foto). */
+function AturFoto({ src, onPakai, onBatal }: { src: string; onPakai: (b: Blob) => void; onBatal: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [posisi, setPosisi] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [area, setArea] = useState<Area | null>(null);
+  const [galat, setGalat] = useState(false);
 
-  function unggah(file: File | undefined) {
-    if (!file) return;
-    mulai(async () => {
-      try {
-        const fd = new FormData();
-        fd.set("foto", await kompresGambar(file, 512), "avatar.jpg");
-        setHasil(await simpanFoto(fd));
-      } catch {
-        setHasil({ pesan: "Foto tidak bisa dibaca. Coba foto lain." });
-      }
-      if (pilih.current) pilih.current.value = "";
-    });
+  useEffect(() => ref.current?.showModal(), []);
+
+  async function pakai() {
+    if (!area) return;
+    try {
+      onPakai(await potongGambar(src, area));
+    } catch {
+      setGalat(true);
+    }
+  }
+
+  return (
+    <dialog
+      ref={ref}
+      onCancel={onBatal}
+      aria-labelledby="judul-atur-foto"
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-4 text-slate-800 shadow-xl backdrop:bg-slate-900/60"
+    >
+      <h2 id="judul-atur-foto" className="mb-3 font-display text-lg font-bold text-brand">Atur foto</h2>
+      <div className="relative h-72 overflow-hidden rounded-xl bg-slate-900">
+        <Cropper
+          image={src}
+          crop={posisi}
+          zoom={zoom}
+          aspect={1}
+          cropShape="round"
+          showGrid={false}
+          onCropChange={setPosisi}
+          onZoomChange={setZoom}
+          onCropComplete={(_, piksel) => setArea(piksel)}
+        />
+      </div>
+      <label className="mt-3 block text-xs font-semibold text-slate-700">
+        Zoom
+        <input
+          type="range"
+          min={1}
+          max={3}
+          step={0.05}
+          value={zoom}
+          onChange={(e) => setZoom(Number(e.target.value))}
+          className="mt-2 h-11 w-full accent-brand"
+        />
+      </label>
+      <p className="text-xs text-slate-500">Geser foto untuk mengatur posisi. Di HP, cubit dengan dua jari untuk zoom.</p>
+      {galat && <p role="alert" className="mt-2 text-xs font-medium text-red-700">Foto tidak bisa dipotong. Coba foto lain.</p>}
+      <div className="mt-4 flex gap-2">
+        <button type="button" onClick={pakai} disabled={!area} className="tombol-utama min-h-11 flex-1 px-4 text-sm disabled:opacity-60">
+          Pakai foto
+        </button>
+        <button type="button" onClick={onBatal} className="tombol-garis min-h-11 flex-1 px-4 text-sm">
+          Batal
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
+function KepalaProfil({ profil, foto, hapus, onFoto, onHapus }: {
+  profil: Profil;
+  foto: string | null;
+  hapus: boolean;
+  onFoto: (b: Blob) => void;
+  onHapus: () => void;
+}) {
+  const [mentah, setMentah] = useState<string | null>(null);
+  const pilih = useRef<HTMLInputElement>(null);
+  const tampil = foto ?? (hapus ? null : profil.fotoUrl);
+
+  function tutup() {
+    if (mentah) URL.revokeObjectURL(mentah);
+    setMentah(null);
+    if (pilih.current) pilih.current.value = "";
   }
 
   return (
     <section className="kartu space-y-3" aria-label="Profil">
       <div className="flex items-center gap-3">
-        {profil.fotoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- signed URL privat, tidak lewat optimasi gambar
-          <img src={profil.fotoUrl} alt="Foto profil" className="h-16 w-16 shrink-0 rounded-full object-cover ring-2 ring-brand/15" />
+        {tampil ? (
+          // eslint-disable-next-line @next/next/no-img-element -- signed URL privat atau blob lokal, tidak lewat optimasi gambar
+          <img src={tampil} alt="Foto profil" className="h-16 w-16 shrink-0 rounded-full object-cover ring-2 ring-brand/15" />
         ) : (
           <span aria-hidden className="pola-gelap grid h-16 w-16 shrink-0 place-items-center rounded-full font-display text-xl font-bold text-kuning">
             {inisial(profil)}
@@ -63,105 +132,140 @@ function KepalaProfil({ profil }: { profil: Profil }) {
           <p className="truncate text-sm text-slate-600">@{profil.username}</p>
         </div>
       </div>
-      <div className="flex flex-wrap gap-2">
-        <label className={`tombol-garis min-h-11 cursor-pointer px-4 text-sm ${sibuk ? "pointer-events-none opacity-60" : ""}`}>
-          {sibuk ? "Memproses…" : "Ganti foto"}
-          <input ref={pilih} type="file" accept="image/*" className="sr-only" onChange={(e) => unggah(e.target.files?.[0])} />
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="tombol-garis min-h-11 cursor-pointer px-4 text-sm">
+          Ganti foto
+          <input
+            ref={pilih}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) setMentah(URL.createObjectURL(file));
+            }}
+          />
         </label>
-        {profil.fotoUrl && (
-          <button
-            type="button"
-            disabled={sibuk}
-            onClick={() => mulai(async () => setHasil(await hapusFoto()))}
-            className="min-h-11 px-2 text-sm font-semibold text-red-700 disabled:opacity-60"
-          >
+        {tampil && (
+          <button type="button" onClick={onHapus} className="min-h-11 px-2 text-sm font-semibold text-red-700">
             Hapus foto
           </button>
         )}
       </div>
-      <Pesan hasil={hasil} />
-    </section>
-  );
-}
-
-function KartuBiodata({ profil }: { profil: Profil }) {
-  const [hasil, kirim] = useActionState(simpanBiodata, null);
-  return (
-    <section className="kartu space-y-3" aria-labelledby="judul-biodata">
-      <h2 id="judul-biodata" className="font-display text-sm font-bold text-brand">Biodata</h2>
-      <form action={kirim} className="space-y-3">
-        <Pesan hasil={hasil} />
-        <Isian label="Nama lengkap" name="nama_lengkap" defaultValue={profil.nama_lengkap} maxLength={80} autoComplete="name" />
-        <Isian label="Nama usaha/bengkel" name="nama_usaha" defaultValue={profil.nama_usaha} maxLength={80} autoComplete="organization" />
-        <Isian label="No. HP/WhatsApp" name="no_hp" defaultValue={profil.no_hp} maxLength={20} inputMode="tel" autoComplete="tel" />
-        <Isian label="Alamat usaha" name="alamat" defaultValue={profil.alamat} maxLength={200} autoComplete="street-address" />
-        <p className="text-xs text-slate-500">Semua isian boleh dikosongkan.</p>
-        <TombolKirim>Simpan biodata</TombolKirim>
-      </form>
-    </section>
-  );
-}
-
-function KartuEmail({ profil }: { profil: Profil }) {
-  const [hasil, kirim] = useActionState(kirimEmail, null);
-  return (
-    <section className="kartu space-y-3" aria-labelledby="judul-email">
-      <h2 id="judul-email" className="font-display text-sm font-bold text-brand">Email</h2>
-      <div className="space-y-1 text-sm text-slate-700">
-        {profil.email ? (
-          <p className="flex flex-wrap items-center gap-2 break-all">
-            {profil.email}
-            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-              Terverifikasi
-            </span>
-          </p>
-        ) : (
-          <p>Belum ada email</p>
-        )}
-        {profil.emailMenunggu && <p className="break-all text-xs text-amber-700">Menunggu konfirmasi: {profil.emailMenunggu}</p>}
-        <p className="text-xs text-slate-500">Email tidak wajib. Setelah dikonfirmasi, kamu bisa masuk memakai email ini.</p>
-      </div>
-      <form action={kirim} className="space-y-3">
-        <Pesan hasil={hasil} />
-        <Isian
-          label={profil.email ? "Email baru" : "Email"}
-          name="email"
-          type="email"
-          required
-          maxLength={254}
-          autoComplete="email"
-          autoCapitalize="none"
-          spellCheck={false}
+      {(foto || (hapus && profil.fotoUrl)) && (
+        <p className="text-xs text-amber-700">Foto baru tersimpan setelah kamu menekan &quot;Simpan profil&quot;.</p>
+      )}
+      {mentah && (
+        <AturFoto
+          src={mentah}
+          onBatal={tutup}
+          onPakai={(b) => {
+            onFoto(b);
+            tutup();
+          }}
         />
-        <TombolKirim>Kirim link konfirmasi</TombolKirim>
-      </form>
+      )}
     </section>
   );
 }
 
-function Lipat({ judul, children }: { judul: string; children: React.ReactNode }) {
+function Bagian({ judul, children }: { judul: string; children: React.ReactNode }) {
+  const id = `judul-${judul.toLowerCase()}`;
   return (
-    <details className="group rounded-xl ring-1 ring-brand/10">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-sm font-semibold text-slate-700">
-        {judul}
-        <span aria-hidden className="text-slate-400 transition group-open:rotate-90">›</span>
-      </summary>
-      <div className="px-3 pb-3">{children}</div>
-    </details>
+    <section className="kartu space-y-3" aria-labelledby={id}>
+      <h2 id={id} className="font-display text-sm font-bold text-brand">{judul}</h2>
+      {children}
+    </section>
   );
 }
 
-function KartuKeamanan({ profil }: { profil: Profil }) {
-  const [hasilUser, kirimUser] = useActionState(gantiUsername, null);
-  const [hasilSandi, kirimSandi] = useActionState(gantiPassword, null);
+/** Halaman profil: satu form, satu tombol "Simpan profil" (spec profil-pengguna). */
+export function ProfilAkun({ profil, pesan }: { profil: Profil; pesan?: HasilProfil }) {
+  const [foto, setFoto] = useState<{ blob: Blob; url: string } | null>(null);
+  const [hapus, setHapus] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const [hasil, kirim, sibuk] = useActionState(async (prev: HasilProfil, fd: FormData) => {
+    const r = await simpanProfil(prev, fd);
+    if (r?.ok) {
+      // Data baru datang dari server; kosongkan isian sekali pakai.
+      for (const n of ["email", "password_baru", "password_lama"]) {
+        const el = form.current?.elements.namedItem(n);
+        if (el instanceof HTMLInputElement) el.value = "";
+      }
+      setFoto((f) => {
+        if (f) URL.revokeObjectURL(f.url);
+        return null;
+      });
+      setHapus(false);
+    }
+    return r;
+  }, null);
+
+  function simpan(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    if (foto) fd.set("foto", foto.blob, "avatar.jpg");
+    else if (hapus) fd.set("hapus_foto", "1");
+    startTransition(() => kirim(fd));
+  }
+
   return (
-    <section className="kartu space-y-3" aria-labelledby="judul-keamanan">
-      <h2 id="judul-keamanan" className="font-display text-sm font-bold text-brand">Keamanan</h2>
-      <Lipat judul="Ganti username">
-        <form action={kirimUser} className="space-y-3">
-          <Pesan hasil={hasilUser} />
+    <div className="space-y-4">
+      {!hasil && <Pesan hasil={pesan ?? null} />}
+      <form ref={form} onSubmit={simpan} className="space-y-4">
+        <KepalaProfil
+          profil={profil}
+          foto={foto?.url ?? null}
+          hapus={hapus}
+          onFoto={(blob) => {
+            setFoto((f) => {
+              if (f) URL.revokeObjectURL(f.url);
+              return { blob, url: URL.createObjectURL(blob) };
+            });
+            setHapus(false);
+          }}
+          onHapus={() => {
+            setFoto((f) => {
+              if (f) URL.revokeObjectURL(f.url);
+              return null;
+            });
+            setHapus(true);
+          }}
+        />
+        <Bagian judul="Biodata">
+          <Isian label="Nama lengkap" name="nama_lengkap" defaultValue={profil.nama_lengkap} maxLength={80} autoComplete="name" />
+          <Isian label="Nama usaha/bengkel" name="nama_usaha" defaultValue={profil.nama_usaha} maxLength={80} autoComplete="organization" />
+          <Isian label="No. HP/WhatsApp" name="no_hp" defaultValue={profil.no_hp} maxLength={20} inputMode="tel" autoComplete="tel" />
+          <Isian label="Alamat usaha" name="alamat" defaultValue={profil.alamat} maxLength={200} autoComplete="street-address" />
+        </Bagian>
+        <Bagian judul="Email">
+          <div className="space-y-1 text-sm text-slate-700">
+            {profil.email ? (
+              <p className="flex flex-wrap items-center gap-2 break-all">
+                {profil.email}
+                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                  Terverifikasi
+                </span>
+              </p>
+            ) : (
+              <p>Belum ada email</p>
+            )}
+            {profil.emailMenunggu && <p className="break-all text-xs text-amber-700">Menunggu konfirmasi: {profil.emailMenunggu}</p>}
+          </div>
           <Isian
-            label="Username baru"
+            label={profil.email ? "Email baru" : "Email"}
+            name="email"
+            type="email"
+            maxLength={254}
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            bantuan="Tidak wajib. Kami kirim link konfirmasi; setelah itu kamu bisa masuk memakai email ini."
+          />
+        </Bagian>
+        <Bagian judul="Keamanan">
+          <Isian
+            label="Username"
             name="username"
             defaultValue={profil.username}
             required
@@ -170,31 +274,22 @@ function KartuKeamanan({ profil }: { profil: Profil }) {
             autoCapitalize="none"
             spellCheck={false}
           />
-          <TombolKirim>Simpan username</TombolKirim>
-        </form>
-      </Lipat>
-      <Lipat judul="Ganti password">
-        <form action={kirimSandi} className="space-y-3">
-          <Pesan hasil={hasilSandi} />
-          <Isian label="Password lama" name="password_lama" type="password" required maxLength={72} autoComplete="current-password" />
-          <Isian label="Password baru" name="password_baru" type="password" required maxLength={72} autoComplete="new-password" />
-          <TombolKirim>Simpan password</TombolKirim>
-        </form>
-      </Lipat>
+          <Isian
+            label="Password baru"
+            name="password_baru"
+            type="password"
+            maxLength={72}
+            autoComplete="new-password"
+            bantuan="Kosongkan bila tidak ingin mengganti password."
+          />
+          <Isian label="Password lama" name="password_lama" type="password" maxLength={72} autoComplete="current-password" bantuan="Wajib diisi hanya bila mengganti password." />
+        </Bagian>
+        <Pesan hasil={hasil} />
+        <button type="submit" disabled={sibuk} className="tombol-utama min-h-11 w-full px-4 text-sm disabled:opacity-60">
+          {sibuk ? "Menyimpan…" : "Simpan profil"}
+        </button>
+      </form>
       <TombolKeluar />
-    </section>
-  );
-}
-
-/** Halaman profil pengguna yang sudah masuk (spec profil-pengguna). */
-export function ProfilAkun({ profil, pesan }: { profil: Profil; pesan?: HasilProfil }) {
-  return (
-    <div className="space-y-4">
-      <Pesan hasil={pesan ?? null} />
-      <KepalaProfil profil={profil} />
-      <KartuBiodata profil={profil} />
-      <KartuEmail profil={profil} />
-      <KartuKeamanan profil={profil} />
     </div>
   );
 }

@@ -3,18 +3,21 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { emailDariUsername, SkemaAkun } from "@/lib/domain/akun";
-import { emailInternal, SkemaBiodata, SkemaEmail, SkemaPasswordBaru } from "@/lib/domain/profil";
+import { emailInternal, type Biodata, SkemaBiodata, SkemaEmail, SkemaPasswordBaru } from "@/lib/domain/profil";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseAktif } from "@/lib/supabase/konfig";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export type HasilProfil = { pesan: string; ok?: boolean } | null;
 
-const GAGAL: HasilProfil = { pesan: "Gagal menyimpan. Coba lagi." };
+const GAGAL = { pesan: "Gagal menyimpan. Coba lagi." };
+const TIPE_FOTO = ["image/jpeg", "image/png", "image/webp"];
 const teks = (fd: FormData, k: string) => String(fd.get(k) ?? "");
 
+type Sesi = { supabase: Awaited<ReturnType<typeof supabaseServer>>; uid: string; email: string };
+
 /** Sesi pengguna yang sudah punya akun; uid dan email selalu dari klaim sesi, bukan dari form. */
-async function sesiAkun() {
+async function sesiAkun(): Promise<Sesi | null> {
   if (!supabaseAktif()) return null;
   const supabase = await supabaseServer();
   const { data } = await supabase.auth.getClaims();
@@ -24,135 +27,134 @@ async function sesiAkun() {
   return { supabase, uid, email };
 }
 
-async function jalankan(kerja: () => Promise<HasilProfil>): Promise<HasilProfil> {
-  try {
-    return await kerja();
-  } catch {
-    return GAGAL;
-  }
-}
+/** Semua isian divalidasi dulu supaya satu isian salah tidak menyimpan sebagian (spec: Satu tombol simpan profil). */
+type FormProfil = {
+  biodata: Biodata;
+  username: string;
+  email: string | null;
+  password: { baru: string; lama: string } | null;
+  foto: Blob | null;
+  hapusFoto: boolean;
+};
 
-export async function simpanBiodata(_prev: HasilProfil, fd: FormData): Promise<HasilProfil> {
-  const form = SkemaBiodata.safeParse({
+function bacaForm(fd: FormData): { galat: string } | FormProfil {
+  const biodata = SkemaBiodata.safeParse({
     nama_lengkap: teks(fd, "nama_lengkap"),
     nama_usaha: teks(fd, "nama_usaha"),
     no_hp: teks(fd, "no_hp"),
     alamat: teks(fd, "alamat"),
   });
-  if (!form.success) return { pesan: form.error.issues[0].message };
-  return jalankan(async () => {
-    const sesi = await sesiAkun();
-    if (!sesi) return GAGAL;
-    const { error } = await sesi.supabase
-      .from("profiles")
-      .update({ ...form.data, updated_at: new Date().toISOString() })
-      .eq("user_id", sesi.uid);
-    if (error) return GAGAL;
-    revalidatePath("/akun");
-    return { pesan: "Biodata tersimpan.", ok: true };
-  });
-}
-
-/** Menambah atau mengganti email asli lewat link konfirmasi Supabase (design profil-pengguna §3). */
-export async function kirimEmail(_prev: HasilProfil, fd: FormData): Promise<HasilProfil> {
-  const form = SkemaEmail.safeParse(teks(fd, "email"));
-  if (!form.success) return { pesan: form.error.issues[0].message };
-  const email = form.data;
-  return jalankan(async () => {
-    const sesi = await sesiAkun();
-    if (!sesi) return GAGAL;
-    if (sesi.email === email) return { pesan: "Email ini sudah terpasang di akunmu." };
-    const h = await headers();
-    const asal = h.get("origin") ?? `https://${h.get("host")}`;
-    const { data, error } = await sesi.supabase.auth.updateUser({ email }, { emailRedirectTo: `${asal}/auth/konfirmasi` });
-    if (error) {
-      if (error.code === "email_exists") return { pesan: "Email sudah dipakai akun lain." };
-      if (error.code === "over_email_send_rate_limit") return { pesan: "Terlalu banyak permintaan email. Coba lagi nanti." };
-      return GAGAL;
-    }
-    // Bila Confirm email mati, Supabase memasang email tanpa verifikasi: kembalikan, karena spec melarang email belum terverifikasi dipakai login.
-    if (data.user?.email === email) {
-      await supabaseAdmin().auth.admin.updateUserById(sesi.uid, { email: sesi.email, email_confirm: true });
-      return { pesan: "Verifikasi email belum aktif. Hubungi admin." };
-    }
-    revalidatePath("/akun");
-    return { pesan: `Cek email ${email} untuk konfirmasi.`, ok: true };
-  });
+  if (!biodata.success) return { galat: biodata.error.issues[0].message };
+  const username = SkemaAkun.shape.username.safeParse(teks(fd, "username"));
+  if (!username.success) return { galat: username.error.issues[0].message };
+  let email: string | null = null;
+  if (teks(fd, "email").trim()) {
+    const e = SkemaEmail.safeParse(teks(fd, "email"));
+    if (!e.success) return { galat: e.error.issues[0].message };
+    email = e.data;
+  }
+  let password: { baru: string; lama: string } | null = null;
+  if (teks(fd, "password_baru")) {
+    const p = SkemaPasswordBaru.safeParse(teks(fd, "password_baru"));
+    if (!p.success) return { galat: p.error.issues[0].message };
+    if (!teks(fd, "password_lama")) return { galat: "Password lama salah." };
+    password = { baru: p.data, lama: teks(fd, "password_lama") };
+  }
+  const isiFoto = fd.get("foto");
+  const foto = isiFoto instanceof Blob && isiFoto.size > 0 ? isiFoto : null;
+  if (foto && (!TIPE_FOTO.includes(foto.type) || foto.size > 1024 * 1024)) {
+    return { galat: "Foto harus JPG, PNG, atau WebP dan maksimal 1 MB." };
+  }
+  return { biodata: biodata.data, username: username.data, email, password, foto, hapusFoto: teks(fd, "hapus_foto") === "1" };
 }
 
 /** Username baru di profil; email login ikut diganti bila masih internal (design §5). */
-export async function gantiUsername(_prev: HasilProfil, fd: FormData): Promise<HasilProfil> {
-  const form = SkemaAkun.shape.username.safeParse(teks(fd, "username"));
-  if (!form.success) return { pesan: form.error.issues[0].message };
-  const baru = form.data;
-  return jalankan(async () => {
-    const sesi = await sesiAkun();
-    if (!sesi) return GAGAL;
-    const admin = supabaseAdmin();
-    const { data: lama } = await admin.from("profiles").select("username").eq("user_id", sesi.uid).maybeSingle();
-    if (lama?.username === baru) return { pesan: "Username ini sudah kamu pakai." };
-    const simpan = await admin.from("profiles").upsert({ user_id: sesi.uid, username: baru });
-    if (simpan.error) return simpan.error.code === "23505" ? { pesan: "Username sudah dipakai." } : GAGAL;
-    if (emailInternal(sesi.email)) {
-      const akun = await admin.auth.admin.updateUserById(sesi.uid, { email: emailDariUsername(baru), email_confirm: true });
-      if (akun.error) {
-        if (lama) await admin.from("profiles").update({ username: lama.username }).eq("user_id", sesi.uid);
-        return akun.error.code === "email_exists" ? { pesan: "Username sudah dipakai." } : GAGAL;
-      }
-      await sesi.supabase.auth.refreshSession();
-    }
-    revalidatePath("/", "layout");
-    return { pesan: "Username diganti.", ok: true };
-  });
-}
-
-export async function gantiPassword(_prev: HasilProfil, fd: FormData): Promise<HasilProfil> {
-  const lama = teks(fd, "password_lama");
-  const form = SkemaPasswordBaru.safeParse(teks(fd, "password_baru"));
-  if (!lama) return { pesan: "Password lama salah." };
-  if (!form.success) return { pesan: form.error.issues[0].message };
-  return jalankan(async () => {
-    const sesi = await sesiAkun();
-    if (!sesi) return GAGAL;
-    // Verifikasi password lama; sesi tetap milik pengguna yang sama.
-    const cek = await sesi.supabase.auth.signInWithPassword({ email: sesi.email, password: lama });
-    if (cek.error) return cek.error.code === "invalid_credentials" ? { pesan: "Password lama salah." } : GAGAL;
-    const { error } = await sesi.supabase.auth.updateUser({ password: form.data });
-    if (error) return GAGAL;
-    return { pesan: "Password diganti.", ok: true };
-  });
-}
-
-const TIPE_FOTO = ["image/jpeg", "image/png", "image/webp"];
-
-/** Foto sudah dikompres di browser (≤ 512 px); server tetap memeriksa tipe dan ukuran (design §7). */
-export async function simpanFoto(fd: FormData): Promise<HasilProfil> {
-  const foto = fd.get("foto");
-  if (!(foto instanceof Blob) || !TIPE_FOTO.includes(foto.type) || foto.size > 1024 * 1024) {
-    return { pesan: "Foto harus JPG, PNG, atau WebP dan maksimal 1 MB." };
+async function simpanUsername(sesi: Sesi, baru: string): Promise<HasilProfil> {
+  const admin = supabaseAdmin();
+  const { data: lama } = await admin.from("profiles").select("username").eq("user_id", sesi.uid).maybeSingle();
+  if (lama?.username === baru) return null;
+  const simpan = await admin.from("profiles").upsert({ user_id: sesi.uid, username: baru });
+  if (simpan.error) return simpan.error.code === "23505" ? { pesan: "Username sudah dipakai." } : GAGAL;
+  if (!emailInternal(sesi.email)) return null;
+  const akun = await admin.auth.admin.updateUserById(sesi.uid, { email: emailDariUsername(baru), email_confirm: true });
+  if (akun.error) {
+    if (lama) await admin.from("profiles").update({ username: lama.username }).eq("user_id", sesi.uid);
+    return akun.error.code === "email_exists" ? { pesan: "Username sudah dipakai." } : GAGAL;
   }
-  return jalankan(async () => {
-    const sesi = await sesiAkun();
-    if (!sesi) return GAGAL;
-    const path = `${sesi.uid}/avatar`;
-    const unggah = await sesi.supabase.storage.from("avatar").upload(path, foto, { upsert: true, contentType: foto.type });
-    if (unggah.error) return GAGAL;
-    const { error } = await sesi.supabase.from("profiles").update({ foto_path: path }).eq("user_id", sesi.uid);
-    if (error) return GAGAL;
-    revalidatePath("/akun");
-    return { pesan: "Foto diganti.", ok: true };
-  });
+  await sesi.supabase.auth.refreshSession();
+  return null;
 }
 
-export async function hapusFoto(): Promise<HasilProfil> {
-  return jalankan(async () => {
+async function simpanFoto(sesi: Sesi, foto: Blob | null, hapus: boolean): Promise<HasilProfil> {
+  const path = `${sesi.uid}/avatar`;
+  const bucket = sesi.supabase.storage.from("avatar");
+  if (foto) {
+    if ((await bucket.upload(path, foto, { upsert: true, contentType: foto.type })).error) return GAGAL;
+  } else if (hapus) {
+    if ((await bucket.remove([path])).error) return GAGAL;
+  } else return null;
+  const { error } = await sesi.supabase.from("profiles").update({ foto_path: foto ? path : null }).eq("user_id", sesi.uid);
+  return error ? GAGAL : null;
+}
+
+/** Mengirim link konfirmasi ke email baru lewat alur email_change Supabase (design §3). */
+async function simpanEmail(sesi: Sesi, email: string): Promise<HasilProfil> {
+  const h = await headers();
+  const asal = h.get("origin") ?? `https://${h.get("host")}`;
+  const { data, error } = await sesi.supabase.auth.updateUser({ email }, { emailRedirectTo: `${asal}/auth/konfirmasi` });
+  if (error) {
+    if (error.code === "email_exists") return { pesan: "Email sudah dipakai akun lain." };
+    if (error.code === "over_email_send_rate_limit") return { pesan: "Terlalu banyak permintaan email. Coba lagi nanti." };
+    return GAGAL;
+  }
+  // Bila Confirm email mati, Supabase memasang email tanpa verifikasi: kembalikan, karena spec melarang email belum terverifikasi dipakai login.
+  if (data.user?.email === email) {
+    await supabaseAdmin().auth.admin.updateUserById(sesi.uid, { email: sesi.email, email_confirm: true });
+    return { pesan: "Verifikasi email belum aktif. Hubungi admin." };
+  }
+  return null;
+}
+
+/** Satu aksi untuk seluruh form profil; urutan langkah di design profil-pengguna §9. */
+export async function simpanProfil(_prev: HasilProfil, fd: FormData): Promise<HasilProfil> {
+  const form = bacaForm(fd);
+  if ("galat" in form) return { pesan: form.galat };
+  try {
     const sesi = await sesiAkun();
     if (!sesi) return GAGAL;
-    const hapus = await sesi.supabase.storage.from("avatar").remove([`${sesi.uid}/avatar`]);
-    if (hapus.error) return GAGAL;
-    const { error } = await sesi.supabase.from("profiles").update({ foto_path: null }).eq("user_id", sesi.uid);
-    if (error) return GAGAL;
-    revalidatePath("/akun");
-    return { pesan: "Foto dihapus.", ok: true };
-  });
+    if (form.password) {
+      // Verifikasi password lama sebelum menulis apa pun; sesi tetap milik pengguna yang sama.
+      const cek = await sesi.supabase.auth.signInWithPassword({ email: sesi.email, password: form.password.lama });
+      if (cek.error) return cek.error.code === "invalid_credentials" ? { pesan: "Password lama salah." } : GAGAL;
+    }
+    const biodata = await sesi.supabase
+      .from("profiles")
+      .update({ ...form.biodata, updated_at: new Date().toISOString() })
+      .eq("user_id", sesi.uid);
+    if (biodata.error) return GAGAL;
+    const langkah = [
+      () => simpanUsername(sesi, form.username),
+      () => simpanFoto(sesi, form.foto, form.hapusFoto),
+      async () => (form.password && (await sesi.supabase.auth.updateUser({ password: form.password.baru })).error ? GAGAL : null),
+    ];
+    for (const jalan of langkah) {
+      const gagal = await jalan();
+      if (gagal) return selesai(gagal);
+    }
+    const emailBaru = form.email && form.email !== sesi.email ? form.email : null;
+    if (emailBaru) {
+      const gagal = await simpanEmail(sesi, emailBaru);
+      if (gagal) return selesai(gagal);
+      return selesai({ pesan: `Profil tersimpan. Cek email ${emailBaru} untuk konfirmasi.`, ok: true });
+    }
+    return selesai({ pesan: "Profil tersimpan.", ok: true });
+  } catch {
+    return GAGAL;
+  }
+}
+
+/** Langkah yang sudah tersimpan tetap tampil walau langkah berikutnya gagal. */
+function selesai(hasil: HasilProfil): HasilProfil {
+  revalidatePath("/", "layout");
+  return hasil;
 }
