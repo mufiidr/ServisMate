@@ -55,13 +55,15 @@ Aksi memvalidasi dengan `SkemaAkun.shape.username`, memperbarui `profiles.userna
 Aksi memverifikasi password lama dengan `signInWithPassword` memakai email login saat ini (sesi tetap milik pengguna yang sama). Gagal berarti "Password lama salah.". Bila berhasil, aksi memanggil `updateUser({ password })`.
 
 ### 7. Foto profil
-Bucket privat `avatar` (maks. 1 MB, jpeg/png/webp), path `<uid>/avatar`, dengan policy select/insert/update/delete per folder seperti bucket `struk`. Browser mengompres dengan `kompresGambar(file, 512)` (JPEG), lalu mengirimnya ke Server Action `simpanFoto`, yang memeriksa tipe dan ukuran, mengunggah dengan `upsert: true` memakai sesi pengguna, menyimpan `foto_path`, dan mencabut cache halaman. Tampilan memakai `createSignedUrl` 1 jam yang dibuat di server. "Hapus foto" menghapus objek dan mengosongkan `foto_path`.
+Bucket privat `avatar` (maks. 1 MB, jpeg/png/webp), path `<uid>/avatar`, dengan policy select/insert/update/delete per folder seperti bucket `struk`. Setelah memilih file, browser membuka jendela "Atur foto" (`<dialog>` bawaan) berisi `react-easy-crop` (`aspect 1`, `cropShape "round"`, slider zoom 1–3, cubit dua jari bawaan library). "Pakai foto" menggambar area terpilih (`croppedAreaPixels`) ke canvas 512 × 512 dan menghasilkan JPEG kualitas 0.85 sebagai pratinjau. Blob itu (atau penanda `hapus_foto`) ikut dikirim bersama form profil, lalu server memeriksa tipe dan ukuran, mengunggah dengan `upsert: true` memakai sesi pengguna, dan menyimpan `foto_path`. Tampilan memakai `createSignedUrl` 1 jam yang dibuat di server.
+*Alternatif:* pemotong buatan sendiri. Ditolak karena geser, cubit dua jari, dan batas tepi yang benar di HP lebih banyak kode daripada satu dependency kecil (`react-easy-crop`, MIT, tanpa dependency lain).
 
 ### 8. Biodata
 Zod `SkemaBiodata` di `lib/domain/profil.ts`: semua isian di-trim, string kosong menjadi `null`, batas panjang dari spec, dan no. HP dinormalkan (buang spasi, `-`, `+`) lalu wajib `^\d{8,15}$`. Update lewat client sesi pengguna (RLS).
 
-### 9. UI
-`/akun` bagi pengguna masuk: kartu kepala (foto/inisial, nama, @username, tombol ganti foto), lalu kartu "Biodata", "Email", "Keamanan" (dua form lipat: ganti username, ganti password), dan "Keluar" dengan konfirmasi yang sudah ada. Setiap form memakai `useActionState` dan `TombolKirim` dari `panel-akun.tsx`. Form Masuk mengganti label "Username" menjadi "Username atau email" dengan `autoComplete="username"`.
+### 9. UI dan satu aksi simpan
+`/akun` bagi pengguna masuk adalah satu `<form>`: kartu kepala (foto/inisial, nama, @username, "Ganti foto", "Hapus foto"), kartu "Biodata", "Email", dan "Keamanan" (username, password baru, password lama), lalu satu tombol "Simpan profil" di akhir form. "Keluar" berada di luar form. Form memakai `useActionState` dengan satu Server Action `simpanProfil`, dipanggil dari `onSubmit` (bukan `action`) supaya React tidak mengosongkan semua isian saat ada error; setelah berhasil hanya isian password dan email yang dikosongkan.
+Urutan `simpanProfil`: (1) validasi semua isian dan hentikan pada error pertama; (2) bila password baru diisi, verifikasi password lama, sehingga password lama yang salah tidak mengubah apa pun; (3) biodata; (4) username; (5) foto atau hapus foto; (6) password; (7) email paling akhir karena mengirim surat. Bila langkah 3–7 gagal di tengah, pesan kegagalan langkah itu tampil dan langkah sebelumnya tetap tersimpan, karena tiap langkah menyentuh layanan berbeda (database, Auth, Storage) tanpa transaksi bersama. Form Masuk mengganti label "Username" menjadi "Username atau email" dengan `autoComplete="username"`.
 
 ## Risks / Trade-offs
 
