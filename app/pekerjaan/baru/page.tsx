@@ -7,6 +7,7 @@ import { IsianPerangkat, IsianRupiah, IsianTelepon } from "@/components/isian-pe
 import { IsianTandaTerima, siapkanFotoPerangkat } from "@/components/isian-tanda-terima";
 import { Judul } from "@/components/umum";
 import { rupiah } from "@/lib/domain/uang";
+import { kirimForm } from "@/lib/kirim-form";
 
 type SaranTarif = {
   tarifDisarankan: number;
@@ -57,7 +58,7 @@ export default function PekerjaanBaru() {
   return (
     <>
       <Judul sub="Catat perangkat pelanggan yang masuk">Pekerjaan Baru</Judul>
-      <form action={aksi} className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
+      <form action={aksi} onSubmit={(e) => kirimForm(e, aksi)} className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
         <div className="kartu space-y-3 lg:col-span-7">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Isian nama="pelanggan" label="Nama Pelanggan" wajib placeholder="Contoh: Bu Rina" />

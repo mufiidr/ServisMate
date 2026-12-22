@@ -6,6 +6,7 @@ import { hapusTransaksi, lunasiUtang, ubahTransaksi, type HasilAksi } from "@/ap
 import { Ikon } from "@/components/ikon";
 import { PilihMetode } from "@/components/panel-pembayaran";
 import { KATEGORI_KELUAR, KATEGORI_MASUK, KATEGORI_PRIBADI, labelKategori, rupiah, TEMPAT_BELANJA, type MetodeBayar } from "@/lib/domain/uang";
+import { kirimForm } from "@/lib/kirim-form";
 
 /** Checkbox "Utang ke toko" (kolom tempo); hanya dirender untuk Pengeluaran. */
 export function CentangTempo({ awal = false }: { awal?: boolean }) {
@@ -72,6 +73,7 @@ export function AksiTransaksi({
     return (
       <form
         action={aksiEdit}
+        onSubmit={(e) => kirimForm(e, aksiEdit)}
         className="space-y-3 rounded-xl bg-latar p-3 ring-1 ring-brand/15"
         aria-label="Edit transaksi"
       >

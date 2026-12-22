@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, startTransition } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
 import { simpanProfil, ubahKeamanan, type HasilProfil } from "@/app/akun/aksi-profil";
 import { Pesan, TombolKeluar } from "@/components/panel-akun";
 import type { Profil } from "@/lib/data";
 import { potongGambar } from "@/lib/foto";
+import { kirimForm } from "@/lib/kirim-form";
 
 const KELAS_ISIAN = "mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-800";
 
@@ -201,14 +202,6 @@ function Bagian({ judul, children }: { judul: string; children: React.ReactNode 
       {children}
     </section>
   );
-}
-
-/** Kirim form lewat onSubmit (bukan action) supaya React tidak mengosongkan isian saat ada error. */
-function kirimForm(e: React.FormEvent<HTMLFormElement>, kirim: (fd: FormData) => void, isi?: (fd: FormData) => void) {
-  e.preventDefault();
-  const fd = new FormData(e.currentTarget);
-  isi?.(fd);
-  startTransition(() => kirim(fd));
 }
 
 function kosongkan(form: HTMLFormElement | null, nama: string[]) {

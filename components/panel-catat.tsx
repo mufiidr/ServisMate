@@ -9,6 +9,7 @@ import { CentangTempo } from "@/components/aksi-transaksi";
 import { PilihMetode } from "@/components/panel-pembayaran";
 import { kompresGambar } from "@/lib/foto";
 import { hariIni, KATEGORI_KELUAR, KATEGORI_MASUK, KATEGORI_PRIBADI, labelKategori, rupiah, TEMPAT_BELANJA } from "@/lib/domain/uang";
+import { kirimForm } from "@/lib/kirim-form";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
 type Tab = "foto" | "chat" | "cepat";
@@ -274,7 +275,7 @@ function CatatCepat({
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
-      <form ref={form} action={aksi} className="kartu space-y-3 lg:col-span-7">
+      <form ref={form} action={aksi} onSubmit={(e) => kirimForm(e, aksi)} className="kartu space-y-3 lg:col-span-7">
         <fieldset className="grid grid-cols-2 gap-2">
           <legend className="label">Jenis</legend>
           {(["keluar", "masuk"] as const).map((t) => (

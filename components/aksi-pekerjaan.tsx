@@ -7,6 +7,7 @@ import { Ikon } from "@/components/ikon";
 import { IsianPerangkat, IsianRupiah, IsianTelepon } from "@/components/isian-pekerjaan";
 import { IsianTandaTerima, PESAN_FOTO_GAGAL, siapkanFotoPerangkat } from "@/components/isian-tanda-terima";
 import { LABEL_STATUS, STATUS_BISA_DIUBAH, type StatusPekerjaan } from "@/lib/domain/pekerjaan";
+import { kirimForm } from "@/lib/kirim-form";
 
 export type DataEditPekerjaan = {
   id: string;
@@ -54,6 +55,7 @@ export function AksiPekerjaan({
     return (
       <form
         action={aksiEdit}
+        onSubmit={(e) => kirimForm(e, aksiEdit)}
         className="mt-3 space-y-3 rounded-xl bg-latar p-3 ring-1 ring-brand/15"
         aria-label="Edit data pekerjaan"
       >

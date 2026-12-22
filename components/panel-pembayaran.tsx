@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { catatPembayaran } from "@/app/actions";
 import { Ikon } from "@/components/ikon";
 import { LABEL_METODE, METODE_BAYAR, rupiah, type MetodeBayar } from "@/lib/domain/uang";
+import { kirimForm } from "@/lib/kirim-form";
 
 type Props = {
   jobId: string;
@@ -49,7 +50,7 @@ export function PanelPembayaran({ jobId, sisa, bisaBayar }: Props) {
       </div>
 
       {buka && (
-        <form ref={formRef} action={aksi} className="space-y-3 rounded-xl bg-latar p-3 ring-1 ring-brand/10">
+        <form ref={formRef} action={aksi} onSubmit={(e) => kirimForm(e, aksi)} className="space-y-3 rounded-xl bg-latar p-3 ring-1 ring-brand/10">
           <input type="hidden" name="job_id" value={jobId} />
           <label className="block">
             <span className="label">Nominal (Rp) *</span>
