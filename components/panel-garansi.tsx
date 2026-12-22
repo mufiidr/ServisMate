@@ -5,6 +5,7 @@ import { catatKlaimGaransi } from "@/app/actions";
 import { Ikon } from "@/components/ikon";
 import type { KlaimGaransi } from "@/lib/data";
 import { rupiah, tanggalId } from "@/lib/domain/uang";
+import { kirimForm } from "@/lib/kirim-form";
 
 type Props = {
   jobId: string;
@@ -50,7 +51,7 @@ export function PanelGaransi({ jobId, garansiHingga, klaim }: Props) {
       </div>
 
       {bukaForm && (
-        <form ref={formRef} action={aksi} className="space-y-3 rounded-xl bg-latar p-3 ring-1 ring-brand/10">
+        <form ref={formRef} action={aksi} onSubmit={(e) => kirimForm(e, aksi)} className="space-y-3 rounded-xl bg-latar p-3 ring-1 ring-brand/10">
           <input type="hidden" name="job_id" value={jobId} />
           <label className="block">
             <span className="label">Keluhan garansi *</span>

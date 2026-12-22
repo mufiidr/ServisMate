@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { kembalikanStok, pakaiStok } from "@/app/actions";
 import { Ikon } from "@/components/ikon";
 import { rupiah } from "@/lib/domain/uang";
+import { kirimForm } from "@/lib/kirim-form";
 
 type Props = {
   jobId: string;
@@ -88,7 +89,7 @@ export function PanelStokPekerjaan({ jobId, pemakaian, stok, bisaUbah }: Props) 
       )}
 
       {buka && (
-        <form action={aksi} className="space-y-3 rounded-xl bg-latar p-3 ring-1 ring-brand/10">
+        <form action={aksi} onSubmit={(e) => kirimForm(e, aksi)} className="space-y-3 rounded-xl bg-latar p-3 ring-1 ring-brand/10">
           <input type="hidden" name="job_id" value={jobId} />
           <label className="block">
             <span className="label">Spare Part *</span>

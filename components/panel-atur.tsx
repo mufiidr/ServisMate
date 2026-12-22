@@ -16,6 +16,7 @@ import {
 import { Ikon } from "@/components/ikon";
 import type { AturanKategori, KategoriKustom, StokSparepart } from "@/lib/data";
 import { KATEGORI_KELUAR, KATEGORI_MASUK, labelKategori, rupiah } from "@/lib/domain/uang";
+import { kirimForm } from "@/lib/kirim-form";
 
 type Props = {
   aturan: AturanKategori[];
@@ -124,7 +125,7 @@ export function PanelAtur({ aturan, kategori, stok, adaData }: Props) {
           <p className="text-xs text-slate-500">Belum ada stok yang dicatat.</p>
         )}
 
-        <form ref={formStokRef} action={aksiStok} className="space-y-2 border-t border-slate-100 pt-3">
+        <form ref={formStokRef} action={aksiStok} onSubmit={(e) => kirimForm(e, aksiStok)} className="space-y-2 border-t border-slate-100 pt-3">
           <p className="text-xs font-semibold text-slate-700">Tambah stok</p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <input name="nama_item" type="text" required placeholder="Nama spare part" className="input min-h-11 text-sm sm:col-span-1" />
@@ -180,7 +181,7 @@ export function PanelAtur({ aturan, kategori, stok, adaData }: Props) {
           <p className="text-xs text-slate-500">Belum ada toko yang dikenali. Asisten belajar setiap kamu menjawab pertanyaannya.</p>
         )}
 
-        <form ref={formAturanRef} action={aksiAturan} className="space-y-2 border-t border-slate-100 pt-3">
+        <form ref={formAturanRef} action={aksiAturan} onSubmit={(e) => kirimForm(e, aksiAturan)} className="space-y-2 border-t border-slate-100 pt-3">
           <p className="text-xs font-semibold text-slate-700">Tambah toko</p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <input name="toko" type="text" required placeholder="Nama toko (mis. Toko Jaya Elektronik)" className="input min-h-11 text-sm" />
@@ -262,7 +263,7 @@ export function PanelAtur({ aturan, kategori, stok, adaData }: Props) {
           )}
         </div>
 
-        <form ref={formKategoriRef} action={aksiKategori} className="space-y-2 border-t border-slate-100 pt-3">
+        <form ref={formKategoriRef} action={aksiKategori} onSubmit={(e) => kirimForm(e, aksiKategori)} className="space-y-2 border-t border-slate-100 pt-3">
           <p className="text-xs font-semibold text-slate-700">Tambah kategori baru</p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <input name="name" type="text" required placeholder="Nama kategori (mis. Kurir Ekspedisi)" className="input min-h-11 text-sm" />

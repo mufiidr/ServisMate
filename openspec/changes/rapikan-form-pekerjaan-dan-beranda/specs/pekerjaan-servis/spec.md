@@ -2,6 +2,13 @@
 
 ## ADDED Requirements
 
+### Requirement: Isian bertahan saat gagal disimpan
+Semua form pencatatan dan pengaturan SHALL mempertahankan seluruh isian, termasuk foto yang dipilih, bila penyimpanan gagal atau ditolak.
+
+#### Scenario: Pekerjaan baru gagal disimpan
+- **WHEN** pengguna menyimpan pekerjaan dan server menolak atau gagal menyimpannya
+- **THEN** pesan gagal tampil dan semua isian tetap ada, sehingga pengguna cukup menekan "Simpan Pekerjaan" lagi
+
 ### Requirement: Label form pekerjaan
 Form pekerjaan baru dan form ubah pekerjaan SHALL memakai label "Nama Pelanggan", "Nomor Telepon", "Perangkat", "Kerusakan", "Tarif Jasa", "Harga Spare Part", dan "Jadwal Pengambilan". Teks UI MUST menulis "spare part", bukan "sparepart"; kategori pengeluaran yang tersimpan sebagai "Sparepart" MUST tampil sebagai "Spare Part".
 
