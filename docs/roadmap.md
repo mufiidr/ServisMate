@@ -38,7 +38,7 @@ Kode KF mengacu ke proposal teknis V4 §2.1. Prioritas mengikuti proposal §7.
 | 18 | `tambah-pelacak-garansi` | KF-18 | Bila sempat | 6 | backend-architect | ⬜ |
 | 19 | `tambah-laporan-modal` | KF-17 | Bila sempat | 6 | backend-architect | ⬜ |
 | 20 | `tambah-ringkasan-mingguan` | KF-21 | Bila sempat | 6 | devops-engineer, backend-architect | 🟦 |
-| 21 | `tautkan-akun-opsional` | — (keandalan data) | Nilai plus | 6 | backend-architect, frontend-developer | 🟦 |
+| 21 | `tautkan-akun-opsional` (direvisi: username + password) | — (keandalan data) | Nilai plus | 6 | backend-architect, frontend-developer | 🟦 |
 
 Change #1–#11 sedang dikerjakan bersama sebagai satu change: angun-mvp-servismate.
 

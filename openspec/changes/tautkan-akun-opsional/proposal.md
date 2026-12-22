@@ -2,17 +2,19 @@
 
 ## Why
 
-ServisMate memakai sesi anonim supaya teknisi bisa langsung mencatat tanpa login. Masalahnya, sesi anonim hanya hidup di cookie. Kalau cookie hilang (cache dibersihkan, browser atau HP ganti, HP rusak), seluruh riwayat pekerjaan dan uang ikut tidak bisa dibuka. Data juga tidak bisa dibuka di perangkat kedua. Risiko ini sudah diterima di `bangun-mvp-servismate/design.md` dengan catatan "tautkan ke email di change berikutnya". Untuk aplikasi pembukuan, kehilangan data adalah kegagalan paling mahal.
+ServisMate memakai sesi anonim supaya teknisi bisa langsung mencatat tanpa login. Masalahnya, sesi anonim hanya hidup di cookie. Kalau cookie hilang (cache dibersihkan, browser atau HP ganti, HP rusak), seluruh riwayat pekerjaan dan uang ikut tidak bisa dibuka. Data juga tidak bisa dibuka di perangkat kedua. Risiko ini sudah diterima di `bangun-mvp-servismate/design.md` dengan catatan "tautkan ke akun di change berikutnya". Untuk aplikasi pembukuan, kehilangan data adalah kegagalan paling mahal.
+
+Versi pertama change ini memakai akun Google. Pemilik proyek memutuskan menggantinya dengan **akun username + password yang disimpan di database Supabase proyek sendiri**. Dengan begitu tidak perlu setup OAuth Google, tidak perlu email, dan teknisi cukup mengingat satu nama dan satu password.
 
 ## What Changes
 
 - Sesi anonim **tetap menjadi bawaan**. Tidak ada layar login di awal, dan alur kunjungan pertama tidak berubah.
-- Halaman **Atur** mendapat kartu **"Amankan data kamu"** dengan tombol **"Tautkan akun Google"**. Menautkan akun mengubah pengguna anonim menjadi pengguna permanen **dengan ID yang sama**, sehingga semua data lama tetap miliknya tanpa migrasi data.
-- Kartu yang sama punya tautan **"Sudah punya akun? Masuk dengan Google"** untuk membuka data lama di perangkat baru. Sebelum masuk, pengguna diperingatkan bahwa catatan anonim di perangkat ini akan ditinggalkan.
-- Kalau akun Google itu sudah tertaut ke data lain, sistem menampilkan pesan yang jelas dan menawarkan "Masuk dengan Google", bukan error teknis.
-- Setelah tertaut, kartu menampilkan "Data kamu tersimpan di akun <email>".
+- Halaman **Atur** mendapat kartu **"Amankan data kamu"** dengan form **"Buat akun"** (username + password). Membuat akun mengubah pengguna anonim menjadi pengguna permanen **dengan ID yang sama**, sehingga semua data lama tetap miliknya tanpa migrasi data.
+- Kartu yang sama punya tautan **"Sudah punya akun? Masuk"** untuk membuka data lama di perangkat baru. Sebelum masuk, pengguna diperingatkan bahwa catatan anonim di perangkat ini akan ditinggalkan.
+- Setelah punya akun, kartu menampilkan "Masuk sebagai <username>" dan tombol **"Keluar"** dengan konfirmasi. Setelah keluar, perangkat kembali ke sesi anonim baru yang kosong.
+- Akun disimpan di Supabase Auth (tabel `auth.users` di database proyek). Password di-hash oleh Supabase, bukan oleh kode aplikasi.
 - Kartu disembunyikan saat aplikasi berjalan tanpa Supabase (mode penyimpanan lokal), karena di mode itu tidak ada akun sungguhan.
-- Route baru `/auth/callback` untuk menyelesaikan alur OAuth.
+- **Dihapus** dari versi sebelumnya: tombol dan Server Action Google, serta route `/auth/callback`.
 
 Kode fitur: tidak ada di daftar KF proposal teknis V4. Change ini adalah pendukung keandalan data untuk P5 (untung per pekerjaan hanya berguna kalau riwayatnya tidak hilang). Prioritas: **Nilai plus** (roadmap no. 21).
 
@@ -20,17 +22,18 @@ Aturan otonomi agen Yakin/Ragu/Berisiko tidak berlaku. Change ini tidak menyentu
 
 ### Di luar cakupan
 
-- Login dengan email, magic link, atau nomor HP.
-- Tombol "Keluar" dan pengelolaan banyak akun di satu perangkat.
+- Login dengan Google, email asli, atau nomor HP/OTP.
+- Lupa password atau reset password oleh pengguna sendiri. Pemilik proyek bisa mengatur ulang password lewat dashboard Supabase.
+- Ganti username atau ganti password dari aplikasi.
 - Menggabungkan data anonim perangkat baru ke akun lama. Data itu hanya ditinggalkan, dengan peringatan.
-- Pengingat di Beranda untuk menautkan akun.
+- Pengingat di Beranda untuk membuat akun.
 - Menghapus akun dan pengguna anonim lama yang tidak terpakai.
 - Mengubah layar kunjungan pertama atau mewajibkan login.
 
 ## Capabilities
 
 ### New Capabilities
-- `akun-pengguna`: penautan sesi anonim ke akun Google secara opsional, masuk ke akun yang sudah ada di perangkat lain, dan tampilan status akun di halaman Atur.
+- `akun-pengguna`: pembuatan akun username + password secara opsional dari sesi anonim, masuk ke akun yang sudah ada di perangkat lain, keluar, dan tampilan status akun di halaman Atur.
 
 ### Modified Capabilities
 <!-- Belum ada spec utama di openspec/specs/. Perilaku sesi anonim (bangun-mvp-servismate) tidak berubah. -->
@@ -38,14 +41,12 @@ Aturan otonomi agen Yakin/Ragu/Berisiko tidak berlaku. Change ini tidak menyentu
 ## Impact
 
 - **Kode:**
-  - `components/panel-akun.tsx`: baru, kartu "Amankan data kamu" (client component).
-  - `app/atur/page.tsx`: render kartu akun di atas `PasangPwa`.
-  - `app/auth/callback/route.ts`: baru, tukar kode OAuth menjadi sesi lalu redirect.
-  - `lib/data.ts` atau `lib/supabase/server.ts`: fungsi kecil yang membaca status akun (`is_anonymous`, email) dari klaim sesi.
+  - `app/atur/aksi-akun.ts`: ditulis ulang menjadi Server Action `daftarAkun`, `masukAkun`, `keluarAkun`.
+  - `components/panel-akun.tsx`: diubah menjadi form buat akun, form masuk, dan tombol keluar.
+  - `lib/data.ts`: `statusAkun()` mengembalikan username, bukan email Google.
+  - `lib/domain/akun.ts`: baru, validasi username/password dan pemetaan username ke email internal.
+  - `app/auth/callback/`: dihapus beserta test-nya.
 - **Skema:** tidak ada migrasi. ID pengguna tidak berubah, jadi RLS `auth.uid()` tetap berlaku.
-- **Konfigurasi (pemilik proyek, di dashboard Supabase dan Google Cloud):**
-  - Aktifkan *Manual linking* di Supabase Auth.
-  - Aktifkan provider Google dengan OAuth client gratis dari Google Cloud.
-  - Tambahkan `<domain>/auth/callback` ke daftar Redirect URL.
-- **Dependensi:** tidak ada yang baru. `@supabase/ssr` dan `@supabase/supabase-js` sudah terpasang.
-- **Keamanan:** tidak ada secret baru di kode. Client secret Google hanya disimpan di dashboard Supabase.
+- **Konfigurasi (pemilik proyek, di dashboard Supabase):** provider *Email* aktif dan **Confirm email dimatikan**. Setelan Google dan Redirect URL tidak dibutuhkan.
+- **Dependensi:** tidak ada yang baru. `zod` dan `@supabase/ssr` sudah terpasang.
+- **Keamanan:** password hanya dikirim ke Supabase Auth lewat Server Action dan tidak pernah disimpan atau dicatat oleh aplikasi. Supabase Auth membatasi percobaan masuk berulang.

@@ -2,61 +2,65 @@
 
 ## Context
 
-Lihat proposal.md, bagian Why. Kondisi kode saat ini:
+Lihat proposal.md, bagian Why. Kondisi kode saat ini (versi Google sudah ter-merge ke `main`, tetapi belum pernah aktif karena OAuth Google tidak disiapkan):
 
 - `proxy.ts` dan `denganPengguna()` (`lib/supabase/server.ts`) memanggil `signInAnonymously()` bila belum ada klaim sesi. Kalau Supabase tidak aktif atau gagal, aplikasi memakai cookie `servismate-local-uid` dan mock (`supabaseAktif()` bernilai false).
-- `supabaseBrowser()` hanya membungkus `auth.getUser` dan `storage`, dan langsung mengembalikan mock bila cookie lokal ada. Pembungkus itu tidak punya `linkIdentity` atau `signInWithOAuth`.
-- Semua tabel memakai RLS `auth.uid()`. Cron memakai service role dan tidak bergantung pada sesi.
-- Belum ada `supabase/config.toml`. Setelan Auth diatur lewat dashboard Supabase.
+- `app/atur/page.tsx` merender `PanelAkun` dari `statusAkun()` di dalam `Suspense`, lalu meneruskan `searchParams.akun`.
+- `app/atur/aksi-akun.ts` berisi `tautkanGoogle`/`masukGoogle`, dan `app/auth/callback/route.ts` menukar kode OAuth. Keduanya akan dihapus.
+- `supabaseBrowser()` hanya membungkus `auth.getUser` dan `storage`. Semua tabel memakai RLS `auth.uid()`.
+- Setelan Auth diatur lewat dashboard Supabase (tidak ada `supabase/config.toml`).
 
 ## Goals / Non-Goals
 
 **Goals:**
-- Menautkan pengguna anonim ke Google tanpa mengganti `user_id`.
-- Membuka akun lama di perangkat lain.
-- Tidak mengubah `browser.ts`, mock, RLS, atau alur kunjungan pertama.
+- Membuat akun dari sesi anonim tanpa mengganti `user_id`.
+- Masuk dan keluar dengan username + password, tanpa email asli dan tanpa layanan pihak ketiga.
+- Tidak mengubah `browser.ts`, mock, RLS, `proxy.ts`, atau alur kunjungan pertama.
 
 **Non-Goals:**
-- Menggabungkan dua `user_id`.
-- Menyediakan provider selain Google.
+- Tabel pengguna atau hash password buatan sendiri.
+- Reset password, ganti username, atau menggabungkan dua `user_id`.
 
 ## Decisions
 
-### 1. Hanya Google, tanpa email OTP
-SMTP bawaan Supabase di paket gratis hanya mengirim sedikit email per jam, sehingga login email tidak bisa diandalkan saat demo atau dipakai banyak pengguna. Persona (Mas Andi, HP Android) pasti punya akun Google. OAuth client Google gratis.
-*Alternatif:* email OTP dengan SMTP sendiri. Ditolak karena butuh layanan SMTP tambahan dan konfigurasi domain.
+### 1. Supabase Auth, bukan tabel pengguna sendiri
+Akun disimpan di `auth.users` milik database Supabase proyek, dan password di-hash bcrypt oleh Supabase. Sesi tetap JWT Supabase, sehingga `auth.uid()` di RLS terus berlaku tanpa perubahan.
+*Alternatif:* tabel `users` + hash + sesi buatan sendiri. Ditolak karena RLS `auth.uid()` tidak lagi berlaku, semua query harus pindah ke service role, dan risiko keamanannya jauh lebih besar (keputusan pemilik proyek).
 
-### 2. Tautkan dengan `linkIdentity`, bukan membuat akun baru
-`supabase.auth.linkIdentity({ provider: "google" })` menempelkan identitas Google ke pengguna anonim yang sedang aktif. `user_id` tetap sama dan `is_anonymous` menjadi false, sehingga RLS dan semua baris lama langsung berlaku tanpa migrasi.
-*Alternatif:* `signInWithOAuth` lalu memindahkan `user_id` di semua tabel. Ditolak karena butuh service role, berisiko kehilangan data, dan menyentuh setiap tabel.
+### 2. Username dipetakan ke email internal
+Supabase Auth hanya menerima email atau nomor HP sebagai identitas. `lib/domain/akun.ts` memetakan username ke `<username>@servismate.local`. Email ini tidak pernah dikirimi surat, karena konfirmasi email dimatikan. Domain `.local` dipilih karena tidak bisa dimiliki siapa pun di internet. `usernameDariEmail()` membalik pemetaan untuk tampilan.
+Validasi Zod (`SkemaAkun`): username `^[a-z0-9._]{3,20}$` setelah `trim().toLowerCase()`, dan password minimal 8 karakter (maksimal 72, batas bcrypt).
+*Alternatif:* login dengan nomor HP sebagai identitas Supabase. Ditolak karena provider Phone di Supabase mewajibkan SMS (berbayar).
 
-### 3. OAuth dimulai dari Server Action
-Dua Server Action di `app/atur/aksi-akun.ts`, yaitu `tautkanGoogle()` dan `masukGoogle()`, memanggil `linkIdentity` / `signInWithOAuth` pada client dari `supabaseServer()`, lalu `redirect(data.url)`. `@supabase/ssr` menyimpan PKCE code verifier lewat `cookies.setAll`, dan cookie bisa ditulis dari Server Action.
-*Alternatif:* memanggil dari browser. Ditolak karena `supabaseBrowser()` mengembalikan pembungkus terbatas dan mock. Menambah metode auth di sana memperbesar permukaan fallback yang rumit.
+### 3. Buat akun lewat `updateUser` pada sesi anonim
+Server Action `daftarAkun(prev, formData)` memvalidasi input, lalu memanggil `supabase.auth.updateUser({ email })` dan `supabase.auth.updateUser({ password })` secara berurutan pada client `supabaseServer()`. Karena *Confirm email* dimatikan, email langsung aktif, `is_anonymous` menjadi false, dan `user_id` tetap sama. Bila langkah password gagal setelah email tersimpan, langkah itu diulang sekali. Bila tetap gagal, aksi mengembalikan "Gagal memproses akun. Coba lagi." Pengguna bisa mengirim ulang form, karena `updateUser({ email })` dengan email yang sama tidak berubah apa-apa.
+Pemetaan error: `email_exists` atau `user_already_exists` menjadi "Username sudah dipakai.", dan error lain menjadi pesan gagal umum.
+*Alternatif:* `supabaseAdmin().auth.admin.updateUserById(...)`. Ditolak karena memperluas pemakaian service role, yang menurut `lib/supabase/admin.ts` hanya untuk tugas cron.
 
-### 4. Route `/auth/callback`
-`GET /auth/callback?code=...&next=/atur` memanggil `exchangeCodeForSession(code)` lalu redirect ke `next`, yang hanya boleh berupa path relatif yang diawali `/` (mencegah open redirect). Bila ada `error`/`error_code` di query atau penukaran gagal, route redirect ke `/atur?akun=gagal`. Bila `error_code=identity_already_exists`, route redirect ke `/atur?akun=sudah-dipakai`. Kartu akun membaca `searchParams.akun` dan menampilkan pesan spec yang sesuai.
-`proxy.ts` tidak perlu diubah. Saat callback dibuka, sesi anonim sudah ada sehingga proxy tidak membuat sesi baru.
+### 4. Masuk dan keluar
+- `masukAkun(prev, formData)` memanggil `signInWithPassword({ email, password })`. Bila berhasil, sesi anonim di cookie diganti. Untuk error apa pun dari kredensial (`invalid_credentials`), pesannya "Username atau password salah."
+- `keluarAkun()` memanggil `signOut({ scope: "local" })`, lalu `redirect("/atur")`. Saat halaman dibuka, `proxy.ts` membuat sesi anonim baru seperti biasa.
+- Setiap aksi yang berhasil memanggil `revalidatePath("/", "layout")` supaya semua halaman membaca data pemilik baru.
 
 ### 5. Status akun dari klaim sesi
-Fungsi `statusAkun()` di `lib/data.ts` mengembalikan `null` bila `supabaseAktif()` bernilai false. Selain itu, fungsi ini membaca `getClaims()` dan mengembalikan `{ anonim: claims.is_anonymous === true, email: claims.email ?? null }`. Kartu disembunyikan bila hasilnya `null`.
+`statusAkun()` mengembalikan `null` bila `supabaseAktif()` bernilai false (diperiksa lagi setelah `denganPengguna()`). Selain itu, fungsi ini mengembalikan `{ anonim, username }`: `anonim` bernilai true bila klaim tidak punya email, dan `username` berasal dari `usernameDariEmail(email)`. Pengecekan lewat email lebih andal daripada `is_anonymous`, karena mock dan sesi lama tidak selalu membawa klaim itu.
 
-### 6. Konfirmasi masuk di client
-`components/panel-akun.tsx` adalah client component kecil. Tombol "Masuk dengan Google" menampilkan konfirmasi di dalam kartu itu sendiri (state `useState`, tanpa modal, karena belum ada komponen dialog di proyek). Form `action={masukGoogle}` baru dikirim setelah "Lanjut masuk", sedangkan "Batal" menutup konfirmasi.
+### 6. UI kartu dengan `useActionState`
+`components/panel-akun.tsx` tetap satu client component dengan tiga tampilan: buat akun, masuk (dengan peringatan dan tombol Batal), dan sudah masuk (dengan konfirmasi keluar di dalam kartu). Form memakai `useActionState` untuk menampilkan pesan error dari aksi tanpa query string, sehingga `searchParams.akun` dan `PESAN_AKUN` dihapus dari halaman Atur. Isian password memakai `type="password"` dan `autoComplete` (`new-password` / `current-password`) supaya pengelola password HP bisa menyimpannya.
 
 ## Risks / Trade-offs
 
-- [Manual linking atau provider Google belum aktif di dashboard] → `linkIdentity` mengembalikan error lalu pengguna melihat "Gagal menautkan akun. Coba lagi.". Task deploy mencantumkan setelan yang wajib diisi pemilik proyek.
-- [Data anonim di perangkat baru tertinggal saat masuk ke akun lama] → konfirmasi eksplisit sebelum masuk. Penggabungan data di luar cakupan.
-- [Redirect URL beda antara lokal, preview Vercel, dan production] → daftarkan `http://localhost:3000/auth/callback` dan domain production. Preview Vercel tidak didukung kecuali ditambahkan dengan wildcard.
-- [Cookie `sameSite: none` di iframe AI Studio] → OAuth Google menolak dibuka di iframe. Penautan hanya didukung di tab browser biasa atau PWA terpasang.
+- [Supabase menolak domain `.local` sebagai email tidak valid] → diverifikasi di task deploy. Bila ditolak, domain diganti di satu konstanta `DOMAIN_AKUN` (mis. subdomain milik proyek), tanpa perubahan spec.
+- [*Confirm email* masih aktif di dashboard] → `updateUser({ email })` hanya mengirim email konfirmasi dan akun tidak terbentuk. Task deploy mewajibkan setelan ini, dan uji production membuktikannya.
+- [Lupa password berarti tidak bisa masuk] → teks bantuan di form buat akun: "Simpan password kamu baik-baik. Lupa password hanya bisa diatur ulang oleh admin." Pemilik proyek bisa mengatur ulang lewat dashboard Supabase.
+- [Data anonim tertinggal saat masuk atau keluar] → peringatan eksplisit di form masuk dan konfirmasi keluar.
+- [Tebak password berulang] → Supabase Auth membatasi permintaan masuk per IP. Pesan error tidak membedakan username salah dari password salah.
 - [Pengguna anonim lama menumpuk] → di luar cakupan, sama seperti sekarang.
 
 ## Migration Plan
 
-Tidak ada migrasi skema. Langkah deploy:
-1. Pemilik proyek membuat OAuth client "Web application" di Google Cloud dengan redirect URI `https://<project>.supabase.co/auth/v1/callback`.
-2. Di Supabase → Authentication: aktifkan Google (isi client ID/secret), aktifkan *Allow manual linking*, dan tambahkan `<domain>/auth/callback` ke Redirect URLs.
-3. Deploy kode.
+Tidak ada migrasi skema.
+1. Pemilik proyek, di Supabase → Authentication → Providers → Email: pastikan provider aktif dan **Confirm email** dimatikan. Setelan Google dan Redirect URL dari versi sebelumnya tidak dibutuhkan.
+2. Deploy kode. Route `/auth/callback` hilang, tetapi tidak ada yang memakainya karena OAuth Google belum pernah aktif.
 
-Rollback: sembunyikan kartu (revert commit). Akun yang sudah tertaut tetap valid karena `user_id` tidak berubah.
+Rollback: revert commit untuk menyembunyikan kartu. Akun yang sudah dibuat tetap valid karena `user_id` tidak berubah.
