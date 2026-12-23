@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="91 105 330 330">
+  <!-- Sumber logo ServisMate. PNG di public/ikon/ dirender dari berkas ini. -->
+  <defs>
+    <linearGradient id="roda" gradientUnits="userSpaceOnUse" x1="190" y1="150" x2="325" y2="185">
+      <stop offset="0" stop-color="#53cdc8"/><stop offset=".45" stop-color="#4fc0c8"/><stop offset="1" stop-color="#4a8fcb"/>
+    </linearGradient>
+    <linearGradient id="buku" gradientUnits="userSpaceOnUse" x1="140" y1="190" x2="250" y2="390">
+      <stop offset="0" stop-color="#4fc8c5"/><stop offset="1" stop-color="#4baeca"/>
+    </linearGradient>
+    <path id="r" d="M179 185.5 189.5 181.5 194 170.5 185 156 206.5 133 221.5 142.5 235 137 239.5 119H272L276 137 290 142.5 304.5 133 326.5 155 317.5 170 321.5 181.5 329.5 184.5 287 214.5A32.3 32.3 0 1 0 225 213Z"/>
+    <path id="b" d="M104.5 150 257 241 299 217H388.5V324Q388.5 328 385 330L261 405Q256 408 251 405L127 330Q123.5 328 123.5 324V243Z"/>
+    <path id="p" d="M215 347 234 292.5 363.5 159C373 149.5 388 149.5 398.5 160 410 171.5 410 184 401 193.5L272 324.5Z"/>
+    <clipPath id="k"><use href="#r"/></clipPath>
+  </defs>
+  <g fill="#fff" stroke="#fff" stroke-width="17" stroke-linejoin="round"><use href="#r"/></g>
+  <use href="#r" fill="#173156"/>
+  <g clip-path="url(#k)">
+    <path fill="url(#roda)" d="M192 196 203 169.5 194.5 156 207 143 221 151.5 242.5 142.5 245.5 127H265.5L268.5 142.5 290.5 151.5 304 143 316.5 156 308.5 169.5 316 188 323 194 290 230H215Z"/>
+    <circle cx="256" cy="205" r="49.5" fill="#417fbc"/>
+    <circle cx="256" cy="205" r="40" fill="#173156"/>
+  </g>
+  <g fill="#fff" stroke="#fff" stroke-width="17" stroke-linejoin="round"><use href="#b"/></g>
+  <use href="#b" fill="#173156"/>
+  <path fill="url(#buku)" d="M117 168 251 249V395L132 323V281L141.5 310 148.5 314.5Z"/>
+  <path fill="#407eba" d="M379 226V323L261 395V338Z"/>
+  <path fill="#fff" d="M152 211 205.5 277.5 181.5 279 199.5 325 151.5 266 175 263.5ZM355 273.5 339 306 357 306.5 316.5 346 332 315 316.5 313Z"/>
+  <use href="#p" fill="#fff" stroke="#fff" stroke-width="17" stroke-linejoin="round"/>
+  <use href="#p" fill="#173156"/>
+  <path fill="#4fbcc8" d="M245.5 293 347 191 359.5 203 260 303Z"/>
+  <path fill="#407eba" d="M260 303 359.5 203 370 212.5 269 314.5Z"/>
+  <path fill="#e8edf3" d="M352.5 185 359.5 178 372.5 190.5 365.5 197.5Z"/>
+  <path fill="#bcc9da" d="M365.5 197.5 372.5 190.5 382.5 200 375.5 207Z"/>
+  <path fill="#f59c55" d="M365 171.5C374 161 383 156 394 169.5L380 183.5 379 185Z"/>
+  <path fill="#e67450" d="M394 169.5C402 178 400 184 388 194.5L379 185Z"/>
+  <path fill="#f5cc88" d="M240 298.5 253 309 236 325 232 321Z"/>
+  <path fill="#e0ae84" d="M253 309 263.5 319 240 329 236 325Z"/>
+</svg>
