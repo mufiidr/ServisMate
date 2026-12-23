@@ -117,6 +117,12 @@ export function labelUntung(untung: number): string {
   return untung < 0 ? `Rugi ${rupiah(-untung)}` : `Untung ${rupiah(untung)}`;
 }
 
+/** True bila setiap kata pencarian ada di pelanggan, perangkat, atau merek/tipe (spec pekerjaan-servis: Cari pekerjaan). */
+export function cocokCari(job: Pick<Pekerjaan, "perangkat" | "pelanggan"> & { merek_tipe?: string | null }, cari: string): boolean {
+  const teks = `${job.pelanggan} ${job.perangkat} ${job.merek_tipe ?? ""}`.toLowerCase();
+  return cari.toLowerCase().split(/\s+/).every((kata) => teks.includes(kata));
+}
+
 export function namaPekerjaan(job: Pick<Pekerjaan, "perangkat" | "pelanggan">): string {
   return `Servis ${job.perangkat} ${job.pelanggan}`;
 }

@@ -64,16 +64,19 @@ function useAgen() {
   const [status, setStatus] = useState<string | null>(null);
   const [hasil, setHasil] = useState<Respons | null>(null);
 
-  async function kirim(body: object) {
+  /** True bila berhasil, supaya pemanggil tahu kapan isian boleh dikosongkan. */
+  async function kirim(body: object): Promise<boolean> {
     setStatus("Asisten sedang bekerja…");
     setHasil(null);
     try {
       const res = await fetch("/api/agen", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       setHasil((await res.json()) as Respons);
-      // 401: refresh langsung pindah ke layar masuk sebelum pesannya terbaca.
-      if (res.status !== 401) router.refresh();
+      // Saat gagal, refresh bisa mengganti pesan dan isian dengan layar masuk atau layar gangguan.
+      if (res.ok) router.refresh();
+      return res.ok;
     } catch {
-      setHasil({ ok: false, kode: "JARINGAN", pesan: "Tidak ada koneksi internet. Coba lagi, atau pakai Isi Manual." });
+      setHasil({ ok: false, kode: "JARINGAN", pesan: "Koneksi internet terputus. Cek Riwayat dulu sebelum mengirim lagi, karena catatan mungkin sudah tersimpan." });
+      return false;
     } finally {
       setStatus(null);
     }
@@ -201,7 +204,7 @@ function ChatSuara({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
       className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6"
       onSubmit={(e) => {
         e.preventDefault();
-        if (teks.trim().length >= 3) void kirim({ jenis: "chat", teks }).then(() => setTeks(""));
+        if (teks.trim().length >= 3) void kirim({ jenis: "chat", teks }).then((ok) => ok && setTeks(""));
       }}
     >
       <div className="kartu space-y-3 lg:col-span-7">

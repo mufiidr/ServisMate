@@ -75,7 +75,7 @@ export function PasangPwa({ ringkas = false }: { ringkas?: boolean }) {
           </span>
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-brand">Pasang ServisMate di HP</p>
-            <p className="truncate text-xs text-slate-500">Tanpa Play Store, tampil layar penuh & tetap bisa dibuka offline</p>
+            <p className="truncate text-xs text-slate-500">Tanpa Play Store, tampil layar penuh</p>
           </div>
         </div>
         <button type="button" onClick={() => void pasangSekarang()} className="tombol-garis min-h-11 shrink-0 px-3 text-xs">
