@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   title: { default: "ServisMate", template: "%s · ServisMate" },
   description: "Rekan AI untuk pembukuan teknisi servis elektronik",
   appleWebApp: { capable: true, title: "ServisMate", statusBarStyle: "default" },
-  icons: { icon: "/ikon/logo.png", apple: "/ikon/apple-touch-icon.png" },
+  icons: { icon: "/ikon/logo-servismate.png", apple: "/ikon/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#10375c", width: "device-width", initialScale: 1 };

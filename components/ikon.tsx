@@ -54,5 +54,5 @@ export function Ikon({ nama, className = "h-5 w-5", tebal = 2 }: { nama: NamaIko
 /** Logo transparan; sumber vektornya docs/desain/logo.svg. 256 px cukup untuk layar 3x dan lebih halus daripada gambar besar yang dikecilkan browser. */
 export function Logo({ ukuran = "h-9 w-9" }: { ukuran?: string }) {
   // eslint-disable-next-line @next/next/no-img-element -- logo kecil statis dari public/
-  return <img src="/ikon/logo.png" alt="" aria-hidden className={`${ukuran} shrink-0`} />;
+  return <img src="/ikon/logo-servismate.png" alt="" aria-hidden className={`${ukuran} shrink-0`} />;
 }
