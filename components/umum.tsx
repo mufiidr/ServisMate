@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AksiTransaksi } from "@/components/aksi-transaksi";
 import { Ikon } from "@/components/ikon";
+import { Kosong } from "@/components/kosong";
 import { LABEL_STATUS, type StatusPekerjaan } from "@/lib/domain/pekerjaan";
 import { labelKategori, LABEL_METODE, rupiah, tanggalId } from "@/lib/domain/uang";
 import type { Langkah, Transaksi } from "@/lib/data";
@@ -27,6 +28,41 @@ export function Judul({ children, sub, aksi }: { children: React.ReactNode; sub?
       </div>
       {aksi}
     </div>
+  );
+}
+
+/** Kotak cari berbasis URL (?q=), dipakai Pekerjaan dan Riwayat. */
+export function FormCari({ label, cari, filter }: { label: string; cari: string; filter: string }) {
+  return (
+    <form role="search" className="flex flex-1 gap-2 lg:max-w-md">
+      <input type="hidden" name="filter" value={filter} />
+      <label className="sr-only" htmlFor="cari">
+        {label}
+      </label>
+      <div className="relative flex-1">
+        <Ikon nama="cari" className="pointer-events-none absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-slate-400" />
+        {/* key: isian ikut berubah saat pencarian dihapus lewat tautan. */}
+        <input key={cari} id="cari" name="q" defaultValue={cari} placeholder={`${label}…`} className="input pl-10" />
+      </div>
+      <button className="tombol-utama">Cari</button>
+    </form>
+  );
+}
+
+export function TanpaHasil({ cari, hapus, semua }: { cari: string; hapus: string; semua?: { href: string; label: string } }) {
+  return (
+    <Kosong ikon="cari" judul={`Tidak ada yang cocok dengan “${cari}”`}>
+      <div className="flex flex-col justify-center gap-2 sm:flex-row">
+        {semua && (
+          <Link href={semua.href} className="tombol-utama">
+            {semua.label}
+          </Link>
+        )}
+        <Link href={hapus} className="tombol-garis">
+          Hapus pencarian
+        </Link>
+      </div>
+    </Kosong>
   );
 }
 
@@ -187,19 +223,6 @@ export function BarisTransaksi({
           </div>
         </div>
       </details>
-    </div>
-  );
-}
-
-/** Kartu kosong dengan ikon, dipakai saat daftar tidak berisi data. */
-export function Kosong({ ikon, judul, children }: { ikon: Parameters<typeof Ikon>[0]["nama"]; judul: string; children?: React.ReactNode }) {
-  return (
-    <div className="kartu space-y-3 p-6 text-center">
-      <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand">
-        <Ikon nama={ikon} className="h-6 w-6" />
-      </span>
-      <p className="font-display font-bold text-slate-900">{judul}</p>
-      {children}
     </div>
   );
 }

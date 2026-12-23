@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 import { Ikon } from "@/components/ikon";
-import type { Job, Transaksi } from "@/lib/data";
-import { ringkasKeuangan } from "@/lib/domain/ringkasan";
-import { labelKategori, rupiah, tanggalId } from "@/lib/domain/uang";
+import type { AngkaLaporan } from "@/lib/domain/laporan";
+import { rupiah, tanggalId } from "@/lib/domain/uang";
 
 type Props = {
-  transaksi: Transaksi[];
-  semuaTransaksi?: Transaksi[];
-  jobs: Job[];
+  /** Baris CSV sesuai filter yang sedang dipilih. */
+  csv: (string | number)[][];
+  angka: AngkaLaporan;
   hariIni: string;
 };
 
@@ -19,7 +18,7 @@ function escapeCsv(val: string | number | null | undefined): string {
   return s;
 }
 
-export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }: Props) {
+export function PanelEksporLaporan({ csv, angka, hariIni }: Props) {
   const [buka, setBuka] = useState(false);
   const [bukaLaporan, setBukaLaporan] = useState(false);
   const [tersalin, setTersalin] = useState(false);
@@ -32,41 +31,14 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
     new Date(`${bulanIni}-01T00:00:00Z`),
   );
 
-  const sumberLaporan = semuaTransaksi ?? transaksi;
-  const txFinal = sumberLaporan.filter((t) => !t.menunggu_konfirmasi);
-  const txBulan = txFinal.filter((t) => t.tanggal.startsWith(bulanIni));
-
-  // Satu sumber angka dengan Beranda dan Asisten AI (spec asisten-ai); draf tidak dihitung, Ambil Pribadi bukan biaya.
-  const bulan = ringkasKeuangan({ jobs, transaksi: sumberLaporan, bulan: bulanIni });
-  const semua = ringkasKeuangan({ jobs, transaksi: sumberLaporan });
-  const pemasukanBulan = bulan.pemasukan;
-  const pengeluaranBulan = bulan.pengeluaranUsaha;
-  const pribadiBulan = bulan.diambilPribadi;
-  const labaBulan = bulan.labaKas;
-
-  const totalPemasukan = semua.pemasukan;
-  // Arus kas mencakup semua uang keluar, termasuk yang diambil pribadi.
-  const totalPengeluaran = txFinal.filter((t) => t.tipe === "keluar").reduce((n, t) => n + t.total, 0);
-  const totalPengeluaranUsaha = semua.pengeluaranUsaha;
-  const totalPribadi = semua.diambilPribadi;
-  const piutangBerjalan = semua.piutang;
-  const pekerjaanSelesai = jobs.filter((j) => j.status === "selesai" || j.status === "dibayar").length;
+  const { bulan, semua, totalKeluar: totalPengeluaran, jumlahBulan, jumlahSemua, pekerjaanSelesai } = angka;
+  const { pemasukan: pemasukanBulan, pengeluaranUsaha: pengeluaranBulan, diambilPribadi: pribadiBulan, labaKas: labaBulan } = bulan;
+  const { pemasukan: totalPemasukan, pengeluaranUsaha: totalPengeluaranUsaha, diambilPribadi: totalPribadi, piutang: piutangBerjalan } = semua;
 
   function unduhCsv() {
     const header = ["Tanggal", "Tipe", "Kategori", "Toko / Sumber", "Rincian Barang", "Pekerjaan", "Nominal (Rp)", "Status"];
-    const rows = transaksi.map((t) => [
-      t.tanggal,
-      t.tipe === "masuk" ? "Pemasukan" : "Pengeluaran",
-      labelKategori(t.kategori),
-      t.toko ?? "-",
-      t.transaction_items.map((i) => `${i.qty}x ${i.nama_item}`).join("; ") || "-",
-      t.jobs ? `Servis ${t.jobs.perangkat} ${t.jobs.pelanggan}` : "-",
-      t.tipe === "masuk" ? t.total : -t.total,
-      t.menunggu_konfirmasi ? "Menunggu Konfirmasi" : t.status === "perlu_dicek" ? "Perlu Dicek" : "Sudah Dicek",
-    ]);
-
-    const csv = "\uFEFF" + [header, ...rows].map((r) => r.map(escapeCsv).join(",")).join("\r\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const isi = "\uFEFF" + [header, ...csv].map((r) => r.map(escapeCsv).join(",")).join("\r\n");
+    const blob = new Blob([isi], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -114,12 +86,12 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
         body: JSON.stringify({
           periode: labelBulan,
           pemasukan: pemasukanBulan || totalPemasukan,
-          pengeluaran: txBulan.length ? pengeluaranBulan : totalPengeluaranUsaha,
-          pribadi: txBulan.length ? pribadiBulan : totalPribadi,
-          labaBersih: txBulan.length ? labaBulan : totalPemasukan - totalPengeluaranUsaha,
+          pengeluaran: jumlahBulan ? pengeluaranBulan : totalPengeluaranUsaha,
+          pribadi: jumlahBulan ? pribadiBulan : totalPribadi,
+          labaBersih: jumlahBulan ? labaBulan : totalPemasukan - totalPengeluaranUsaha,
           piutang: piutangBerjalan,
           pekerjaanSelesai,
-          jumlahTransaksi: txFinal.length,
+          jumlahTransaksi: jumlahSemua,
         }),
       });
       const data = (await res.json().catch(() => null)) as { narasi?: string; error?: string } | null;
@@ -146,7 +118,7 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
         <button
           type="button"
           onClick={unduhCsv}
-          disabled={transaksi.length === 0}
+          disabled={csv.length === 0}
           className="tombol-garis min-h-11 px-3 text-xs sm:text-sm"
         >
           <Ikon nama="unduh" className="h-4 w-4 shrink-0" />
@@ -172,7 +144,7 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
               <p className="text-xs text-slate-500">Siap dilampirkan untuk pengajuan pinjaman usaha atau KUR ({labelBulan})</p>
             </div>
             <span className="rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand">
-              {txBulan.length} transaksi
+              {jumlahBulan} transaksi
             </span>
           </div>
 
@@ -205,7 +177,7 @@ export function PanelEksporLaporan({ transaksi, semuaTransaksi, jobs, hariIni }:
 
           <p className="text-xs text-slate-600">
             Total pekerjaan selesai/dibayar: <strong>{pekerjaanSelesai} pekerjaan</strong> · Total seluruh transaksi tercatat:{" "}
-            <strong>{txFinal.length}</strong>.
+            <strong>{jumlahSemua}</strong>.
           </p>
 
           {galatAi && (

@@ -11,17 +11,17 @@ Kode KF mengacu ke proposal teknis V4 §2.1. Prioritas mengikuti proposal §7.
 
 | # | Nama change | KF | Prioritas | Minggu | Agent utama | Status |
 |---|---|---|---|---|---|---|
-🟦 \|
-🟦 \|
-🟦 \|
-🟦 \|
-🟦 \|
-🟦 \|
-🟦 \|
-🟦 \|
-🟦 \|
-🟦 \|
-🟦 \|
+| 1 | `setup-fondasi-proyek` | — | Wajib | 1 | devops-engineer, backend-architect | 🟦 |
+| 2 | `tambah-pekerjaan-servis` | KF-06 | Wajib | 2 | backend-architect, frontend-developer | 🟦 |
+| 3 | `tambah-catat-cepat` | KF-05 | Wajib | 2 | frontend-developer | 🟦 |
+| 4 | `tambah-foto-struk` | KF-01, KF-02, KF-04 | Wajib | 3 | ai-agent-engineer, frontend-developer | 🟦 |
+| 5 | `tambah-data-contoh` | KF-03 | Wajib | 3 | backend-architect | 🟦 |
+| 6 | `tambah-agen-pencocok-pekerjaan` | KF-07 | Wajib | 4 | ai-agent-engineer | 🟦 |
+| 7 | `tambah-agen-belajar` | KF-08 | Wajib | 4 | ai-agent-engineer | 🟦 |
+| 8 | `tambah-catat-suara-chat` | KF-15 | Wajib | 4 | ai-agent-engineer, frontend-developer | 🟦 |
+| 9 | `tambah-deteksi-struk-ganda` | KF-09 | Nilai plus | 5 | ai-agent-engineer | 🟦 |
+| 10 | `tambah-jejak-kerja-agen` | KF-12 | Nilai plus | 5 | frontend-developer | 🟦 |
+| 11 | `tambah-peringatan-proaktif` | KF-10 | Nilai plus | 5 | backend-architect, ui-ux-designer | 🟦 |
 | 11a | `perkuat-alur-servis-teknisi` | KF pekerjaan servis, KF-11 (nota) | Nilai plus | 5 | backend-architect, frontend-developer | 🟦 |
 | 11b | `tambah-pembayaran-bertahap` | KF pekerjaan servis, KF-11, KF-13 | Nilai plus | 6 | backend-architect, frontend-developer | 🟦 |
 | 11c | `tambah-utang-toko` | KF-03, KF-13, peringatan beranda | Nilai plus | 6 | backend-architect, frontend-developer | 🟦 |
@@ -42,6 +42,7 @@ Kode KF mengacu ke proposal teknis V4 §2.1. Prioritas mengikuti proposal §7.
 | 22 | `profil-pengguna` | — (akun) | Nilai plus | 6 | backend-architect, frontend-developer, devops-engineer | 🟦 |
 | 23 | `sederhanakan-ui-ux` | KF-03, KF-10, KF-13, KF-15, KF-17 (tampilan) | Nilai plus | 6 | frontend-developer, ui-ux-designer | 🟦 |
 | 24 | `halaman-masuk` | — (akun) | Nilai plus | 6 | frontend-developer, backend-architect, ui-ux-designer | 🟦 |
+| 25 | `lengkapi-laporan-dan-pesan-gangguan` | KF-13, KF-14 (halaman offline), KF-17, KF-21 | Nilai plus | 6 | frontend-developer, backend-architect | 🟦 |
 
 Change #1–#11 sedang dikerjakan bersama sebagai satu change: angun-mvp-servismate.
 

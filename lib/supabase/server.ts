@@ -41,7 +41,7 @@ export async function supabaseServer() {
   });
 }
 
-/** Client + id pengguna. Tanpa sesi → layar masuk; saat Supabase gangguan → klien kosong yang menolak penulisan. */
+/** Client + id pengguna. Tanpa sesi → layar masuk; saat Supabase gangguan → `gangguan` dan klien kosong yang menolak penulisan. */
 export async function denganPengguna() {
   const supabase = await supabaseServer();
   if (modeLokal()) {
@@ -63,5 +63,5 @@ export async function denganPengguna() {
     if (hilang) redirect("/masuk");
     tandaiSupabaseOffline();
   }
-  return { supabase: klienGangguan() as unknown as Klien, userId: crypto.randomUUID() as string };
+  return { supabase: klienGangguan() as unknown as Klien, userId: crypto.randomUUID() as string, gangguan: true };
 }

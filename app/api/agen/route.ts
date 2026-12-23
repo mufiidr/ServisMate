@@ -18,7 +18,8 @@ export async function POST(request: Request) {
   if (!input.success) return Response.json({ ok: false, kode: "VALIDASI", pesan: PESAN_ERROR.VALIDASI }, { status: 400 });
 
   try {
-    const { supabase, userId } = await denganPengguna();
+    const { supabase, userId, gangguan } = await denganPengguna();
+    if (gangguan) return Response.json({ ok: false, kode: "GANGGUAN", pesan: "Layanan sedang gangguan. Coba lagi sebentar." }, { status: 503 });
     const hasil = await jalankanAgen(input.data, repoSupabase(supabase, userId), buatGemini());
     const pertanyaan = hasil.pertanyaanId
       ? (await supabase.from("agent_questions").select("id, pertanyaan, alasan, pilihan").eq("id", hasil.pertanyaanId).single()).data

@@ -3,6 +3,7 @@ import { mingguLalu, susunRingkasanMingguan } from "@/lib/domain/ringkasan";
 import type { Pekerjaan, TransaksiRingkas } from "@/lib/domain/pekerjaan";
 import { hariIni } from "@/lib/domain/uang";
 import { PESAN_KUNCI_ADMIN_KOSONG, supabaseAdmin } from "@/lib/supabase/admin";
+import { semuaBaris } from "@/lib/supabase/semua-baris";
 
 export const maxDuration = 60;
 
@@ -21,18 +22,18 @@ export async function GET(req: Request) {
 
   try {
     const db = supabaseAdmin();
-    // shortcut: semua baris dimuat sekaligus; ganti dengan paginasi per pengguna bila total baris melewati puluhan ribu.
+    // shortcut: semua baris dimuat sekaligus; ganti dengan pengolahan per pengguna bila total baris melewati puluhan ribu.
     const [jobs, tx] = await Promise.all([
-      db.from("jobs").select("*"),
-      db.from("transactions").select("user_id, tanggal, total, tipe, kategori, job_id, menunggu_konfirmasi, toko, tempo, tempo_lunas"),
+      semuaBaris<Pekerjaan & Milik>((dari, sampai) => db.from("jobs").select("*").order("id").range(dari, sampai)),
+      semuaBaris<TransaksiRingkas & Milik>((dari, sampai) =>
+        db.from("transactions").select("user_id, tanggal, total, tipe, kategori, job_id, menunggu_konfirmasi, toko, tempo, tempo_lunas").order("id").range(dari, sampai),
+      ),
     ]);
-    if (jobs.error) throw new Error(jobs.error.message);
-    if (tx.error) throw new Error(tx.error.message);
 
     const hari = hariIni();
     const baris = susunRingkasanMingguan({
-      jobs: (jobs.data ?? []) as (Pekerjaan & Milik)[],
-      transaksi: (tx.data ?? []) as (TransaksiRingkas & Milik)[],
+      jobs,
+      transaksi: tx,
       hari,
     });
     if (baris.length > 0) {

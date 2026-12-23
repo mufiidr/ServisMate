@@ -4,6 +4,7 @@ import type { Pilihan } from "./agent/agen";
 import { usernameDariEmail } from "./domain/akun";
 import { emailInternal, type Biodata } from "./domain/profil";
 import { modeLokal, supabaseAktif } from "./supabase/konfig";
+import { semuaBaris } from "./supabase/semua-baris";
 import { denganPengguna, supabaseServer } from "./supabase/server";
 
 export type Job = Pekerjaan & {
@@ -79,52 +80,76 @@ export type KlaimGaransi = {
 const KOLOM_TX =
   "id, tanggal, toko, total, kategori, tipe, job_id, metode, tempo, tempo_lunas, input_method, status, menunggu_konfirmasi, catatan, created_at, jobs(pelanggan, perangkat), transaction_items(id, nama_item, qty, harga, subtotal, is_uncertain), agent_steps(urutan, aksi, selesai)";
 
+/** Klien untuk membaca. Saat gangguan berhenti ke app/error.tsx, supaya catatan tidak terlihat hilang. */
+async function pembaca() {
+  const hasil = await denganPengguna();
+  if (hasil.gangguan) throw new Error("Layanan sedang gangguan");
+  return hasil;
+}
+
 function cek<T>(hasil: { data: T | null; error: { message: string } | null }): T {
   if (hasil.error) throw new Error(hasil.error.message);
   return hasil.data as T;
 }
 
+/** Seperti semuaBaris, tetapi tabel yang belum dimigrasi (PGRST205/42P01) dianggap kosong. Kegagalan lain tetap dilempar. */
+async function semuaBarisOpsional<T>(halaman: Parameters<typeof semuaBaris>[0]): Promise<T[]> {
+  try {
+    return await semuaBaris<T>(halaman);
+  } catch (e) {
+    if (["PGRST205", "42P01"].includes((e as { code?: string }).code ?? "")) return [];
+    throw e;
+  }
+}
+
 export async function semuaPekerjaan(status?: StatusPekerjaan[]): Promise<Job[]> {
-  const { supabase } = await denganPengguna();
-  let q = supabase.from("jobs").select("*").order("created_at", { ascending: false });
-  if (status) q = q.in("status", status);
-  return cek(await q);
+  const { supabase } = await pembaca();
+  return semuaBaris<Job>((dari, sampai) => {
+    const q = supabase.from("jobs").select("*").order("created_at", { ascending: false }).order("id").range(dari, sampai);
+    return status ? q.in("status", status) : q;
+  });
 }
 
 /** Signed URL foto perangkat (60 menit); null bila tidak ada atau gagal. */
 export async function urlFotoPerangkat(path: string | null): Promise<string | null> {
   if (!path) return null;
-  const { supabase } = await denganPengguna();
+  const { supabase } = await pembaca();
   const { data } = await supabase.storage.from("struk").createSignedUrl(path, 3600);
   return data?.signedUrl ?? null;
 }
 
 export async function satuPekerjaan(id: string): Promise<Job | null> {
-  const { supabase } = await denganPengguna();
+  const { supabase } = await pembaca();
   return cek(await supabase.from("jobs").select("*").eq("id", id).maybeSingle());
 }
 
-// shortcut: mengambil semua pengeluaran yang terkait pekerjaan; batasi per rentang tanggal bila data > ribuan baris.
+// shortcut: semua transaksi dimuat setiap kali; batasi per rentang tanggal bila data > ribuan baris.
 export async function transaksiRingkas(): Promise<TransaksiRingkas[]> {
-  const { supabase } = await denganPengguna();
-  return cek(await supabase.from("transactions").select("tanggal, total, tipe, kategori, job_id, menunggu_konfirmasi, toko, tempo, tempo_lunas"));
+  const { supabase } = await pembaca();
+  return semuaBaris((dari, sampai) =>
+    supabase.from("transactions").select("tanggal, total, tipe, kategori, job_id, menunggu_konfirmasi, toko, tempo, tempo_lunas").order("id").range(dari, sampai),
+  );
 }
 
+/** Transaksi berikut rinciannya, terbaru dulu. Tanpa `batas` = semuanya. */
 export async function transaksi(opsi: { jobId?: string; batas?: number } = {}): Promise<Transaksi[]> {
-  const { supabase } = await denganPengguna();
-  let q = supabase
-    .from("transactions")
-    .select(KOLOM_TX)
-    .order("tanggal", { ascending: false })
-    .order("created_at", { ascending: false })
-    .order("urutan", { referencedTable: "agent_steps" })
-    .limit(opsi.batas ?? 200);
-  if (opsi.jobId) q = q.eq("job_id", opsi.jobId);
-  return cek(await q) as unknown as Transaksi[];
+  const { supabase } = await pembaca();
+  const susun = () => {
+    const q = supabase
+      .from("transactions")
+      .select(KOLOM_TX)
+      .order("tanggal", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id")
+      .order("urutan", { referencedTable: "agent_steps" });
+    return opsi.jobId ? q.eq("job_id", opsi.jobId) : q;
+  };
+  if (opsi.batas) return cek(await susun().limit(opsi.batas)) as unknown as Transaksi[];
+  return semuaBaris((dari, sampai) => susun().range(dari, sampai));
 }
 
 export async function pertanyaanMenunggu(): Promise<Pertanyaan[]> {
-  const { supabase } = await denganPengguna();
+  const { supabase } = await pembaca();
   const data = cek(
     await supabase
       .from("agent_questions")
@@ -136,67 +161,80 @@ export async function pertanyaanMenunggu(): Promise<Pertanyaan[]> {
 }
 
 export async function semuaAturan(): Promise<AturanKategori[]> {
-  const { supabase } = await denganPengguna();
-  const { data, error } = await supabase
-    .from("category_rules")
-    .select("id, toko, kategori, sumber, created_at")
-    .order("created_at", { ascending: false });
-  if (error) return [];
-  return (data ?? []) as AturanKategori[];
+  const { supabase } = await pembaca();
+  return semuaBarisOpsional((dari, sampai) =>
+    supabase
+      .from("category_rules")
+      .select("id, toko, kategori, sumber, created_at")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(dari, sampai),
+  );
 }
 
 export async function kategoriKustom(): Promise<KategoriKustom[]> {
-  const { supabase } = await denganPengguna();
-  const { data, error } = await supabase
-    .from("categories")
-    .select("id, name, tipe, is_default")
-    .order("created_at", { ascending: true });
-  if (error) return [];
-  return (data ?? []) as KategoriKustom[];
+  const { supabase } = await pembaca();
+  return semuaBarisOpsional((dari, sampai) =>
+    supabase
+      .from("categories")
+      .select("id, name, tipe, is_default")
+      .order("created_at", { ascending: true })
+      .order("id")
+      .range(dari, sampai),
+  );
 }
 
 export async function semuaStok(): Promise<StokSparepart[]> {
-  const { supabase } = await denganPengguna();
-  const { data, error } = await supabase
-    .from("stock_items")
-    .select("id, nama_item, qty_sisa, harga_beli, updated_at")
-    .order("updated_at", { ascending: false });
-  if (error) return [];
-  return (data ?? []) as StokSparepart[];
+  const { supabase } = await pembaca();
+  return semuaBarisOpsional((dari, sampai) =>
+    supabase
+      .from("stock_items")
+      .select("id, nama_item, qty_sisa, harga_beli, updated_at")
+      .order("updated_at", { ascending: false })
+      .order("id")
+      .range(dari, sampai),
+  );
 }
 
 export type Pemakaian = PemakaianStok & { id: string; nama_item: string; stock_item_id: string | null; created_at: string };
 
-/** Pemakaian stok milik pengguna; volume kecil, jadi daftar/beranda memuat semuanya sekali. */
+/** Pemakaian stok milik pengguna, semuanya atau untuk satu pekerjaan. */
 export async function pemakaianStok(jobId?: string): Promise<Pemakaian[]> {
-  const { supabase } = await denganPengguna();
-  let q = supabase.from("stock_usages").select("id, job_id, stock_item_id, nama_item, qty, harga_beli, created_at").order("created_at", { ascending: true });
-  if (jobId) q = q.eq("job_id", jobId);
-  const { data, error } = await q;
-  // Tabel belum dimigrasi: perlakukan sebagai tanpa pemakaian agar halaman tetap jalan.
-  if (error) return [];
-  return (data ?? []) as Pemakaian[];
+  const { supabase } = await pembaca();
+  return semuaBarisOpsional((dari, sampai) => {
+    const q = supabase
+      .from("stock_usages")
+      .select("id, job_id, stock_item_id, nama_item, qty, harga_beli, created_at")
+      .order("created_at", { ascending: true })
+      .order("id")
+      .range(dari, sampai);
+    return jobId ? q.eq("job_id", jobId) : q;
+  });
 }
 
 export async function klaimGaransi(jobId: string): Promise<KlaimGaransi[]> {
-  const { supabase } = await denganPengguna();
-  const { data, error } = await supabase
-    .from("warranty_claims")
-    .select("id, job_id, tanggal, keluhan, biaya_tambahan, transaction_id, created_at")
-    .eq("job_id", jobId)
-    .order("created_at", { ascending: false });
-  if (error) return [];
-  return (data ?? []) as KlaimGaransi[];
+  const { supabase } = await pembaca();
+  return semuaBarisOpsional((dari, sampai) =>
+    supabase
+      .from("warranty_claims")
+      .select("id, job_id, tanggal, keluhan, biaya_tambahan, transaction_id, created_at")
+      .eq("job_id", jobId)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(dari, sampai),
+  );
 }
 
 export async function semuaKlaimGaransi(): Promise<KlaimGaransi[]> {
-  const { supabase } = await denganPengguna();
-  const { data, error } = await supabase
-    .from("warranty_claims")
-    .select("id, job_id, tanggal, keluhan, biaya_tambahan, transaction_id, created_at")
-    .order("tanggal", { ascending: false });
-  if (error) return [];
-  return (data ?? []) as KlaimGaransi[];
+  const { supabase } = await pembaca();
+  return semuaBarisOpsional((dari, sampai) =>
+    supabase
+      .from("warranty_claims")
+      .select("id, job_id, tanggal, keluhan, biaya_tambahan, transaction_id, created_at")
+      .order("tanggal", { ascending: false })
+      .order("id")
+      .range(dari, sampai),
+  );
 }
 
 export type RingkasanMingguan = {
@@ -210,7 +248,7 @@ export type RingkasanMingguan = {
 
 /** Ringkasan minggu terbaru milik pengguna (RLS), atau null bila belum ada (spec ringkasan-mingguan). */
 export async function ringkasanMingguanTerakhir(): Promise<RingkasanMingguan | null> {
-  const { supabase } = await denganPengguna();
+  const { supabase } = await pembaca();
   const { data, error } = await supabase
     .from("weekly_summaries")
     .select("minggu_mulai, pendapatan, pengeluaran, untung, piutang, isi")
@@ -227,9 +265,7 @@ export type StatusAkun = { anonim: boolean };
 /** Status akun untuk ajakan buat akun, atau null bila tidak ada akun sungguhan (spec akun-pengguna). */
 export async function statusAkun(): Promise<StatusAkun | null> {
   if (modeLokal()) return null;
-  const { supabase } = await denganPengguna();
-  // denganPengguna jatuh ke mock bila Supabase gagal; mock tidak punya akun.
-  if (!supabaseAktif()) return null;
+  const { supabase } = await pembaca();
   const { data } = await supabase.auth.getClaims();
   const klaim = data?.claims;
   if (!klaim?.sub) return null;
@@ -274,8 +310,7 @@ export async function identitasMenu(): Promise<Identitas | null> {
 /** Profil pengguna yang sudah masuk untuk halaman /akun, atau null (spec profil-pengguna). */
 export async function profilSaya(): Promise<Profil | null> {
   if (modeLokal()) return null;
-  const { supabase } = await denganPengguna();
-  if (!supabaseAktif()) return null;
+  const { supabase } = await pembaca();
   const { data: u } = await supabase.auth.getUser();
   const user = u.user;
   if (!user?.email) return null;

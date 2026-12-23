@@ -1,4 +1,5 @@
 import { hariIni } from "../domain/uang";
+import { BARIS_PER_HALAMAN } from "./semua-baris";
 
 type Row = Record<string, unknown>;
 type HasilQuery<T = unknown> = { data: T; error: { message: string } | null; count?: number | null };
@@ -235,6 +236,7 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
   private orders: { col: string; asc: boolean }[] = [];
   private urutanRelasi = new Map<string, { col: string; asc: boolean }>();
   private maxRows?: number;
+  private mulai = 0;
   private mode: "many" | "single" | "maybeSingle" = "many";
 
   constructor(
@@ -325,6 +327,12 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
 
   limit(n: number) {
     this.maxRows = n;
+    return this;
+  }
+
+  range(dari: number, sampai: number) {
+    this.mulai = dari;
+    this.maxRows = sampai - dari + 1;
     return this;
   }
 
@@ -422,9 +430,8 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
         return 0;
       });
     }
-    if (typeof this.maxRows === "number") {
-      rows = rows.slice(0, this.maxRows);
-    }
+    // Meniru Supabase: paling banyak 1.000 baris per permintaan, tanpa error.
+    rows = rows.slice(this.mulai, this.mulai + Math.min(this.maxRows ?? BARIS_PER_HALAMAN, BARIS_PER_HALAMAN));
     if (this.selectOpts?.head) {
       return { data: null, error: null, count: this.selectOpts.count ? totalCount : null };
     }
