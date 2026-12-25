@@ -1,9 +1,10 @@
 import "server-only";
+import { cookies } from "next/headers";
 import type { Pekerjaan, PemakaianStok, StatusPekerjaan, TransaksiRingkas } from "./domain/pekerjaan";
 import type { Pilihan } from "./agent/agen";
 import { usernameDariEmail } from "./domain/akun";
 import { emailInternal, type Biodata } from "./domain/profil";
-import { modeLokal, supabaseAktif } from "./supabase/konfig";
+import { COOKIE_SESI_LOKAL, modeLokal, supabaseAktif } from "./supabase/konfig";
 import { semuaBaris } from "./supabase/semua-baris";
 import { denganPengguna, supabaseServer } from "./supabase/server";
 
@@ -302,6 +303,18 @@ export async function identitasMenu(): Promise<Identitas | null> {
     if (!p) return null;
     const foto = p.foto_path ? await supabase.storage.from("avatar").createSignedUrl(p.foto_path, 3600) : null;
     return { anonim: false, username: p.username, nama: p.nama_lengkap, fotoUrl: foto?.data?.signedUrl ?? null };
+  } catch {
+    return null;
+  }
+}
+
+/** Id pengguna untuk antrean catatan di HP; null bila tanpa sesi atau sedang gangguan. */
+export async function idPengguna(): Promise<string | null> {
+  if (modeLokal()) return (await cookies()).get(COOKIE_SESI_LOKAL)?.value ?? null;
+  const supabase = await supabaseServer();
+  if (!supabaseAktif()) return null;
+  try {
+    return (await supabase.auth.getClaims()).data?.claims?.sub ?? null;
   } catch {
     return null;
   }

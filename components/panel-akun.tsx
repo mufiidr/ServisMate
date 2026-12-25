@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { daftarAkun, keluarAkun, masukAkun, type HasilAkun } from "@/app/atur/aksi-akun";
+import { useCatatanTertunda } from "@/components/catatan-tertunda";
 import { Ikon } from "@/components/ikon";
 
 export function TombolKirim({ children, className = "tombol-utama" }: { children: string; className?: string }) {
@@ -65,6 +66,7 @@ export function Isian({ mode, username }: { mode: "daftar" | "masuk"; username?:
 /** Keluar dengan konfirmasi di tempat, karena tidak ada komponen dialog. */
 export function TombolKeluar() {
   const [konfirmasi, setKonfirmasi] = useState(false);
+  const tertunda = useCatatanTertunda().daftar.length;
   if (!konfirmasi) {
     return (
       <button type="button" onClick={() => setKonfirmasi(true)} className="tombol-garis min-h-11 w-full px-4 text-sm">
@@ -72,14 +74,23 @@ export function TombolKeluar() {
       </button>
     );
   }
+  return <KonfirmasiKeluar tertunda={tertunda} onBatal={() => setKonfirmasi(false)} />;
+}
+
+export function KonfirmasiKeluar({ tertunda, onBatal }: { tertunda: number; onBatal: () => void }) {
   return (
     <div className="space-y-2 rounded-xl bg-latar p-3 ring-1 ring-brand/10">
+      {tertunda > 0 && (
+        <p className="text-xs font-semibold text-oranye-tua">
+          {`${tertunda} catatan belum terkirim. Catatan itu baru terkirim setelah kamu masuk lagi di HP ini.`}
+        </p>
+      )}
       <p className="text-xs text-slate-700">Setelah keluar, HP ini kembali kosong sampai kamu masuk lagi. Lanjutkan?</p>
       <div className="flex flex-wrap gap-2">
         <form action={keluarAkun}>
           <TombolKirim>Ya, keluar</TombolKirim>
         </form>
-        <button type="button" onClick={() => setKonfirmasi(false)} className="tombol-garis min-h-11 px-4 text-sm">
+        <button type="button" onClick={onBatal} className="tombol-garis min-h-11 px-4 text-sm">
           Batal
         </button>
       </div>

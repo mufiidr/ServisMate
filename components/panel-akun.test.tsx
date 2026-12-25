@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/app/atur/aksi-akun", () => ({ daftarAkun: vi.fn(), masukAkun: vi.fn(), keluarAkun: vi.fn() }));
-const { PanelAkun, TombolKeluar } = await import("./panel-akun");
+const { KonfirmasiKeluar, PanelAkun, TombolKeluar } = await import("./panel-akun");
 
 const isian = (h: string, label: string) => h.match(new RegExp(`<label[^>]*>${label}(<input[^>]*>)`))?.[1] ?? "";
 
@@ -26,6 +26,14 @@ describe("PanelAkun", () => {
     expect(isian(h, "Username atau email")).toContain('maxLength="254"');
     expect(isian(h, "Password")).toContain('autoComplete="current-password"');
     expect(h).toContain("Catatan yang dibuat di HP ini sebelum masuk tidak akan ikut pindah.");
+  });
+
+  it("konfirmasi keluar memperingatkan catatan tertunda", () => {
+    const peringatan = "2 catatan belum terkirim. Catatan itu baru terkirim setelah kamu masuk lagi di HP ini.";
+    expect(renderToStaticMarkup(<KonfirmasiKeluar tertunda={2} onBatal={() => {}} />)).toContain(peringatan);
+    const tanpa = renderToStaticMarkup(<KonfirmasiKeluar tertunda={0} onBatal={() => {}} />);
+    expect(tanpa).not.toContain("belum terkirim");
+    expect(tanpa).toContain("Setelah keluar, HP ini kembali kosong sampai kamu masuk lagi. Lanjutkan?");
   });
 
   it("tombol Keluar tampil sebelum konfirmasi", () => {

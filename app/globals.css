@@ -33,6 +33,11 @@ body:has([data-layar-masuk]:not([style*="none"])) [data-kerangka] {
   display: none;
 }
 
+/* Halaman yang sudah menampilkan daftar catatan tertunda tidak perlu ringkasannya lagi. */
+body:has([data-daftar-catatan]:not([style*="none"])) [data-ringkas-catatan] {
+  display: none;
+}
+
 /* Fokus selalu terlihat (constitution §6). */
 :focus-visible {
   outline: 3px solid var(--color-brand);
