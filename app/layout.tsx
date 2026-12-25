@@ -7,6 +7,8 @@ import { NavBawah, NavBawahAktif, NavSamping, NavSampingAktif } from "@/componen
 import { ChatbotAi } from "@/components/chatbot-ai";
 import { AkunBawaan, IdentitasAkun } from "@/components/identitas-akun";
 import { DaftarkanSW } from "@/components/daftarkan-sw";
+import { PengirimCatatan } from "@/components/catatan-tertunda";
+import { idPengguna } from "@/lib/data";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -20,6 +22,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = { themeColor: "#10375c", width: "device-width", initialScale: 1 };
+
+async function CatatanTertunda() {
+  return <PengirimCatatan pemilik={await idPengguna()} />;
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -56,6 +62,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </Suspense>
 
           <main className="min-w-0 flex-1 p-4 pb-28 lg:px-8 lg:py-8">
+            <div className="mx-auto w-full lg:max-w-6xl">
+              <Suspense fallback={null}>
+                <CatatanTertunda />
+              </Suspense>
+            </div>
             <div className="mx-auto w-full space-y-5 lg:max-w-6xl lg:space-y-6">{children}</div>
           </main>
 

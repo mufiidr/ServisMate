@@ -1,9 +1,21 @@
 // Service worker ServisMate: app shell offline sederhana (design keputusan 9).
-const CACHE = "servismate-v4";
-const ASET = ["/offline", "/ikon/logo-servismate.png", "/manifest.webmanifest"];
+// Naikkan versinya setiap kali halaman offline atau kotak catatnya berubah, supaya HP mengambil yang baru.
+const CACHE = "servismate-v5";
+const ASET = ["/ikon/logo-servismate.png", "/manifest.webmanifest"];
+
+/** Halaman offline beserta JS dan CSS-nya, supaya kotak catat bisa dipakai tanpa internet. */
+async function simpanHalamanOffline() {
+  const cache = await caches.open(CACHE);
+  // Tanpa cookie: identitas pengguna tidak boleh ikut tersimpan di HP.
+  const res = await fetch("/offline", { credentials: "omit", cache: "reload" });
+  if (!res.ok) throw new Error(`Halaman offline gagal diambil: ${res.status}`);
+  const statis = new Set((await res.clone().text()).match(/\/_next\/static\/[^"'\\\s<>)]+/g));
+  await cache.addAll([...ASET, ...statis]);
+  await cache.put("/offline", res);
+}
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASET)).then(() => self.skipWaiting()));
+  e.waitUntil(simpanHalamanOffline().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {

@@ -8,8 +8,13 @@ import { AgenError } from "./error";
 export const persis = (s: string) => s.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
 
 export function repoSupabase(supabase: SupabaseClient, userId: string): Repo {
-  const gagal = (konteks: string, error: { message: string } | null) => {
-    if (error) throw new Error(`${konteks}: ${error.message}`);
+  const gagal = (konteks: string, error: { message: string; code?: string } | null) => {
+    if (!error) return;
+    const pesan = `${konteks}: ${error.message}`;
+    // Kelas 22/23 = nilainya ditolak database: Error biasa dikembalikan ke model agar diperbaiki.
+    if (/^2[23]/.test(error.code ?? "")) throw new Error(pesan);
+    console.error("Repo agen gagal:", pesan);
+    throw new AgenError("GANGGUAN");
   };
 
   return {
@@ -59,33 +64,45 @@ export function repoSupabase(supabase: SupabaseClient, userId: string): Repo {
       return data!.id;
     },
 
-    // shortcut: 4 insert berurutan, tidak atomik; pindahkan ke fungsi RPC Postgres bila ada laporan data setengah tersimpan.
+    // shortcut: 4 insert berurutan dengan pembatalan, tidak atomik; pindahkan ke fungsi RPC Postgres bila ada laporan data setengah tersimpan.
     async simpanTransaksi(t) {
       const { items, langkah, pertanyaan, ...baris } = t;
       const { data: tx, error } = await supabase.from("transactions").insert(baris).select("id").single();
+      if (error?.code === "23505" && t.id) {
+        const { data: lama, error: e } = await supabase.from("transactions").select("id").eq("id", t.id).maybeSingle();
+        gagal("transaksi", e);
+        // Kiriman lain sedang menyimpannya dan masih bisa gagal: minta HP mencoba lagi, jangan bilang sudah tercatat.
+        throw new AgenError(lama ? "GANGGUAN" : "VALIDASI");
+      }
       gagal("transaksi", error);
       const transaksiId = tx!.id as string;
 
-      if (items.length) {
-        const r = await supabase.from("transaction_items").insert(items.map((i) => ({ ...i, transaction_id: transaksiId })));
-        gagal("item", r.error);
-      }
-      const r2 = await supabase
-        .from("agent_steps")
-        .insert(langkah.map((l, i) => ({ transaction_id: transaksiId, urutan: i + 1, aksi: l.aksi, selesai: l.selesai })));
-      gagal("langkah", r2.error);
+      try {
+        if (items.length) {
+          const r = await supabase.from("transaction_items").insert(items.map((i) => ({ ...i, transaction_id: transaksiId })));
+          gagal("item", r.error);
+        }
+        const r2 = await supabase
+          .from("agent_steps")
+          .insert(langkah.map((l, i) => ({ transaction_id: transaksiId, urutan: i + 1, aksi: l.aksi, selesai: l.selesai })));
+        gagal("langkah", r2.error);
 
-      let pertanyaanId: string | null = null;
-      if (pertanyaan) {
-        const { data: q, error: e3 } = await supabase
-          .from("agent_questions")
-          .insert({ ...pertanyaan, transaction_id: transaksiId })
-          .select("id")
-          .single();
-        gagal("pertanyaan", e3);
-        pertanyaanId = q!.id;
+        let pertanyaanId: string | null = null;
+        if (pertanyaan) {
+          const { data: q, error: e3 } = await supabase
+            .from("agent_questions")
+            .insert({ ...pertanyaan, transaction_id: transaksiId })
+            .select("id")
+            .single();
+          gagal("pertanyaan", e3);
+          pertanyaanId = q!.id;
+        }
+        return { transaksiId, pertanyaanId };
+      } catch (e) {
+        // Tanpa ini, kiriman ulang mengira transaksi yang belum lengkap sudah selesai.
+        await supabase.from("transactions").delete().eq("id", transaksiId);
+        throw e;
       }
-      return { transaksiId, pertanyaanId };
     },
 
     async stokTersisa(kataKunci) {

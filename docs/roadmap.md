@@ -31,7 +31,7 @@ Kode KF mengacu ke proposal teknis V4 §2.1. Prioritas mengikuti proposal §7.
 | 11g | `optimasi-chatbot-ai` | KF-13, KF-17 (Asisten AI) | Nilai plus | 6 | ai-agent-engineer, frontend-developer | 🟦 |
 | 12 | `tambah-asisten-tarif` | KF-16 | Nilai plus | 5 | ai-agent-engineer | ⬜ |
 | 13 | `tambah-riwayat-ringkasan` | KF-13 | Nilai plus | 5 | frontend-developer | ⬜ |
-| 14 | `tambah-pwa-offline` | KF-14 | Nilai plus | 5 | frontend-developer, devops-engineer | ⬜ |
+| 14 | `tambah-pwa-offline` | KF-14 | Nilai plus | 5 | frontend-developer, devops-engineer | 🟦 |
 | 15 | `tambah-nota-tagihan` | KF-11 | Bila sempat | 6 | ai-agent-engineer, frontend-developer | ⬜ |
 | 16 | `tambah-perbandingan-harga` | KF-19 | Bila sempat | 6 | ai-agent-engineer | ⬜ |
 | 17 | `pakai-stok-ke-pekerjaan` (stok sisa sudah ada; change ini melengkapi pemakaian stok) | KF-20 | Bila sempat | 6 | backend-architect | 🟦 |

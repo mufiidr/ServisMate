@@ -4,9 +4,11 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { catatCepat } from "@/app/actions";
 import { Ikon, type NamaIkon } from "@/components/ikon";
+import { DaftarCatatan, PESAN_GAGAL_SIMPAN } from "@/components/catatan-tertunda";
 import { KartuPertanyaan, type DataPertanyaan, type OpsiPekerjaan } from "@/components/kartu-pertanyaan";
 import { CentangTempo } from "@/components/aksi-transaksi";
 import { PilihMetode } from "@/components/panel-pembayaran";
+import { akunTerakhir, hapusCatatan, kirimCatatan, simpanCatatan, type Catatan } from "@/lib/antrean";
 import { kompresGambar } from "@/lib/foto";
 import { hariIni, KATEGORI_KELUAR, KATEGORI_MASUK, KATEGORI_PRIBADI, labelKategori, rupiah, TEMPAT_BELANJA } from "@/lib/domain/uang";
 import { kirimForm } from "@/lib/kirim-form";
@@ -19,7 +21,7 @@ const TABS: { id: Tab; label: string; ikon: NamaIkon }[] = [
   { id: "cepat", label: "Isi Manual", ikon: "pensil" },
 ];
 
-type Respons = { ok: true; hasil: { pesan: string; keputusan: string }; pertanyaan: DataPertanyaan | null } | { ok: false; kode: string; pesan: string };
+type Respons = { ok: true; hasil: { pesan: string }; pertanyaan: DataPertanyaan | null } | { ok: false; kode: string; pesan: string };
 
 export function PanelCatat({
   tabAwal,
@@ -33,8 +35,18 @@ export function PanelCatat({
   kustomMasuk?: string[];
 }) {
   const [tab, setTab] = useState<Tab>(tabAwal);
+  // Di sini, bukan di ChatSuara: berganti tab selama mengirim tidak boleh membuka jalan untuk mengirim dua kali.
+  const [isian, setIsian] = useState<IsianChat>({ teks: "" });
+  const agenChat = useAgen();
+
+  function perbaiki({ id, teks, dibuat }: Catatan) {
+    // Catatan tetap di HP sampai penggantinya terkirim atau tersimpan.
+    setIsian({ id, teks, dibuat });
+    setTab("chat");
+  }
+
   return (
-    <div className="space-y-4">
+    <div data-daftar-catatan className="space-y-4">
       <div role="tablist" aria-label="Cara mencatat" className="grid grid-cols-3 gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-brand/10 lg:max-w-lg">
         {TABS.map((t) => (
           <button
@@ -49,14 +61,18 @@ export function PanelCatat({
           </button>
         ))}
       </div>
+      <DaftarCatatan onPerbaiki={perbaiki} kotakTerisi={!!isian.teks.trim() || !!agenChat.status} />
       <div role="tabpanel">
         {tab === "foto" && <FotoStruk pekerjaan={pekerjaan} />}
-        {tab === "chat" && <ChatSuara pekerjaan={pekerjaan} />}
+        {tab === "chat" && <ChatSuara agen={agenChat} pekerjaan={pekerjaan} isian={isian} setIsian={setIsian} />}
         {tab === "cepat" && <CatatCepat pekerjaan={pekerjaan} kustomKeluar={kustomKeluar} kustomMasuk={kustomMasuk} />}
       </div>
     </div>
   );
 }
+
+/** `id` dan `dibuat` hanya terisi untuk catatan offline yang sedang diperbaiki. */
+type IsianChat = { teks: string; id?: string; dibuat?: string };
 
 /** Memanggil agen dan menampilkan hasil/pertanyaannya. */
 function useAgen() {
@@ -65,16 +81,21 @@ function useAgen() {
   const [hasil, setHasil] = useState<Respons | null>(null);
 
   /** True bila berhasil, supaya pemanggil tahu kapan isian boleh dikosongkan. */
-  async function kirim(body: object): Promise<boolean> {
+  async function kirim(minta: () => Promise<Response>, saatPutus?: (sebab: unknown) => Promise<Respons>): Promise<boolean> {
     setStatus("Asisten sedang bekerja…");
     setHasil(null);
     try {
-      const res = await fetch("/api/agen", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const res = await minta();
       setHasil((await res.json()) as Respons);
       // Saat gagal, refresh bisa mengganti pesan dan isian dengan layar masuk atau layar gangguan.
       if (res.ok) router.refresh();
       return res.ok;
-    } catch {
+    } catch (e) {
+      if (saatPutus) {
+        const r = await saatPutus(e);
+        setHasil(r);
+        return r.ok;
+      }
       setHasil({ ok: false, kode: "JARINGAN", pesan: "Koneksi internet terputus. Cek Riwayat dulu sebelum mengirim lagi, karena catatan mungkin sudah tersimpan." });
       return false;
     } finally {
@@ -123,7 +144,7 @@ function FotoStruk({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
       const path = `${data.user.id}/${crypto.randomUUID()}.jpg`;
       const { error } = await sb.storage.from("struk").upload(path, foto, { contentType: "image/jpeg" });
       if (error) throw new Error("Gagal mengunggah foto. Periksa koneksi lalu coba lagi.");
-      await kirim({ jenis: "foto", path });
+      await kirim(() => fetch("/api/agen", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jenis: "foto", path }) }));
     } catch (e) {
       setStatus(null);
       setHasil({ ok: false, kode: "UNGGAH", pesan: e instanceof Error ? e.message : String(e) });
@@ -178,9 +199,18 @@ function FotoStruk({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
 
 type PengenalSuara = { lang: string; interimResults: boolean; start(): void; stop(): void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
 
-function ChatSuara({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
-  const { status, hasil, kirim } = useAgen();
-  const [teks, setTeks] = useState("");
+function ChatSuara({
+  agen: { status, hasil, kirim },
+  pekerjaan,
+  isian,
+  setIsian,
+}: {
+  agen: ReturnType<typeof useAgen>;
+  pekerjaan: OpsiPekerjaan[];
+  isian: IsianChat;
+  setIsian: React.Dispatch<React.SetStateAction<IsianChat>>;
+}) {
+  const { teks } = isian;
   const [bisaSuara, setBisaSuara] = useState(false);
   const [mendengar, setMendengar] = useState(false);
   const pengenal = useRef<PengenalSuara | null>(null);
@@ -192,19 +222,45 @@ function ChatSuara({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
     const r = new Kelas();
     r.lang = "id-ID";
     r.interimResults = false;
-    r.onresult = (e) => setTeks((t) => `${t} ${Array.from(e.results).map((x) => x[0].transcript).join(" ")}`.trim());
+    r.onresult = (e) => setIsian((i) => ({ ...i, teks: `${i.teks} ${Array.from(e.results).map((x) => x[0].transcript).join(" ")}`.trim() }));
     r.onend = () => setMendengar(false);
     r.onerror = () => setMendengar(false);
     pengenal.current = r;
     setBisaSuara(true); // eslint-disable-line react-hooks/set-state-in-effect -- deteksi fitur browser hanya bisa di klien
-  }, []);
+  }, [setIsian]);
+
+  async function kirimTeks() {
+    const c = { id: isian.id ?? crypto.randomUUID(), teks: teks.trim(), dibuat: isian.dibuat ?? new Date().toISOString() };
+    let diHp = false;
+    const berhasil = await kirim(
+      () => (!navigator.onLine ? Promise.reject(new TypeError("offline")) : kirimCatatan({ ...c, pemilik: akunTerakhir() ?? undefined })),
+      async (sebab) => {
+        try {
+          await simpanCatatan(c);
+          diHp = true;
+          // TypeError = jaringan putus; selain itu server terlalu lama atau jawabannya tidak utuh.
+          const pesan =
+            sebab instanceof TypeError
+              ? "Internet terputus. Catatan disimpan di HP ini dan dikirim otomatis saat online."
+              : "Server belum menjawab. Catatan disimpan di HP ini dan dikirim ulang otomatis.";
+          return { ok: true, hasil: { pesan }, pertanyaan: null };
+        } catch {
+          return { ok: false, kode: "PENYIMPANAN", pesan: PESAN_GAGAL_SIMPAN };
+        }
+      },
+    );
+    if (!berhasil) return;
+    if (isian.id && !diHp) await hapusCatatan(isian.id).catch(() => {});
+    // Teks yang diketik selama menunggu adalah catatan baru.
+    setIsian((i) => ({ teks: i.teks === teks ? "" : i.teks }));
+  }
 
   return (
     <form
       className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6"
       onSubmit={(e) => {
         e.preventDefault();
-        if (teks.trim().length >= 3) void kirim({ jenis: "chat", teks }).then((ok) => ok && setTeks(""));
+        if (teks.trim().length >= 3) void kirimTeks();
       }}
     >
       <div className="kartu space-y-3 lg:col-span-7">
@@ -215,8 +271,9 @@ function ChatSuara({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
         <textarea
           id="teks-chat"
           value={teks}
-          onChange={(e) => setTeks(e.target.value)}
+          onChange={(e) => setIsian((i) => (e.target.value ? { ...i, teks: e.target.value } : { teks: "" }))}
           rows={4}
+          maxLength={500}
           className="input py-2"
           placeholder="Tadi beli kapasitor 15 ribu buat kulkas Pak Budi"
         />

@@ -13,6 +13,8 @@ export type JobAktif = { id: string; pelanggan: string; perangkat: string; kerus
 export type Pilihan = { label: string; nilai: string };
 
 export type TransaksiBaru = {
+  /** Dibuat di HP untuk catatan teks, supaya kiriman ulang tidak menjadi transaksi kedua. */
+  id?: string;
   tanggal: string;
   toko: string | null;
   total: number;
@@ -46,7 +48,7 @@ export type Llm = {
   bacaStruk(foto: { base64: string; mime: string }, jsonSchema: unknown): Promise<unknown>;
 };
 
-export type InputAgen = { jenis: "foto"; path: string } | { jenis: "chat"; teks: string };
+export type InputAgen = { jenis: "foto"; path: string } | { jenis: "chat"; teks: string; id?: string };
 
 export type HasilAgen = {
   transaksiId: string;
@@ -262,6 +264,7 @@ async function simpan(args: ArgsSimpan, mintaTanya: boolean, ctx: Konteks, repo:
   }
 
   const { transaksiId, pertanyaanId } = await repo.simpanTransaksi({
+    ...(ctx.input.jenis === "chat" && ctx.input.id ? { id: ctx.input.id } : {}),
     tanggal,
     toko,
     total,

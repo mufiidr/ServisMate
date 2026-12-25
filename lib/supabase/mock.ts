@@ -2,7 +2,7 @@ import { hariIni } from "../domain/uang";
 import { BARIS_PER_HALAMAN } from "./semua-baris";
 
 type Row = Record<string, unknown>;
-type HasilQuery<T = unknown> = { data: T; error: { message: string } | null; count?: number | null };
+type HasilQuery<T = unknown> = { data: T; error: { message: string; code?: string } | null; count?: number | null };
 
 type TabelNama =
   | "jobs"
@@ -366,6 +366,9 @@ class MockQueryBuilder implements PromiseLike<HasilQuery> {
     if (this.aksi === "insert") {
       const daftar = Array.isArray(this.payload) ? this.payload : [this.payload ?? {}];
       const baru = daftar.map((d) => denganDefault(this.tabel, d, this.pemilik(d)));
+      if (baru.some((b) => tabelData.some((r) => r.id === b.id))) {
+        return { data: null, error: { message: "duplicate key value violates unique constraint", code: "23505" } };
+      }
       tabelData.push(...baru);
       if (!this.mengembalikan) return { data: null, error: null };
       const rows = baru.map((r) => pilihKolom(this.tabel, r, this.selectCols, db, this.pemilik(r), this.urutanRelasi));
