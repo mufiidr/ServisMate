@@ -2,9 +2,11 @@ import "server-only";
 import { cookies } from "next/headers";
 import type { Pekerjaan, PemakaianStok, StatusPekerjaan, TransaksiRingkas } from "./domain/pekerjaan";
 import type { Pilihan } from "./agent/agen";
+import { hariIni } from "./domain/uang";
 import { usernameDariEmail } from "./domain/akun";
 import { emailInternal, type Biodata } from "./domain/profil";
 import { COOKIE_SESI_LOKAL, modeLokal, supabaseAktif } from "./supabase/konfig";
+import { susunPilihan, type PilihanHp } from "./pilihan";
 import { semuaBaris } from "./supabase/semua-baris";
 import { denganPengguna, supabaseServer } from "./supabase/server";
 
@@ -315,6 +317,16 @@ export async function idPengguna(): Promise<string | null> {
   if (!supabaseAktif()) return null;
   try {
     return (await supabase.auth.getClaims()).data?.claims?.sub ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Pilihan form untuk disalin ke HP; null bila gagal dibaca, supaya salinan lama dipertahankan. Panggil hanya bila sesinya ada. */
+export async function pilihanHp(): Promise<PilihanHp | null> {
+  try {
+    const [jobs, tx, stok, kategori] = await Promise.all([semuaPekerjaan(), transaksiRingkas(), semuaStok(), kategoriKustom()]);
+    return susunPilihan(jobs, tx, stok, kategori, hariIni());
   } catch {
     return null;
   }

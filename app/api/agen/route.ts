@@ -4,18 +4,12 @@ import { jalankanAgen } from "@/lib/agent/agen";
 import { AgenError, PESAN_ERROR } from "@/lib/agent/error";
 import { buatGemini } from "@/lib/agent/gemini";
 import { repoSupabase } from "@/lib/agent/repo";
+import { AKUN_LAIN, DariHp, waktuTulis } from "@/lib/antrean-server";
 import { denganPengguna } from "@/lib/supabase/server";
 
 const Input = z.discriminatedUnion("jenis", [
-  z.object({ jenis: z.literal("foto"), path: z.string().min(3).max(300) }),
-  z.object({
-    jenis: z.literal("chat"),
-    teks: z.string().trim().min(3).max(500),
-    // Dari antrean HP (spec catat-offline): id menjadi id transaksi, dibuat menentukan tanggalnya.
-    id: z.uuid().optional(),
-    dibuat: z.iso.datetime().optional(),
-    pemilik: z.string().max(100).optional(),
-  }),
+  DariHp.extend({ jenis: z.literal("foto"), path: z.string().min(3).max(300) }),
+  DariHp.extend({ jenis: z.literal("chat"), teks: z.string().trim().min(3).max(500) }),
 ]);
 
 export const maxDuration = 60;
@@ -46,19 +40,12 @@ export async function POST(request: Request) {
     const { supabase, userId, gangguan } = await denganPengguna();
     if (gangguan) return Response.json({ ok: false, kode: "GANGGUAN", pesan: PESAN_ERROR.GANGGUAN }, { status: 503 });
 
-    let sekarang = new Date();
-    if (input.data.jenis === "chat") {
-      const { id, dibuat, pemilik } = input.data;
-      if (pemilik && pemilik !== userId) {
-        return Response.json({ ok: false, kode: "AKUN_LAIN", pesan: "Akun di HP ini sudah berganti. Muat ulang halaman." }, { status: 409 });
-      }
-      if (id && (await sudahTercatat(supabase, id))) {
-        return Response.json({ ok: true, hasil: { pesan: "Catatan ini sudah tercatat." }, pertanyaan: null });
-      }
-      // Jam HP yang terlalu maju tidak dipercaya.
-      if (dibuat && new Date(dibuat) < sekarang) sekarang = new Date(dibuat);
+    const { id, dibuat, pemilik } = input.data;
+    if (pemilik && pemilik !== userId) return AKUN_LAIN();
+    if (id && (await sudahTercatat(supabase, id))) {
+      return Response.json({ ok: true, hasil: { pesan: "Catatan ini sudah tercatat." }, pertanyaan: null });
     }
-    const hasil = await jalankanAgen(input.data, repoSupabase(supabase, userId), buatGemini(), sekarang);
+    const hasil = await jalankanAgen(input.data, repoSupabase(supabase, userId), buatGemini(), waktuTulis(dibuat));
     const pertanyaan = hasil.pertanyaanId
       ? (await supabase.from("agent_questions").select("id, pertanyaan, alasan, pilihan").eq("id", hasil.pertanyaanId).single()).data
       : null;

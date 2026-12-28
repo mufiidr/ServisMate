@@ -2,7 +2,7 @@ import { z } from "zod";
 import { STATUS_BISA_DIUBAH } from "./pekerjaan";
 import { normalNomor } from "./pesan-pelanggan";
 
-const teksOpsional = z.string().trim().max(200).optional().transform((s) => s || null);
+export const teksOpsional = z.string().trim().max(200).optional().transform((s) => s || null);
 
 const rupiahBulat = (pesanNegatif: string) =>
   z.coerce.number({ message: "Harus angka" }).int("Harus angka bulat").min(0, pesanNegatif);

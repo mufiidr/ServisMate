@@ -1,10 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
-import { catatPembayaran } from "@/app/actions";
+import { useCallback, useEffect, useState } from "react";
 import { Ikon } from "@/components/ikon";
+import { useTambah, type HasilKirim } from "@/components/pakai-tambah";
 import { LABEL_METODE, METODE_BAYAR, rupiah, type MetodeBayar } from "@/lib/domain/uang";
-import { kirimForm } from "@/lib/kirim-form";
 
 type Props = {
   jobId: string;
@@ -18,17 +17,11 @@ const TAMBAH = [10_000, 50_000, 100_000] as const;
 /** DP atau cicilan pelanggan (spec pembayaran-pekerjaan). */
 export function PanelPembayaran({ jobId, sisa, bisaBayar }: Props) {
   const [buka, setBuka] = useState(false);
-  const [nominal, setNominal] = useState(0);
-  const [hasil, aksi, proses] = useActionState(catatPembayaran, null);
-  const formRef = useRef<HTMLFormElement>(null);
-
-  useEffect(() => {
-    if (hasil?.ok) {
-      formRef.current?.reset();
-      setNominal(0); // eslint-disable-line react-hooks/set-state-in-effect -- kosongkan form setelah pembayaran tersimpan
-      setBuka(false);
-    }
-  }, [hasil]);
+  const [tersimpan, setTersimpan] = useState("");
+  const selesai = useCallback((h: NonNullable<HasilKirim>) => {
+    setTersimpan(h.pesan);
+    setBuka(false);
+  }, []);
 
   if (!bisaBayar) return null;
 
@@ -44,67 +37,82 @@ export function PanelPembayaran({ jobId, sisa, bisaBayar }: Props) {
             <p className="text-xs text-slate-500">DP atau cicilan · sisa {rupiah(sisa)}</p>
           </div>
         </div>
-        <button type="button" onClick={() => setBuka((v) => !v)} className="tombol-garis min-h-11 px-3 text-xs">
+        <button type="button" onClick={() => { setTersimpan(""); setBuka((v) => !v); }} className="tombol-garis min-h-11 px-3 text-xs">
           {buka ? "Batal" : "Catat Pembayaran"}
         </button>
       </div>
 
-      {buka && (
-        <form ref={formRef} action={aksi} onSubmit={(e) => kirimForm(e, aksi)} className="space-y-3 rounded-xl bg-latar p-3 ring-1 ring-brand/10">
-          <input type="hidden" name="job_id" value={jobId} />
-          <label className="block">
-            <span className="label">Nominal (Rp) *</span>
-            <input
-              name="total"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              value={nominal || ""}
-              onChange={(e) => setNominal(Number(e.target.value) || 0)}
-              className="input angka"
-              placeholder="0"
-              required
-            />
-          </label>
-          <div className="flex flex-wrap gap-2">
-            {TAMBAH.map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setNominal((v) => v + n)}
-                className="tombol-garis min-h-11 px-3 text-xs"
-              >
-                +{n / 1000}rb
-              </button>
-            ))}
-            {sisa > 0 && (
-              <button type="button" onClick={() => setNominal(sisa)} className="tombol-garis min-h-11 px-3 text-xs">
-                Lunasi {rupiah(sisa)}
-              </button>
-            )}
-          </div>
-          <PilihMetode />
-          <label className="block">
-            <span className="label">Tanggal</span>
-            <input name="tanggal" type="date" className="input" />
-          </label>
-          {hasil && !hasil.ok && (
-            <p role="alert" className="text-xs font-medium text-red-700">
-              {hasil.pesan}
-            </p>
-          )}
-          <button className="tombol-utama w-full text-sm" disabled={proses}>
-            {proses ? "Menyimpan…" : "Simpan Pembayaran"}
-          </button>
-        </form>
-      )}
+      {buka && <FormPembayaran jobId={jobId} sisa={sisa} onTersimpan={selesai} />}
 
-      {hasil?.ok && (
+      {tersimpan && (
         <p role="status" className="text-xs font-medium text-emerald-700">
-          {hasil.pesan}
+          {tersimpan}
         </p>
       )}
     </section>
+  );
+}
+
+/** `onTersimpan` dibungkus useCallback oleh pemanggil. */
+export function FormPembayaran({ jobId, sisa, onTersimpan }: { jobId: string; sisa: number; onTersimpan: (h: NonNullable<HasilKirim>) => void }) {
+  const [nominal, setNominal] = useState(0);
+  const [hasil, proses, form] = useTambah("pembayaran");
+
+  useEffect(() => {
+    if (hasil?.ok) {
+      setNominal(0); // eslint-disable-line react-hooks/set-state-in-effect -- kosongkan form setelah pembayaran tersimpan
+      onTersimpan(hasil);
+    }
+  }, [hasil, onTersimpan]);
+
+  return (
+    <form {...form} className="space-y-3 rounded-xl bg-latar p-3 ring-1 ring-brand/10">
+      <input type="hidden" name="job_id" value={jobId} />
+      <label className="block">
+        <span className="label">Nominal (Rp) *</span>
+        <input
+          name="total"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          value={nominal || ""}
+          onChange={(e) => setNominal(Number(e.target.value) || 0)}
+          className="input angka"
+          placeholder="0"
+          required
+        />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        {TAMBAH.map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => setNominal((v) => v + n)}
+            className="tombol-garis min-h-11 px-3 text-xs"
+          >
+            +{n / 1000}rb
+          </button>
+        ))}
+        {sisa > 0 && (
+          <button type="button" onClick={() => setNominal(sisa)} className="tombol-garis min-h-11 px-3 text-xs">
+            Lunasi {rupiah(sisa)}
+          </button>
+        )}
+      </div>
+      <PilihMetode />
+      <label className="block">
+        <span className="label">Tanggal</span>
+        <input name="tanggal" type="date" className="input" />
+      </label>
+      {hasil && !hasil.ok && (
+        <p role="alert" className="text-xs font-medium text-red-700">
+          {hasil.pesan}
+        </p>
+      )}
+      <button className="tombol-utama w-full text-sm" disabled={proses}>
+        {proses ? "Menyimpan…" : "Simpan Pembayaran"}
+      </button>
+    </form>
   );
 }
 
