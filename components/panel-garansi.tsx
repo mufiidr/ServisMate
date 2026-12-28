@@ -1,11 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
-import { catatKlaimGaransi } from "@/app/actions";
+import { useCallback, useEffect, useState } from "react";
 import { Ikon } from "@/components/ikon";
+import { useTambah, type HasilKirim } from "@/components/pakai-tambah";
 import type { KlaimGaransi } from "@/lib/data";
 import { rupiah, tanggalId } from "@/lib/domain/uang";
-import { kirimForm } from "@/lib/kirim-form";
 
 type Props = {
   jobId: string;
@@ -15,15 +14,11 @@ type Props = {
 
 export function PanelGaransi({ jobId, garansiHingga, klaim }: Props) {
   const [bukaForm, setBukaForm] = useState(false);
-  const [hasil, aksi, proses] = useActionState(catatKlaimGaransi, null);
-  const formRef = useRef<HTMLFormElement>(null);
-
-  useEffect(() => {
-    if (hasil?.ok) {
-      formRef.current?.reset();
-      setBukaForm(false); // eslint-disable-line react-hooks/set-state-in-effect -- tutup form setelah klaim tersimpan
-    }
-  }, [hasil]);
+  const [tersimpan, setTersimpan] = useState("");
+  const selesai = useCallback((h: NonNullable<HasilKirim>) => {
+    setTersimpan(h.pesan);
+    setBukaForm(false);
+  }, []);
 
   return (
     <section aria-label="Garansi servis" className="kartu space-y-3">
@@ -43,49 +38,18 @@ export function PanelGaransi({ jobId, garansiHingga, klaim }: Props) {
         </div>
         <button
           type="button"
-          onClick={() => setBukaForm((v) => !v)}
+          onClick={() => { setTersimpan(""); setBukaForm((v) => !v); }}
           className="tombol-garis min-h-11 px-3 text-xs"
         >
           {bukaForm ? "Batal" : "Klaim Garansi"}
         </button>
       </div>
 
-      {bukaForm && (
-        <form ref={formRef} action={aksi} onSubmit={(e) => kirimForm(e, aksi)} className="space-y-3 rounded-xl bg-latar p-3 ring-1 ring-brand/10">
-          <input type="hidden" name="job_id" value={jobId} />
-          <label className="block">
-            <span className="label">Keluhan garansi *</span>
-            <input name="keluhan" className="input" placeholder="Mis. TV mati lagi setelah 3 hari" required />
-          </label>
-          <label className="block">
-            <span className="label">Biaya tambahan spare part (Rp)</span>
-            <input
-              name="biaya_tambahan"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              defaultValue={0}
-              className="input"
-              placeholder="0"
-            />
-            <span className="mt-1 block text-xs text-slate-500">
-              Jika &gt; Rp0, otomatis dicatat sebagai pengeluaran yang mengurangi untung pekerjaan ini.
-            </span>
-          </label>
-          {hasil && !hasil.ok && (
-            <p role="alert" className="text-xs font-medium text-red-700">
-              {hasil.pesan}
-            </p>
-          )}
-          <button className="tombol-utama w-full text-sm" disabled={proses}>
-            {proses ? "Menyimpan…" : "Simpan Klaim Garansi"}
-          </button>
-        </form>
-      )}
+      {bukaForm && <FormGaransi jobId={jobId} onTersimpan={selesai} />}
 
-      {hasil?.ok && (
+      {tersimpan && (
         <p role="status" className="text-xs font-medium text-emerald-700">
-          {hasil.pesan}
+          {tersimpan}
         </p>
       )}
 
@@ -105,5 +69,46 @@ export function PanelGaransi({ jobId, garansiHingga, klaim }: Props) {
         </ul>
       )}
     </section>
+  );
+}
+
+/** `onTersimpan` dibungkus useCallback oleh pemanggil. */
+export function FormGaransi({ jobId, onTersimpan }: { jobId: string; onTersimpan: (h: NonNullable<HasilKirim>) => void }) {
+  const [hasil, proses, form] = useTambah("garansi");
+  useEffect(() => {
+    if (hasil?.ok) onTersimpan(hasil);
+  }, [hasil, onTersimpan]);
+
+  return (
+    <form {...form} className="space-y-3 rounded-xl bg-latar p-3 ring-1 ring-brand/10">
+      <input type="hidden" name="job_id" value={jobId} />
+      <label className="block">
+        <span className="label">Keluhan garansi *</span>
+        <input name="keluhan" className="input" placeholder="Mis. TV mati lagi setelah 3 hari" required />
+      </label>
+      <label className="block">
+        <span className="label">Biaya tambahan spare part (Rp)</span>
+        <input
+          name="biaya_tambahan"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          defaultValue={0}
+          className="input"
+          placeholder="0"
+        />
+        <span className="mt-1 block text-xs text-slate-500">
+          Jika &gt; Rp0, otomatis dicatat sebagai pengeluaran yang mengurangi untung pekerjaan ini.
+        </span>
+      </label>
+      {hasil && !hasil.ok && (
+        <p role="alert" className="text-xs font-medium text-red-700">
+          {hasil.pesan}
+        </p>
+      )}
+      <button className="tombol-utama w-full text-sm" disabled={proses}>
+        {proses ? "Menyimpan…" : "Simpan Klaim Garansi"}
+      </button>
+    </form>
   );
 }

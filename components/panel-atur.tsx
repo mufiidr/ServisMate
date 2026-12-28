@@ -1,22 +1,19 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   hapusAturanKategori,
   hapusKategoriKustom,
   isiDataContoh,
   resetDanIsiDataContoh,
-  tambahAturanKategori,
-  tambahKategoriKustom,
-  tambahStok,
   ubahQtyStok,
   type HasilAksi,
 } from "@/app/actions";
 import { Ikon } from "@/components/ikon";
+import { useTambah, type HasilKirim } from "@/components/pakai-tambah";
 import type { AturanKategori, KategoriKustom, StokSparepart } from "@/lib/data";
 import { KATEGORI_KELUAR, KATEGORI_MASUK, labelKategori, rupiah } from "@/lib/domain/uang";
-import { kirimForm } from "@/lib/kirim-form";
 
 type Props = {
   aturan: AturanKategori[];
@@ -32,27 +29,7 @@ export function PanelAtur({ aturan, kategori, stok, adaData }: Props) {
   const [pesanReset, setPesanReset] = useState<HasilAksi>(null);
   const [konfirmasiReset, setKonfirmasiReset] = useState(false);
 
-  const [hasilStok, aksiStok, prosesStok] = useActionState(tambahStok, null);
-  const [hasilAturan, aksiAturan, prosesAturan] = useActionState(tambahAturanKategori, null);
-  const [hasilKategori, aksiKategori, prosesKategori] = useActionState(tambahKategoriKustom, null);
-
-  const formStokRef = useRef<HTMLFormElement>(null);
-  const formAturanRef = useRef<HTMLFormElement>(null);
-  const formKategoriRef = useRef<HTMLFormElement>(null);
-
   const [pendingId, setPendingId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (hasilStok?.ok) formStokRef.current?.reset();
-  }, [hasilStok]);
-
-  useEffect(() => {
-    if (hasilAturan?.ok) formAturanRef.current?.reset();
-  }, [hasilAturan]);
-
-  useEffect(() => {
-    if (hasilKategori?.ok) formKategoriRef.current?.reset();
-  }, [hasilKategori]);
 
   const semuaKategoriKeluar = Array.from(
     new Set([...KATEGORI_KELUAR, ...kategori.filter((k) => k.tipe === "keluar").map((k) => k.name)]),
@@ -125,23 +102,7 @@ export function PanelAtur({ aturan, kategori, stok, adaData }: Props) {
           <p className="text-xs text-slate-500">Belum ada stok yang dicatat.</p>
         )}
 
-        <form ref={formStokRef} action={aksiStok} onSubmit={(e) => kirimForm(e, aksiStok)} className="space-y-2 border-t border-slate-100 pt-3">
-          <p className="text-xs font-semibold text-slate-700">Tambah stok</p>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <input name="nama_item" type="text" required placeholder="Nama spare part" className="input min-h-11 text-sm sm:col-span-1" />
-            <input name="qty_sisa" type="number" min={1} defaultValue={1} required placeholder="Qty" className="input min-h-11 text-sm" />
-            <input name="harga_beli" type="number" min={0} defaultValue={0} required placeholder="Harga/pcs" className="input min-h-11 text-sm" />
-          </div>
-          {hasilStok && (
-            <p role={hasilStok.ok ? "status" : "alert"} className={`text-xs font-medium ${hasilStok.ok ? "text-emerald-700" : "text-red-700"}`}>
-              {hasilStok.pesan}
-            </p>
-          )}
-          <button type="submit" disabled={prosesStok} className="tombol-utama min-h-11 w-full text-xs">
-            <Ikon nama="plus" className="h-4 w-4" />
-            {prosesStok ? "Menyimpan…" : "Tambah Stok"}
-          </button>
-        </form>
+        <FormStok />
       </section>
 
       <section className="kartu space-y-3" aria-label="Toko yang dikenali">
@@ -181,28 +142,7 @@ export function PanelAtur({ aturan, kategori, stok, adaData }: Props) {
           <p className="text-xs text-slate-500">Belum ada toko yang dikenali. Asisten belajar setiap kamu menjawab pertanyaannya.</p>
         )}
 
-        <form ref={formAturanRef} action={aksiAturan} onSubmit={(e) => kirimForm(e, aksiAturan)} className="space-y-2 border-t border-slate-100 pt-3">
-          <p className="text-xs font-semibold text-slate-700">Tambah toko</p>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <input name="toko" type="text" required placeholder="Nama toko (mis. Toko Jaya Elektronik)" className="input min-h-11 text-sm" />
-            <select name="kategori" className="input min-h-11 text-sm">
-              {semuaKategoriKeluar.map((k) => (
-                <option key={k} value={k}>
-                  {labelKategori(k)}
-                </option>
-              ))}
-            </select>
-          </div>
-          {hasilAturan && (
-            <p role={hasilAturan.ok ? "status" : "alert"} className={`text-xs font-medium ${hasilAturan.ok ? "text-emerald-700" : "text-red-700"}`}>
-              {hasilAturan.pesan}
-            </p>
-          )}
-          <button type="submit" disabled={prosesAturan} className="tombol-garis min-h-11 w-full text-xs">
-            <Ikon nama="plus" className="h-4 w-4" />
-            {prosesAturan ? "Menyimpan…" : "Simpan Toko"}
-          </button>
-        </form>
+        <FormToko kategori={semuaKategoriKeluar} />
       </section>
 
       <section className="kartu space-y-3" aria-label="Kelola kategori pembukuan">
@@ -263,25 +203,7 @@ export function PanelAtur({ aturan, kategori, stok, adaData }: Props) {
           )}
         </div>
 
-        <form ref={formKategoriRef} action={aksiKategori} onSubmit={(e) => kirimForm(e, aksiKategori)} className="space-y-2 border-t border-slate-100 pt-3">
-          <p className="text-xs font-semibold text-slate-700">Tambah kategori baru</p>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <input name="name" type="text" required placeholder="Nama kategori (mis. Kurir Ekspedisi)" className="input min-h-11 text-sm" />
-            <select name="tipe" className="input min-h-11 text-sm" defaultValue="keluar">
-              <option value="keluar">Pengeluaran</option>
-              <option value="masuk">Pemasukan</option>
-            </select>
-          </div>
-          {hasilKategori && (
-            <p role={hasilKategori.ok ? "status" : "alert"} className={`text-xs font-medium ${hasilKategori.ok ? "text-emerald-700" : "text-red-700"}`}>
-              {hasilKategori.pesan}
-            </p>
-          )}
-          <button type="submit" disabled={prosesKategori} className="tombol-garis min-h-11 w-full text-xs">
-            <Ikon nama="plus" className="h-4 w-4" />
-            {prosesKategori ? "Menyimpan…" : "Tambah Kategori"}
-          </button>
-        </form>
+        <FormKategori />
       </section>
 
       <section className="kartu space-y-3" aria-label="Data contoh">
@@ -327,5 +249,78 @@ export function PanelAtur({ aturan, kategori, stok, adaData }: Props) {
         )}
       </section>
     </div>
+  );
+}
+
+function PesanHasil({ hasil }: { hasil: HasilKirim }) {
+  if (!hasil) return null;
+  return (
+    <p role={hasil.ok ? "status" : "alert"} className={`text-xs font-medium ${hasil.ok ? "text-emerald-700" : "text-red-700"}`}>
+      {hasil.pesan}
+    </p>
+  );
+}
+
+export function FormStok() {
+  const [hasil, proses, form] = useTambah("stok");
+  return (
+    <form {...form} className="space-y-2 border-t border-slate-100 pt-3">
+      <p className="text-xs font-semibold text-slate-700">Tambah stok</p>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <input name="nama_item" type="text" required placeholder="Nama spare part" className="input min-h-11 text-sm sm:col-span-1" />
+        <input name="qty_sisa" type="number" min={1} defaultValue={1} required placeholder="Qty" className="input min-h-11 text-sm" />
+        <input name="harga_beli" type="number" min={0} defaultValue={0} required placeholder="Harga/pcs" className="input min-h-11 text-sm" />
+      </div>
+      <PesanHasil hasil={hasil} />
+      <button type="submit" disabled={proses} className="tombol-utama min-h-11 w-full text-xs">
+        <Ikon nama="plus" className="h-4 w-4" />
+        {proses ? "Menyimpan…" : "Tambah Stok"}
+      </button>
+    </form>
+  );
+}
+
+export function FormToko({ kategori }: { kategori: string[] }) {
+  const [hasil, proses, form] = useTambah("toko");
+  return (
+    <form {...form} className="space-y-2 border-t border-slate-100 pt-3">
+      <p className="text-xs font-semibold text-slate-700">Tambah toko</p>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <input name="toko" type="text" required placeholder="Nama toko (mis. Toko Jaya Elektronik)" className="input min-h-11 text-sm" />
+        <select name="kategori" className="input min-h-11 text-sm">
+          {kategori.map((k) => (
+            <option key={k} value={k}>
+              {labelKategori(k)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <PesanHasil hasil={hasil} />
+      <button type="submit" disabled={proses} className="tombol-garis min-h-11 w-full text-xs">
+        <Ikon nama="plus" className="h-4 w-4" />
+        {proses ? "Menyimpan…" : "Simpan Toko"}
+      </button>
+    </form>
+  );
+}
+
+export function FormKategori() {
+  const [hasil, proses, form] = useTambah("kategori");
+  return (
+    <form {...form} className="space-y-2 border-t border-slate-100 pt-3">
+      <p className="text-xs font-semibold text-slate-700">Tambah kategori baru</p>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <input name="name" type="text" required placeholder="Nama kategori (mis. Kurir Ekspedisi)" className="input min-h-11 text-sm" />
+        <select name="tipe" className="input min-h-11 text-sm" defaultValue="keluar">
+          <option value="keluar">Pengeluaran</option>
+          <option value="masuk">Pemasukan</option>
+        </select>
+      </div>
+      <PesanHasil hasil={hasil} />
+      <button type="submit" disabled={proses} className="tombol-garis min-h-11 w-full text-xs">
+        <Ikon nama="plus" className="h-4 w-4" />
+        {proses ? "Menyimpan…" : "Tambah Kategori"}
+      </button>
+    </form>
   );
 }

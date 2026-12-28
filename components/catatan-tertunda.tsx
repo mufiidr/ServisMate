@@ -4,22 +4,26 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Ikon } from "@/components/ikon";
-import { akunTerakhir, aturAkunTerakhir, daftarCatatan, dengarkanAntrean, hapusCatatan, prosesAntrean, sedangDikirim, simpanCatatan, type Catatan } from "@/lib/antrean";
+import { adaHalamanOffline } from "@/components/halaman-offline";
+import { adalahTeks, akunTerakhir, aturAkunTerakhir, daftarCatatan, dengarkanAntrean, hapusCatatan, kirimLagi, prosesAntrean, sedangDikirim, type Catatan } from "@/lib/antrean";
+import { bacaPilihan, hapusPilihan, PILIHAN_KOSONG, ringkasCatatan, simpanPilihan, type PilihanHp } from "@/lib/pilihan";
 
 const JEDA_COBA_LAGI_MS = 60_000;
-const JEDA_CEK_INTERNET_MS = 15_000;
-// :not() karena Next menyimpan halaman yang sudah ditinggalkan di DOM dengan style display:none.
-const adaHalamanOffline = () => Boolean(document.querySelector('[data-halaman-offline]:not([style*="none"])'));
 
-/** Catatan tertunda milik akun yang sedang dipakai; `akun` null sebelum terbaca atau bila sudah keluar. */
+/** Data tertunda dan pilihan form milik akun yang sedang dipakai; `akun` null sebelum terbaca atau bila sudah keluar. */
 export function useCatatanTertunda() {
-  const [isi, setIsi] = useState<{ akun: string | null; daftar: Catatan[]; dikirim: string | null }>({ akun: null, daftar: [], dikirim: null });
+  const [isi, setIsi] = useState<{ akun: string | null; daftar: Catatan[]; dikirim: string | null; pilihan: PilihanHp }>({
+    akun: null, daftar: [], dikirim: null, pilihan: PILIHAN_KOSONG,
+  });
   useEffect(() => {
     let aktif = true;
     const muat = () =>
       void daftarCatatan()
         .catch(() => [])
-        .then((daftar) => aktif && setIsi({ akun: akunTerakhir(), daftar, dikirim: sedangDikirim() }));
+        .then((daftar) => {
+          const akun = akunTerakhir();
+          if (aktif) setIsi({ akun, daftar, dikirim: sedangDikirim(), pilihan: akun ? bacaPilihan(akun, daftar) : PILIHAN_KOSONG });
+        });
     muat();
     const berhenti = dengarkanAntrean(muat);
     return () => {
@@ -31,7 +35,7 @@ export function useCatatanTertunda() {
 }
 
 /** Dipasang di layout: mengirim antrean saat online, lalu memberi tahu hasil dan sisanya. */
-export function PengirimCatatan({ pemilik }: { pemilik: string | null }) {
+export function PengirimCatatan({ pemilik, pilihan }: { pemilik: string | null; pilihan: PilihanHp | null }) {
   const router = useRouter();
   const jalur = usePathname();
   const diMasuk = jalur === "/masuk";
@@ -41,9 +45,17 @@ export function PengirimCatatan({ pemilik }: { pemilik: string | null }) {
 
   useEffect(() => {
     // Tidak dijalankan di setiap pindah halaman: tab lama bisa menimpa akun yang baru masuk di tab lain.
-    if (diMasuk) aturAkunTerakhir(null);
-    else if (pemilik) aturAkunTerakhir(pemilik);
-  }, [pemilik, diMasuk]);
+    if (diMasuk) {
+      hapusPilihan();
+      aturAkunTerakhir(null);
+    } else if (pemilik) {
+      // Hanya untuk mengisi form saat offline: gagal disalin tidak boleh merusak halaman.
+      try {
+        if (pilihan) simpanPilihan(pemilik, pilihan);
+      } catch {}
+      aturAkunTerakhir(pemilik);
+    }
+  }, [pemilik, pilihan, diMasuk]);
 
   useEffect(() => {
     if (!akun || !adaMenunggu) return;
@@ -104,15 +116,29 @@ export function PengirimCatatan({ pemilik }: { pemilik: string | null }) {
 const jam = (iso: string) =>
   new Date(iso).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
 
-/** Daftar catatan yang belum sampai ke server. Tanpa `onPerbaiki` (halaman offline) hanya bisa dihapus. */
+/** Foto dari antrean, supaya struk yang ditolak bisa dikenali. */
+function FotoTertunda({ foto }: { foto: Blob }) {
+  const [src, setSrc] = useState("");
+  useEffect(() => {
+    const url = URL.createObjectURL(foto);
+    setSrc(url); // eslint-disable-line react-hooks/set-state-in-effect -- URL blob harus dibuat dan dilepas bersama komponennya
+    return () => URL.revokeObjectURL(url);
+  }, [foto]);
+  // eslint-disable-next-line @next/next/no-img-element -- blob lokal, bukan aset yang dioptimasi
+  return src ? <img src={src} alt="Foto yang belum terkirim" className="h-20 w-20 rounded-xl object-cover ring-1 ring-brand/15" /> : null;
+}
+
+/** Daftar data yang belum sampai ke server. Tanpa `onPerbaiki` (halaman offline) hanya bisa dihapus. */
 export function DaftarCatatan({ onPerbaiki, kotakTerisi = false }: { onPerbaiki?: (c: Catatan) => void; kotakTerisi?: boolean }) {
-  const { daftar, dikirim } = useCatatanTertunda();
+  const { daftar, dikirim, pilihan } = useCatatanTertunda();
   const [konfirmasi, setKonfirmasi] = useState<string | null>(null);
   const [proses, setProses] = useState(false);
   const [pesan, setPesan] = useState("");
   if (!daftar.length) return null;
 
-  async function kirimSekarang() {
+  async function kirimSekarang(ulang?: Catatan) {
+    if (ulang) await kirimLagi(ulang);
+    if (ulang && !onPerbaiki) return; // Halaman offline: dikirim setelah halaman dimuat ulang.
     setProses(true);
     setPesan("");
     const jumlah = await prosesAntrean().catch(() => 0);
@@ -126,13 +152,15 @@ export function DaftarCatatan({ onPerbaiki, kotakTerisi = false }: { onPerbaiki?
       <ul className="divide-y divide-slate-100">
         {daftar.map((c) => (
           <li key={c.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
-            <p className="text-sm break-words whitespace-pre-wrap text-slate-900">{c.teks}</p>
+            <p className="text-sm break-words whitespace-pre-wrap text-slate-900">{ringkasCatatan(c, pilihan)}</p>
+            {c.foto && <FotoTertunda foto={c.foto} />}
             <p className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
               <span className={`rounded-md px-2 py-0.5 font-bold ${c.gagal ? "bg-oranye-50 text-oranye-tua ring-1 ring-oranye/40" : "bg-kuning-50 text-brand ring-1 ring-kuning/60"}`}>
-                {dikirim === c.id ? "Sedang dikirim…" : c.gagal ? "Belum dipahami asisten" : "Menunggu internet"}
+                {dikirim === c.id ? "Sedang dikirim…" : c.gagal ? (adalahTeks(c) ? "Belum dipahami asisten" : "Perlu dicek") : "Menunggu internet"}
               </span>
               {jam(c.dibuat)}
             </p>
+            {c.gagal && !adalahTeks(c) && c.alasan && <p className="text-sm text-slate-700">{c.alasan}</p>}
             {dikirim === c.id ? null : konfirmasi === c.id ? (
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="text-slate-700">Hapus catatan ini?</span>
@@ -145,7 +173,12 @@ export function DaftarCatatan({ onPerbaiki, kotakTerisi = false }: { onPerbaiki?
               </div>
             ) : (
               <div className="flex gap-2">
-                {c.gagal && onPerbaiki && (
+                {c.gagal && !adalahTeks(c) && (
+                  <button type="button" className="tombol-garis text-sm" disabled={proses} onClick={() => void kirimSekarang(c)}>
+                    Kirim lagi
+                  </button>
+                )}
+                {c.gagal && adalahTeks(c) && onPerbaiki && (
                   <button type="button" className="tombol-garis text-sm" disabled={kotakTerisi} onClick={() => onPerbaiki(c)}>
                     Perbaiki
                   </button>
@@ -158,7 +191,7 @@ export function DaftarCatatan({ onPerbaiki, kotakTerisi = false }: { onPerbaiki?
           </li>
         ))}
       </ul>
-      {onPerbaiki && kotakTerisi && daftar.some((c) => c.gagal) && (
+      {onPerbaiki && kotakTerisi && daftar.some((c) => c.gagal && adalahTeks(c)) && (
         <p className="text-xs text-slate-600">Kirim atau kosongkan dulu kotak isian sebelum memperbaiki catatan lain.</p>
       )}
       <p role="status" className="text-sm text-slate-700 empty:hidden">{pesan}</p>
@@ -168,89 +201,5 @@ export function DaftarCatatan({ onPerbaiki, kotakTerisi = false }: { onPerbaiki?
         </button>
       )}
     </section>
-  );
-}
-
-export const PESAN_GAGAL_SIMPAN = "Catatan belum tersimpan. Jangan tutup halaman ini, lalu coba lagi saat online.";
-
-/** Kembali ke halaman yang semula dibuka bila server terjangkau dan tidak ada teks yang akan hilang. */
-async function kembaliOnline() {
-  try {
-    // HEAD tidak dijawab service worker, jadi hanya berhasil bila benar-benar tersambung.
-    await fetch("/manifest.webmanifest", { method: "HEAD", cache: "no-store" });
-  } catch {
-    return;
-  }
-  // Pengguna bisa sudah pindah halaman selama menunggu jawaban.
-  if (!adaHalamanOffline()) return;
-  if (document.querySelector<HTMLTextAreaElement>("#teks-offline")?.value.trim()) return;
-  if (location.pathname === "/offline") location.replace("/");
-  else location.reload();
-}
-
-/** Kotak catat di halaman offline; hanya tampil bila akun di HP ini diketahui. */
-export function CatatOffline() {
-  const { akun } = useCatatanTertunda();
-  const [teks, setTeks] = useState("");
-  const [gagal, setGagal] = useState(false);
-
-  // Dicek berkala juga: event "online" tidak muncul bila sinyal ada tetapi datanya sempat mati.
-  useEffect(() => {
-    const cek = () => {
-      if (!document.hidden) void kembaliOnline();
-    };
-    const jeda = setInterval(cek, JEDA_CEK_INTERNET_MS);
-    addEventListener("online", cek);
-    document.addEventListener("visibilitychange", cek);
-    return () => {
-      clearInterval(jeda);
-      removeEventListener("online", cek);
-      document.removeEventListener("visibilitychange", cek);
-    };
-  }, []);
-
-  if (!akun) return null;
-
-  async function simpan(e: React.FormEvent) {
-    e.preventDefault();
-    try {
-      await simpanCatatan({ id: crypto.randomUUID(), teks: teks.trim(), dibuat: new Date().toISOString() });
-    } catch {
-      setGagal(true);
-      return;
-    }
-    setGagal(false);
-    setTeks("");
-    // Internet mungkin sudah kembali saat pengguna masih mengetik.
-    void kembaliOnline();
-  }
-
-  return (
-    <>
-      <form onSubmit={(e) => void simpan(e)} className="kartu space-y-3 text-left">
-        <label htmlFor="teks-offline" className="label">
-          Catat dulu di sini
-        </label>
-        <p className="-mt-1 text-xs text-slate-600">Disimpan di HP ini dan dikirim otomatis saat online.</p>
-        <textarea
-          id="teks-offline"
-          value={teks}
-          onChange={(e) => setTeks(e.target.value)}
-          rows={3}
-          maxLength={500}
-          className="input py-2"
-          placeholder="Tadi beli kapasitor 15 ribu buat kulkas Pak Budi"
-        />
-        {gagal && (
-          <p role="alert" className="text-sm font-medium text-red-700">
-            {PESAN_GAGAL_SIMPAN}
-          </p>
-        )}
-        <button className="tombol-utama w-full" disabled={teks.trim().length < 3}>
-          Simpan di HP
-        </button>
-      </form>
-      <DaftarCatatan />
-    </>
   );
 }

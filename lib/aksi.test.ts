@@ -31,7 +31,7 @@ vi.mock("@/lib/supabase/server", () => ({
     return { supabase: { from }, userId: USER };
   },
 }));
-const { batalkanPekerjaan, catatPembayaran, majukanStatus, resetDanIsiDataContoh, ubahPekerjaan } = await import("@/app/actions");
+const { batalkanPekerjaan, majukanStatus, resetDanIsiDataContoh, ubahPekerjaan } = await import("@/app/actions");
 
 const db = () => createMockSupabaseServer(USER);
 const isi = async (tabel: string) => ((await db().from(tabel as never).select("*")) as unknown as { data: Record<string, unknown>[] }).data;
@@ -87,24 +87,15 @@ describe("pembayaran gagal dibaca", () => {
   it.each([
     ["lunas", (id: string) => majukanStatus(id, "tunai")],
     ["batal", (id: string) => batalkanPekerjaan(id, 20000)],
-    ["catat pembayaran", (id: string) => catatPembayaran(null, form({ job_id: id, total: "50000", metode: "tunai" }))],
     ["ubah tagihan", (id: string) => ubahPekerjaan(null, form({ id, pelanggan: "Andi", perangkat: "HP", tarif_jasa: "50000", harga_sparepart: "0", status: "selesai", tanggal_masuk: "2026-12-01" }))],
   ])("%s: ditolak tanpa mengubah apa pun", async (_nama, aksi) => {
     const id = await pekerjaan(270000, 100000);
     bacaTransaksiGagalKe = 1;
-    expect(await aksi(id)).toEqual(GAGAL);
+    expect(await aksi(id)).toMatchObject(GAGAL);
     expect((await isi("jobs"))[0]).toMatchObject({ status: "selesai", tarif_jasa: 270000 });
     expect(await isi("transactions")).toHaveLength(1);
   });
 
-  it("cek ulang sesudah pembayaran gagal: tetap tercatat sekali dan dilaporkan tersimpan", async () => {
-    const id = await pekerjaan(270000, 100000);
-    bacaTransaksiGagalKe = 2;
-    const r = await catatPembayaran(null, form({ job_id: id, total: "50000", metode: "tunai" }));
-    expect(r?.ok).toBe(true);
-    expect(r?.pesan).toContain("sisa tagihan belum bisa dicek");
-    expect(await isi("transactions")).toHaveLength(2);
-  });
 });
 
 describe("resetDanIsiDataContoh", () => {

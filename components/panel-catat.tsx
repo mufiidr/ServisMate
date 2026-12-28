@@ -1,18 +1,17 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { catatCepat } from "@/app/actions";
 import { Ikon, type NamaIkon } from "@/components/ikon";
-import { DaftarCatatan, PESAN_GAGAL_SIMPAN } from "@/components/catatan-tertunda";
+import { DaftarCatatan } from "@/components/catatan-tertunda";
+import { adaHalamanOffline } from "@/components/halaman-offline";
 import { KartuPertanyaan, type DataPertanyaan, type OpsiPekerjaan } from "@/components/kartu-pertanyaan";
 import { CentangTempo } from "@/components/aksi-transaksi";
 import { PilihMetode } from "@/components/panel-pembayaran";
-import { akunTerakhir, hapusCatatan, kirimCatatan, simpanCatatan, type Catatan } from "@/lib/antrean";
+import { useTambah } from "@/components/pakai-tambah";
+import { akunTerakhir, antrekan, hapusCatatan, kirimCatatan, type Catatan, type CatatanBaru } from "@/lib/antrean";
 import { kompresGambar } from "@/lib/foto";
 import { hariIni, KATEGORI_KELUAR, KATEGORI_MASUK, KATEGORI_PRIBADI, labelKategori, rupiah, TEMPAT_BELANJA } from "@/lib/domain/uang";
-import { kirimForm } from "@/lib/kirim-form";
-import { supabaseBrowser } from "@/lib/supabase/browser";
 
 type Tab = "foto" | "chat" | "cepat";
 const TABS: { id: Tab; label: string; ikon: NamaIkon }[] = [
@@ -39,7 +38,7 @@ export function PanelCatat({
   const [isian, setIsian] = useState<IsianChat>({ teks: "" });
   const agenChat = useAgen();
 
-  function perbaiki({ id, teks, dibuat }: Catatan) {
+  function perbaiki({ id, teks = "", dibuat }: Catatan) {
     // Catatan tetap di HP sampai penggantinya terkirim atau tersimpan.
     setIsian({ id, teks, dibuat });
     setTab("chat");
@@ -80,24 +79,22 @@ function useAgen() {
   const [status, setStatus] = useState<string | null>(null);
   const [hasil, setHasil] = useState<Respons | null>(null);
 
-  /** True bila berhasil, supaya pemanggil tahu kapan isian boleh dikosongkan. */
-  async function kirim(minta: () => Promise<Response>, saatPutus?: (sebab: unknown) => Promise<Respons>): Promise<boolean> {
+  /** Tempat catatan berakhir, atau null bila gagal dan isiannya harus dipertahankan. */
+  async function kirim(c: CatatanBaru): Promise<"server" | "hp" | null> {
     setStatus("Asisten sedang bekerja…");
     setHasil(null);
     try {
-      const res = await minta();
+      // Halaman offline bisa dimuat ulang kapan saja, jadi datanya selalu lewat antrean.
+      if (adaHalamanOffline()) throw new TypeError("offline");
+      const res = await kirimCatatan({ ...c, pemilik: akunTerakhir() });
       setHasil((await res.json()) as Respons);
       // Saat gagal, refresh bisa mengganti pesan dan isian dengan layar masuk atau layar gangguan.
       if (res.ok) router.refresh();
-      return res.ok;
+      return res.ok ? "server" : null;
     } catch (e) {
-      if (saatPutus) {
-        const r = await saatPutus(e);
-        setHasil(r);
-        return r.ok;
-      }
-      setHasil({ ok: false, kode: "JARINGAN", pesan: "Koneksi internet terputus. Cek Riwayat dulu sebelum mengirim lagi, karena catatan mungkin sudah tersimpan." });
-      return false;
+      const { ok, pesan } = await antrekan(c, e);
+      setHasil(ok ? { ok, hasil: { pesan }, pertanyaan: null } : { ok, kode: "PENYIMPANAN", pesan });
+      return ok ? "hp" : null;
     } finally {
       setStatus(null);
     }
@@ -127,28 +124,24 @@ function HasilAgen({ hasil, pekerjaan }: { hasil: Respons | null; pekerjaan: Ops
   );
 }
 
-function FotoStruk({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
+/** `offline`: dipakai di halaman offline, tanpa struk contoh dan daftar pekerjaan. */
+export function FotoStruk({ pekerjaan, offline = false }: { pekerjaan: OpsiPekerjaan[]; offline?: boolean }) {
   const { status, setStatus, hasil, setHasil, kirim } = useAgen();
   const kamera = useRef<HTMLInputElement>(null);
   const galeri = useRef<HTMLInputElement>(null);
 
-  async function proses(sumber: Blob) {
+  async function proses(sumber: Blob | Promise<Blob>) {
     setHasil(null);
+    setStatus("Mengecilkan foto…");
+    let foto: Blob;
     try {
-      setStatus("Mengecilkan foto…");
-      const foto = await kompresGambar(sumber);
-      setStatus("Mengunggah foto…");
-      const sb = supabaseBrowser();
-      const { data } = await sb.auth.getUser();
-      if (!data.user) throw new Error("Sesi hilang. Muat ulang halaman.");
-      const path = `${data.user.id}/${crypto.randomUUID()}.jpg`;
-      const { error } = await sb.storage.from("struk").upload(path, foto, { contentType: "image/jpeg" });
-      if (error) throw new Error("Gagal mengunggah foto. Periksa koneksi lalu coba lagi.");
-      await kirim(() => fetch("/api/agen", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jenis: "foto", path }) }));
-    } catch (e) {
+      foto = await kompresGambar(await sumber);
+    } catch {
       setStatus(null);
-      setHasil({ ok: false, kode: "UNGGAH", pesan: e instanceof Error ? e.message : String(e) });
+      setHasil({ ok: false, kode: "FOTO", pesan: "Foto ini tidak bisa dibuka. Coba foto lain." });
+      return;
     }
+    await kirim({ id: crypto.randomUUID(), jenis: "struk", foto, dibuat: new Date().toISOString() });
   }
 
   const pilih = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -158,7 +151,7 @@ function FotoStruk({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
+    <div aria-busy={!!status} className={offline ? "space-y-3" : "grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6"}>
       <div className="kartu space-y-3 lg:col-span-7">
         <button
           type="button"
@@ -174,24 +167,27 @@ function FotoStruk({ pekerjaan }: { pekerjaan: OpsiPekerjaan[] }) {
         </button>
         <input ref={kamera} type="file" accept="image/*" capture="environment" className="hidden" onChange={pilih} aria-label="Ambil foto struk" />
         <input ref={galeri} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={pilih} aria-label="Pilih foto dari galeri" />
-        <div className="grid grid-cols-2 gap-2">
-          <button className="tombol-garis text-sm" disabled={!!status} onClick={() => galeri.current?.click()}>
+        <div className={offline ? "grid" : "grid grid-cols-2 gap-2"}>
+          <button type="button" className="tombol-garis text-sm" disabled={!!status} onClick={() => galeri.current?.click()}>
             <Ikon nama="gambar" /> Dari Galeri
           </button>
-          <button
-            className="tombol-garis text-sm"
-            disabled={!!status}
-            onClick={async () => proses(await (await fetch("/contoh/struk-toko-jaya.svg")).blob())}
-          >
-            <Ikon nama="struk" /> Struk Contoh
-          </button>
+          {!offline && (
+            <button
+              type="button"
+              className="tombol-garis text-sm"
+              disabled={!!status}
+              onClick={() => void proses(fetch("/contoh/struk-toko-jaya.svg").then((r) => r.blob()))}
+            >
+              <Ikon nama="struk" /> Struk Contoh
+            </button>
+          )}
         </div>
       </div>
 
       <div className="space-y-3 lg:col-span-5">
         {status && <Proses teks={status} />}
         <HasilAgen hasil={hasil} pekerjaan={pekerjaan} />
-        {!status && !hasil && <InfoPekerjaanAktif pekerjaan={pekerjaan} />}
+        {!offline && !status && !hasil && <InfoPekerjaanAktif pekerjaan={pekerjaan} />}
       </div>
     </div>
   );
@@ -230,27 +226,10 @@ function ChatSuara({
   }, [setIsian]);
 
   async function kirimTeks() {
-    const c = { id: isian.id ?? crypto.randomUUID(), teks: teks.trim(), dibuat: isian.dibuat ?? new Date().toISOString() };
-    let diHp = false;
-    const berhasil = await kirim(
-      () => (!navigator.onLine ? Promise.reject(new TypeError("offline")) : kirimCatatan({ ...c, pemilik: akunTerakhir() ?? undefined })),
-      async (sebab) => {
-        try {
-          await simpanCatatan(c);
-          diHp = true;
-          // TypeError = jaringan putus; selain itu server terlalu lama atau jawabannya tidak utuh.
-          const pesan =
-            sebab instanceof TypeError
-              ? "Internet terputus. Catatan disimpan di HP ini dan dikirim otomatis saat online."
-              : "Server belum menjawab. Catatan disimpan di HP ini dan dikirim ulang otomatis.";
-          return { ok: true, hasil: { pesan }, pertanyaan: null };
-        } catch {
-          return { ok: false, kode: "PENYIMPANAN", pesan: PESAN_GAGAL_SIMPAN };
-        }
-      },
-    );
-    if (!berhasil) return;
-    if (isian.id && !diHp) await hapusCatatan(isian.id).catch(() => {});
+    const c: CatatanBaru = { id: isian.id ?? crypto.randomUUID(), teks: teks.trim(), dibuat: isian.dibuat ?? new Date().toISOString() };
+    const tujuan = await kirim(c);
+    if (!tujuan) return;
+    if (isian.id && tujuan === "server") await hapusCatatan(isian.id).catch(() => {});
     // Teks yang diketik selama menunggu adalah catatan baru.
     setIsian((i) => ({ teks: i.teks === teks ? "" : i.teks }));
   }
@@ -307,35 +286,41 @@ function ChatSuara({
   );
 }
 
-function CatatCepat({
+type PropCatatCepat = { pekerjaan: OpsiPekerjaan[]; kustomKeluar: string[]; kustomMasuk: string[]; offline?: boolean };
+
+/** Dipasang ulang setelah tersimpan, supaya isian awalnya tercatat benar (halamanOfflineTerisi). Jenis terakhir dipertahankan. */
+export function CatatCepat(props: PropCatatCepat) {
+  const [awal, setAwal] = useState({ versi: 0, tipe: "keluar" as "keluar" | "masuk", pesan: "" });
+  const tersimpan = useCallback((tipe: "keluar" | "masuk", pesan: string) => setAwal((a) => ({ versi: a.versi + 1, tipe, pesan })), []);
+  return <FormulirManual key={awal.versi} {...props} tipeAwal={awal.tipe} pesanAwal={awal.pesan} onTersimpan={tersimpan} />;
+}
+
+function FormulirManual({
   pekerjaan,
   kustomKeluar,
   kustomMasuk,
-}: {
-  pekerjaan: OpsiPekerjaan[];
-  kustomKeluar: string[];
-  kustomMasuk: string[];
-}) {
-  const [hasil, aksi, proses] = useActionState(catatCepat, null);
-  const [tipe, setTipe] = useState<"keluar" | "masuk">("keluar");
+  offline = false,
+  tipeAwal,
+  pesanAwal,
+  onTersimpan,
+}: PropCatatCepat & { tipeAwal: "keluar" | "masuk"; pesanAwal: string; onTersimpan: (tipe: "keluar" | "masuk", pesan: string) => void }) {
+  const [hasil, proses, form] = useTambah("manual");
+  const [tipe, setTipe] = useState(tipeAwal);
+  // Kosong = hari ini, supaya tanggalnya ikut maju bila form dibiarkan terbuka lewat tengah malam.
+  const [tanggal, setTanggal] = useState("");
   const [total, setTotal] = useState(0);
   const [pribadi, setPribadi] = useState(false);
-  const form = useRef<HTMLFormElement>(null);
   const bawaan = tipe === "keluar" ? KATEGORI_KELUAR : KATEGORI_MASUK;
   const tambahan = tipe === "keluar" ? kustomKeluar : kustomMasuk;
   const kategori = Array.from(new Set([...bawaan, ...tambahan]));
 
   useEffect(() => {
-    if (hasil?.ok) {
-      form.current?.reset();
-      setTotal(0); // eslint-disable-line react-hooks/set-state-in-effect -- reset setelah aksi server sukses
-      setPribadi(false);
-    }
-  }, [hasil]);
+    if (hasil?.ok) onTersimpan(tipe, hasil.pesan);
+  }, [hasil]); // eslint-disable-line react-hooks/exhaustive-deps -- sekali untuk setiap hasil
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
-      <form ref={form} action={aksi} onSubmit={(e) => kirimForm(e, aksi)} className="kartu space-y-3 lg:col-span-7">
+    <div className={offline ? "" : "grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6"}>
+      <form {...form} className="kartu space-y-3 lg:col-span-7">
         <fieldset className="grid grid-cols-2 gap-2">
           <legend className="label">Jenis</legend>
           {(["keluar", "masuk"] as const).map((t) => (
@@ -373,7 +358,7 @@ function CatatCepat({
 
           <label className="block">
             <span className="label">Tanggal</span>
-            <input name="tanggal" type="date" className="input" defaultValue={hariIni()} />
+            <input name="tanggal" type="date" className="input" value={tanggal || hariIni()} onChange={(e) => setTanggal(e.target.value)} />
           </label>
         </div>
 
@@ -412,9 +397,9 @@ function CatatCepat({
           )}
         </div>
 
-        {hasil && (
-          <p role={hasil.ok ? "status" : "alert"} className={`text-sm font-medium ${hasil.ok ? "text-emerald-700" : "text-red-700"}`}>
-            {hasil.pesan}
+        {(hasil || pesanAwal) && (
+          <p role={hasil?.ok === false ? "alert" : "status"} className={`text-sm font-medium ${hasil?.ok === false ? "text-red-700" : "text-emerald-700"}`}>
+            {hasil?.pesan ?? pesanAwal}
           </p>
         )}
         <button className="tombol-utama w-full" disabled={proses}>
@@ -422,9 +407,11 @@ function CatatCepat({
         </button>
       </form>
 
-      <div className="lg:col-span-5">
-        <InfoPekerjaanAktif pekerjaan={pekerjaan} />
-      </div>
+      {!offline && (
+        <div className="lg:col-span-5">
+          <InfoPekerjaanAktif pekerjaan={pekerjaan} />
+        </div>
+      )}
     </div>
   );
 }

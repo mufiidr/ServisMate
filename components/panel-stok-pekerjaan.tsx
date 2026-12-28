@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { kembalikanStok, pakaiStok } from "@/app/actions";
+import { kembalikanStok } from "@/app/actions";
 import { Ikon } from "@/components/ikon";
+import { useTambah, type HasilKirim } from "@/components/pakai-tambah";
 import { rupiah } from "@/lib/domain/uang";
-import { kirimForm } from "@/lib/kirim-form";
 
 type Props = {
   jobId: string;
@@ -19,17 +19,16 @@ type Props = {
 export function PanelStokPekerjaan({ jobId, pemakaian, stok, bisaUbah }: Props) {
   const router = useRouter();
   const [buka, setBuka] = useState(false);
-  const [hasil, aksi, proses] = useActionState(pakaiStok, null);
   const [info, setInfo] = useState<{ ok: boolean; pesan: string } | null>(null);
   const [prosesBalik, mulaiBalik] = useTransition();
   const bisaPakai = bisaUbah && stok.length > 0;
 
-  useEffect(() => {
-    if (hasil?.ok) setBuka(false); // eslint-disable-line react-hooks/set-state-in-effect -- tutup form setelah stok terpakai
-  }, [hasil]);
+  const selesai = useCallback((h: NonNullable<HasilKirim>) => {
+    setInfo(h);
+    setBuka(false);
+  }, []);
 
   if (pemakaian.length === 0 && !bisaPakai) return null;
-  const pesan = info ?? hasil;
 
   return (
     <section aria-labelledby="judul-stok-pekerjaan" className="kartu space-y-3">
@@ -88,35 +87,52 @@ export function PanelStokPekerjaan({ jobId, pemakaian, stok, bisaUbah }: Props) 
         <p className="text-sm text-slate-500">Belum ada spare part dari stok.</p>
       )}
 
-      {buka && (
-        <form action={aksi} onSubmit={(e) => kirimForm(e, aksi)} className="space-y-3 rounded-xl bg-latar p-3 ring-1 ring-brand/10">
-          <input type="hidden" name="job_id" value={jobId} />
-          <label className="block">
-            <span className="label">Spare Part *</span>
-            <select name="stock_item_id" required className="input">
-              {stok.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nama_item} · sisa {s.qty_sisa} · {rupiah(s.harga_beli)}/pcs
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="label">Jumlah *</span>
-            <input name="qty" type="number" inputMode="numeric" min={1} step={1} defaultValue={1} required className="input" />
-          </label>
-          <button type="submit" disabled={proses} className="tombol-utama min-h-11 w-full">
-            <Ikon nama="cek" className="h-4 w-4" />
-            {proses ? "Menyimpan…" : "Pakai"}
-          </button>
-        </form>
-      )}
+      {buka && <FormPakaiStok jobId={jobId} stok={stok} onTersimpan={selesai} />}
 
-      {pesan && (
-        <p role={pesan.ok ? "status" : "alert"} className={`text-xs font-medium ${pesan.ok ? "text-emerald-700" : "text-red-700"}`}>
-          {pesan.pesan}
+      {info && (
+        <p role={info.ok ? "status" : "alert"} className={`text-xs font-medium ${info.ok ? "text-emerald-700" : "text-red-700"}`}>
+          {info.pesan}
         </p>
       )}
     </section>
+  );
+}
+
+type OpsiStok = { id: string; nama_item: string; qty_sisa: number; harga_beli?: number };
+
+/** `onTersimpan` dibungkus useCallback oleh pemanggil. */
+export function FormPakaiStok({ jobId, stok, onTersimpan }: { jobId: string; stok: OpsiStok[]; onTersimpan: (h: NonNullable<HasilKirim>) => void }) {
+  const [hasil, proses, form] = useTambah("pakai_stok");
+  useEffect(() => {
+    if (hasil?.ok) onTersimpan(hasil);
+  }, [hasil, onTersimpan]);
+
+  return (
+    <form {...form} className="space-y-3 rounded-xl bg-latar p-3 ring-1 ring-brand/10">
+      <input type="hidden" name="job_id" value={jobId} />
+      <label className="block">
+        <span className="label">Spare Part *</span>
+        <select name="stock_item_id" required className="input">
+          {stok.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.nama_item} · sisa {s.qty_sisa}{s.harga_beli === undefined ? "" : ` · ${rupiah(s.harga_beli)}/pcs`}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block">
+        <span className="label">Jumlah *</span>
+        <input name="qty" type="number" inputMode="numeric" min={1} step={1} defaultValue={1} required className="input" />
+      </label>
+      {hasil && !hasil.ok && (
+        <p role="alert" className="text-xs font-medium text-red-700">
+          {hasil.pesan}
+        </p>
+      )}
+      <button type="submit" disabled={proses} className="tombol-utama min-h-11 w-full">
+        <Ikon nama="cek" className="h-4 w-4" />
+        {proses ? "Menyimpan…" : "Pakai"}
+      </button>
+    </form>
   );
 }

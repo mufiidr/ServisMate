@@ -1,6 +1,6 @@
 // Service worker ServisMate: app shell offline sederhana (design keputusan 9).
-// Naikkan versinya setiap kali halaman offline atau kotak catatnya berubah, supaya HP mengambil yang baru.
-const CACHE = "servismate-v5";
+// Naikkan versinya setiap kali halaman offline atau form di dalamnya berubah, supaya HP mengambil yang baru.
+const CACHE = "servismate-v6";
 const ASET = ["/ikon/logo-servismate.png", "/manifest.webmanifest"];
 
 /** Halaman offline beserta JS dan CSS-nya, supaya kotak catat bisa dipakai tanpa internet. */

@@ -1,18 +1,38 @@
-/** Antrean catatan yang ditulis tanpa internet, disimpan di HP (spec catat-offline). */
+import type { IsiForm, JenisForm } from "@/lib/domain/form-tambah";
+
+/** Antrean data yang ditulis tanpa internet, disimpan di HP (spec catat-offline). */
 export type Catatan = {
-  /** Menjadi id transaksi di server, supaya kiriman ulang tidak tercatat dua kali. */
+  /** Menjadi id baris di server, supaya kiriman ulang tidak tercatat dua kali. */
   id: string;
-  teks: string;
+  /** Kosong pada catatan teks yang disimpan versi lama. */
+  jenis?: "teks" | "struk" | JenisForm;
+  teks?: string;
+  isi?: IsiForm;
+  /** Foto struk, atau foto barang untuk pekerjaan baru. */
+  foto?: Blob;
   dibuat: string;
   pemilik: string;
-  /** Asisten tidak memahami isinya: tidak dikirim ulang otomatis. */
+  /** Ditolak server: tidak dikirim ulang otomatis. */
   gagal: boolean;
+  alasan?: string;
 };
+export type CatatanBaru = Omit<Catatan, "pemilik" | "gagal" | "alasan">;
+
+export const adalahTeks = (c: Pick<Catatan, "jenis">) => !c.jenis || c.jenis === "teks";
+const butuhAi = (c: Catatan) => adalahTeks(c) || c.jenis === "struk";
 
 const DB = "servismate";
 const TOKO = "catatan";
 const KUNCI_AKUN = "servismate-akun";
 const BATAS_KIRIM_MS = 70_000; // sedikit di atas maxDuration /api/agen
+const MAKS_FOTO = 20;
+export const PESAN_GAGAL_SIMPAN = "Catatan belum tersimpan. Jangan tutup halaman ini, lalu coba lagi saat online.";
+
+class FotoPenuh extends Error {
+  constructor() {
+    super(`Sudah ada ${MAKS_FOTO} foto yang menunggu. Sambungkan internet dulu, atau ketik catatannya.`);
+  }
+}
 
 function buka(): Promise<IDBDatabase> {
   return new Promise((ok, gagal) => {
@@ -40,7 +60,7 @@ async function jalankan<T>(mode: IDBTransactionMode, perintah: (s: IDBObjectStor
 const NAMA_KANAL = "servismate-antrean";
 
 let idDikirim: string | null = null;
-/** Id catatan yang sedang di tangan asisten; tidak bisa dibatalkan lagi. */
+/** Id data yang sedang dikirim; tidak bisa dibatalkan lagi. */
 export const sedangDikirim = () => idDikirim;
 
 type Kabar = { terkirim: number; idDikirim: string | null };
@@ -79,9 +99,12 @@ export async function daftarCatatan(): Promise<Catatan[]> {
   return semua.filter((c) => c.pemilik === akun).sort((a, b) => a.dibuat.localeCompare(b.dibuat));
 }
 
-export async function simpanCatatan(c: Pick<Catatan, "id" | "teks" | "dibuat">) {
+export const fotoPenuh = (daftar: Pick<Catatan, "id" | "foto">[], id: string) => daftar.filter((c) => c.foto && c.id !== id).length >= MAKS_FOTO;
+
+export async function simpanCatatan(c: CatatanBaru) {
   const pemilik = akunTerakhir();
   if (!pemilik) throw new Error("Akun belum dikenali di HP ini");
+  if (c.foto && fotoPenuh(await daftarCatatan(), c.id)) throw new FotoPenuh();
   await jalankan("readwrite", (s) => s.put({ ...c, pemilik, gagal: false }));
   void navigator.storage?.persist?.().catch(() => false);
   kabari();
@@ -92,11 +115,33 @@ export async function hapusCatatan(id: string) {
   kabari();
 }
 
-async function tandaiGagal(c: Catatan) {
+/** Menyimpan di HP setelah kirimannya putus, atau karena memang sedang offline. */
+export async function antrekan(c: CatatanBaru, sebab: unknown): Promise<{ ok: boolean; pesan: string; penuh?: boolean }> {
+  // TypeError = jaringan putus; selain itu server terlalu lama atau jawabannya tidak utuh.
+  const pesan =
+    sebab instanceof TypeError
+      ? "Internet terputus. Catatan disimpan di HP ini dan dikirim otomatis saat online."
+      : "Server belum menjawab. Catatan disimpan di HP ini dan dikirim ulang otomatis.";
+  try {
+    await simpanCatatan(c);
+    return { ok: true, pesan };
+  } catch (e) {
+    const penuh = e instanceof FotoPenuh;
+    return { ok: false, pesan: penuh ? e.message : PESAN_GAGAL_SIMPAN, penuh };
+  }
+}
+
+/** Mengembalikan data yang ditolak ke antrean. */
+export async function kirimLagi({ id, ...sisa }: Catatan) {
+  await jalankan("readwrite", (s) => s.put({ ...sisa, id, gagal: false, alasan: undefined }));
+  kabari();
+}
+
+async function tandaiGagal(c: Catatan, alasan?: string) {
   await jalankan("readwrite", (s) => {
     const r = s.get(c.id);
     // Jangan memunculkan lagi catatan yang sudah dihapus pengguna.
-    r.onsuccess = () => r.result && s.put({ ...c, gagal: true });
+    r.onsuccess = () => r.result && s.put({ ...c, gagal: true, alasan });
     return r;
   });
   kabari();
@@ -106,43 +151,86 @@ export type Antrean = {
   daftar(): Promise<Catatan[]>;
   kirim(c: Catatan): Promise<Response>;
   hapus(id: string): Promise<void>;
-  tandaiGagal(c: Catatan): Promise<void>;
+  tandaiGagal(c: Catatan, alasan?: string): Promise<void>;
 };
 
-/** Mengirim satu per satu dari yang paling lama; mengembalikan jumlah yang terkirim (design keputusan 8). */
+const AI_TERTUNDA = ["AI_SIBUK", "AI_LAMBAT", "AI_BELUM_AKTIF"];
+
+/** Mengirim satu per satu dari yang paling lama; mengembalikan jumlah yang terkirim (design keputusan 7 dan 8). */
 export async function kirimSemua(a: Antrean): Promise<number> {
   let terkirim = 0;
+  let aiTertunda = false;
   for (;;) {
-    // Dibaca ulang setiap kali: catatan bisa dihapus pengguna selama pengiriman.
-    const c = (await a.daftar()).find((x) => !x.gagal);
+    // Dibaca ulang setiap kali: data bisa dihapus pengguna selama pengiriman.
+    const c = (await a.daftar()).find((x) => !x.gagal && !(aiTertunda && butuhAi(x)));
     if (!c) return terkirim;
-    let status: number;
-    let isi: { ok?: boolean; kode?: string } | null;
+    let status = 0;
+    let isi: { ok?: boolean; kode?: string; pesan?: string } | null = null;
     try {
       const res = await a.kirim(c);
       status = res.status;
       isi = await res.json();
     } catch {
-      return terkirim;
+      // Status 0 atau jawaban bukan JSON (misalnya 504 dari platform): diputuskan di bawah.
+      if (status < 500) status = 0;
     }
     if (status === 200 && isi?.ok) {
       await a.hapus(c.id);
       terkirim++;
-    } else if (status === 400 || (status === 422 && isi?.kode !== "AI_LAMBAT")) {
-      await a.tandaiGagal(c);
+    } else if (AI_TERTUNDA.includes(isi?.kode ?? "") || (butuhAi(c) && (status === 0 || status >= 500))) {
+      // AI yang lambat bisa memutus permintaannya. Bila ternyata internetnya mati, data berikutnya yang menghentikan putaran.
+      aiTertunda = true;
+    } else if (status === 400 || status === 422) {
+      await a.tandaiGagal(c, isi?.pesan);
     } else {
       return terkirim;
     }
   }
 }
 
-export const kirimCatatan = ({ id, teks, dibuat, pemilik }: Pick<Catatan, "id" | "teks" | "dibuat"> & { pemilik?: string }) =>
-  fetch("/api/agen", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jenis: "chat", id, teks, dibuat, pemilik }),
-    signal: AbortSignal.timeout(BATAS_KIRIM_MS),
-  });
+const batasWaktu = <T,>(janji: Promise<T>) =>
+  Promise.race([janji, new Promise<never>((_, gagal) => setTimeout(() => gagal(new DOMException("Terlalu lama", "TimeoutError")), BATAS_KIRIM_MS))]);
+
+/** Mengunggah ke path yang ditentukan ID; false bila berkasnya ditolak Storage. Selain itu dilempar agar dicoba lagi. */
+async function unggah(path: string, foto: Blob): Promise<boolean> {
+  // Dimuat saat dibutuhkan: berkas ini ikut di setiap halaman.
+  const { supabaseBrowser } = await import("@/lib/supabase/browser");
+  const unggahan: Promise<{ error: GalatStorage | null }> = supabaseBrowser().storage.from("struk").upload(path, foto, { contentType: "image/jpeg" });
+  return unggahanDiterima((await batasWaktu(unggahan)).error);
+}
+
+type GalatStorage = { message: string; statusCode?: string };
+
+/** Storage menjawab HTTP 400 untuk hampir semua galat; kode sebenarnya ada di `statusCode`. */
+export function unggahanDiterima(error: GalatStorage | null): boolean {
+  if (!error || error.statusCode === "409" || error.statusCode === "Duplicate") return true;
+  if (!/jwt/i.test(error.message) && ["400", "413", "415", "422"].includes(error.statusCode ?? "")) return false;
+  // Sesi habis (bisa berstatus 400 dengan pesan "jwt expired"), server gangguan, atau putus di tengah unggahan.
+  throw /fetch|network|load failed/i.test(error.message) ? new TypeError(error.message) : new Error(error.message);
+}
+
+/** Satu-satunya jalur kirim, untuk yang langsung maupun dari antrean. */
+export async function kirimCatatan(c: CatatanBaru & { pemilik: string | null }): Promise<Response> {
+  if (!navigator.onLine) throw new TypeError("offline");
+  const { id, dibuat, pemilik } = c;
+  const pos = (alamat: string, isi: object) =>
+    fetch(alamat, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id, dibuat, pemilik, ...isi }),
+      signal: AbortSignal.timeout(BATAS_KIRIM_MS),
+    });
+  if (adalahTeks(c)) return pos("/api/agen", { jenis: "chat", teks: c.teks, pemilik: pemilik ?? undefined });
+  if (!pemilik) return Response.json({ ok: false, kode: "SESI", pesan: "Akun belum dikenali. Muat ulang halaman." }, { status: 401 });
+  const path = `${pemilik}/${c.jenis === "struk" ? "" : "perangkat/"}${id}.jpg`;
+  const diterima = c.foto ? await unggah(path, c.foto) : false;
+  if (c.jenis === "struk") {
+    if (!diterima) return Response.json({ ok: false, kode: "UNGGAH", pesan: "Foto ini tidak bisa diunggah. Coba foto ulang." }, { status: 422 });
+    return pos("/api/agen", { jenis: "foto", path });
+  }
+  // Foto barang yang ditolak tidak menahan pekerjaannya.
+  return pos("/api/tambah", { jenis: c.jenis, isi: diterima ? { ...c.isi, foto_perangkat: path } : c.isi });
+}
 
 async function kirimDanTandai(c: Catatan) {
   idDikirim = c.id;

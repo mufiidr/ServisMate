@@ -8,7 +8,7 @@ import { ChatbotAi } from "@/components/chatbot-ai";
 import { AkunBawaan, IdentitasAkun } from "@/components/identitas-akun";
 import { DaftarkanSW } from "@/components/daftarkan-sw";
 import { PengirimCatatan } from "@/components/catatan-tertunda";
-import { idPengguna } from "@/lib/data";
+import { idPengguna, pilihanHp } from "@/lib/data";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -24,7 +24,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#10375c", width: "device-width", initialScale: 1 };
 
 async function CatatanTertunda() {
-  return <PengirimCatatan pemilik={await idPengguna()} />;
+  const pemilik = await idPengguna();
+  return <PengirimCatatan pemilik={pemilik} pilihan={pemilik ? await pilihanHp() : null} />;
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

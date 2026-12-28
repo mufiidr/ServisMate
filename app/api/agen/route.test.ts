@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createMockSupabaseServer } from "@/lib/supabase/mock";
+import { ambilStorageLokal, createMockSupabaseServer } from "@/lib/supabase/mock";
 import { hariIni } from "@/lib/domain/uang";
 
 const USER = "22222222-2222-4222-8222-222222222222";
@@ -21,10 +21,14 @@ vi.mock("@/lib/supabase/server", () => ({
       const hasil = Object.assign(Promise.resolve(galat), { select: () => ({ single: async () => galat }) });
       return Object.assign(q, { insert: () => ((gagalSisipKe = null), hasil) });
     };
-    return { supabase: { from }, userId: USER, gangguan };
+    return { supabase: { from, storage: db.storage }, userId: USER, gangguan };
   },
 }));
-vi.mock("@/lib/agent/gemini", () => ({ buatGemini: () => ({ giliran }) }));
+const bacaStruk = vi.fn(async () => ({
+  terbaca: true, merchant_name: "Toko Jaya", transaction_date: "2026-12-20", total_amount: 45000, confidence: 0.9,
+  items: [{ item_name: "IC", quantity: 1, unit_price: 45000, subtotal: 45000, category: "Sparepart", is_uncertain: false }],
+}));
+vi.mock("@/lib/agent/gemini", () => ({ buatGemini: () => ({ giliran, bacaStruk }) }));
 const { POST } = await import("./route");
 
 const db = () => createMockSupabaseServer(USER);
@@ -128,6 +132,21 @@ describe("POST /api/agen untuk catatan dari antrean", () => {
     expect(r.isi.pertanyaan.pilihan.slice(0, 2).map((p: { nilai: string }) => p.nilai)).toEqual(ids.map((i) => `job:${i}`));
     expect(await isi("transactions")).toMatchObject([{ menunggu_konfirmasi: true, job_id: null }]);
     await db().from("jobs" as never).delete().eq("user_id", USER);
+  });
+
+  it("foto dari antrean: kiriman ulang tidak menambah transaksi dan tidak memanggil AI", async () => {
+    const path = `${USER}/${ID}.jpg`;
+    ambilStorageLokal().set(path, { bytes: new Uint8Array([1]), mime: "image/jpeg" });
+    giliran.mockResolvedValueOnce({ content: { role: "model", parts: [] }, calls: [{ name: "baca_struk", args: {} }] });
+    const foto = { jenis: "foto", path, id: ID, pemilik: USER, dibuat: new Date().toISOString() };
+    expect((await kirim(foto)).status).toBe(200);
+    giliran.mockClear();
+    bacaStruk.mockClear();
+    expect((await kirim(foto)).isi.hasil.pesan).toBe("Catatan ini sudah tercatat.");
+    expect(giliran).not.toHaveBeenCalled();
+    expect(bacaStruk).not.toHaveBeenCalled();
+    expect(await isi("transactions")).toMatchObject([{ id: ID, input_method: "foto", total: 45000 }]);
+    expect((await kirim({ ...foto, pemilik: "akun-lain" })).status).toBe(409);
   });
 
   it("nominal besar menunggu konfirmasi", async () => {
