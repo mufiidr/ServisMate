@@ -29,7 +29,7 @@ Foto, biodata, dan email SHALL disimpan bersama lewat tombol "Simpan profil", ya
 - **THEN** username berubah dan Nama lengkap tetap yang lama setelah dimuat ulang
 
 ### Requirement: Isian keamanan tersembunyi sampai dibuka
-Kartu "Keamanan" SHALL awalnya hanya menampilkan tombol "Ubah Username dan Password". Isian username, password baru, dan password lama MUST baru muncul setelah tombol itu ditekan, bersama tombol "Simpan" dan "Batal". Setelah tersimpan atau dibatalkan, isian MUST tertutup lagi.
+Kartu "Keamanan" SHALL awalnya hanya menampilkan tombol "Ubah Username dan Password". Isian username, password sekarang, password baru, dan konfirmasi password, dalam urutan itu, MUST baru muncul setelah tombol itu ditekan, bersama tombol "Simpan" dan "Batal". Setelah tersimpan atau dibatalkan, isian MUST tertutup lagi.
 
 #### Scenario: Buka dan batal ubah username dan password
 - **WHEN** pengguna membuka `/akun`, menekan "Ubah Username dan Password", lalu menekan "Batal"
@@ -106,14 +106,18 @@ Sistem SHALL membiarkan pengguna mengganti username dengan aturan yang sama sepe
 - **THEN** pesan "Username dan password tersimpan." tampil, halaman profil menampilkan "@andi.servis", dan masuk dengan "andi_servis" ditolak sementara "andi.servis" diterima
 
 ### Requirement: Ganti password
-Isian "Password baru" (8–72 karakter) SHALL bersifat opsional; kosong berarti password tidak diganti. Bila diisi, "Password lama" MUST diisi dan benar. Password lama yang salah MUST ditolak dengan "Password lama salah." tanpa mengubah username maupun password. Setelah berhasil, pengguna tetap masuk.
+Isian "Password baru" (8–72 karakter) SHALL bersifat opsional; kosong berarti password tidak diganti. Bila diisi, "Password sekarang" MUST diisi dan benar, dan "Konfirmasi password" MUST sama dengan password baru. Password sekarang yang salah MUST ditolak dengan "Password sekarang salah." dan konfirmasi yang berbeda dengan "Konfirmasi password tidak sama dengan password baru.", tanpa mengubah username maupun password. Setelah berhasil, pengguna tetap masuk.
 
-#### Scenario: Password lama salah
-- **WHEN** pengguna mengganti username, mengisi password baru, dan mengisi password lama yang salah, lalu menekan "Simpan" di kartu "Keamanan"
-- **THEN** pesan "Password lama salah." tampil, dan username maupun password tidak berubah
+#### Scenario: Konfirmasi password berbeda
+- **WHEN** pengguna mengisi password baru "rahasia456" dan konfirmasi "rahasia457", lalu menekan "Simpan" di kartu "Keamanan"
+- **THEN** pesan "Konfirmasi password tidak sama dengan password baru." tampil, dan username maupun password tidak berubah
+
+#### Scenario: Password sekarang salah
+- **WHEN** pengguna mengganti username, mengisi password baru beserta konfirmasinya, dan mengisi password sekarang yang salah, lalu menekan "Simpan" di kartu "Keamanan"
+- **THEN** pesan "Password sekarang salah." tampil, dan username maupun password tidak berubah
 
 #### Scenario: Ganti password berhasil
-- **WHEN** pengguna mengisi password lama yang benar dan password baru "rahasia456", lalu menekan "Simpan" di kartu "Keamanan"
+- **WHEN** pengguna mengisi password sekarang yang benar serta password baru dan konfirmasi "rahasia456", lalu menekan "Simpan" di kartu "Keamanan"
 - **THEN** pesan "Username dan password tersimpan." tampil, dan login berikutnya hanya berhasil dengan "rahasia456"
 
 ### Requirement: Foto profil

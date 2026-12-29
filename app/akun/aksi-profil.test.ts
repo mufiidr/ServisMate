@@ -47,7 +47,7 @@ const fd = (isi: Record<string, string | Blob>) => {
 const kirim = (isi: Record<string, string | Blob> = {}) =>
   simpanProfil(null, fd({ nama_lengkap: "", nama_usaha: "", no_hp: "", alamat: "", email: "", ...isi }));
 const aman = (isi: Record<string, string> = {}) =>
-  ubahKeamanan(null, fd({ username: "andi_servis", password_baru: "", password_lama: "", ...isi }));
+  ubahKeamanan(null, fd({ username: "andi_servis", password_baru: "", password_lama: "", password_konfirmasi: isi.password_baru ?? "", ...isi }));
 const klaim = (email: string) => sesi.getClaims.mockResolvedValue({ data: { claims: { sub: "u1", email } } });
 const TERSIMPAN = { pesan: "Profil tersimpan.", ok: true };
 const AMAN = { pesan: "Username dan password tersimpan.", ok: true };
@@ -64,15 +64,18 @@ describe("validasi sebelum menulis", () => {
     expect(await aman({ username: "a b" })).toMatchObject({ pesan: expect.stringContaining("Username 3–20") });
     expect(await kirim({ email: "bukan-email" })).toEqual({ pesan: "Email tidak valid." });
     expect(await aman({ password_baru: "pendek", password_lama: "x" })).toEqual({ pesan: "Password minimal 8 karakter." });
-    expect(await aman({ password_baru: "rahasia456" })).toEqual({ pesan: "Password lama salah." });
+    expect(await aman({ password_baru: "rahasia456" })).toEqual({ pesan: "Password sekarang salah." });
+    const TIDAK_SAMA = { pesan: "Konfirmasi password tidak sama dengan password baru." };
+    expect(await aman({ password_baru: "rahasia456", password_lama: "x", password_konfirmasi: "rahasia457" })).toEqual(TIDAK_SAMA);
+    expect(await aman({ password_konfirmasi: "rahasia456" })).toEqual(TIDAK_SAMA);
     expect(await kirim({ foto: new Blob(["x"], { type: "application/pdf" }) })).toEqual({ pesan: "Foto harus JPG, PNG, atau WebP dan maksimal 1 MB." });
     expect(sesi.ubahProfil).not.toHaveBeenCalled();
     expect(sesi.getClaims).not.toHaveBeenCalled();
   });
 
-  it("password lama salah tidak mengubah username maupun password", async () => {
+  it("password sekarang salah tidak mengubah username maupun password", async () => {
     sesi.signInWithPassword.mockResolvedValue(gagal("invalid_credentials"));
-    expect(await aman({ username: "andi.servis", password_baru: "rahasia456", password_lama: "salah" })).toEqual({ pesan: "Password lama salah." });
+    expect(await aman({ username: "andi.servis", password_baru: "rahasia456", password_lama: "salah" })).toEqual({ pesan: "Password sekarang salah." });
     expect(adm.upsert).not.toHaveBeenCalled();
     expect(sesi.updateUser).not.toHaveBeenCalled();
   });
