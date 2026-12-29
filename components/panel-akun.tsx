@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { daftarAkun, keluarAkun, masukAkun, type HasilAkun } from "@/app/atur/aksi-akun";
 import { useCatatanTertunda } from "@/components/catatan-tertunda";
 import { Ikon } from "@/components/ikon";
+import { IsianPassword, KELAS_ISIAN } from "@/components/isian-password";
 
 export function TombolKirim({ children, className = "tombol-utama" }: { children: string; className?: string }) {
   const { pending } = useFormStatus();
@@ -32,7 +33,6 @@ export function Pesan({ hasil }: { hasil: (HasilAkun & { ok?: boolean }) | null 
 }
 
 export function Isian({ mode, username }: { mode: "daftar" | "masuk"; username?: string }) {
-  const kelas = "mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-800";
   return (
     <div className="space-y-2">
       <label className="block text-xs font-semibold text-slate-700">
@@ -45,20 +45,10 @@ export function Isian({ mode, username }: { mode: "daftar" | "masuk"; username?:
           autoCapitalize="none"
           spellCheck={false}
           maxLength={mode === "masuk" ? 254 : 20}
-          className={kelas}
+          className={KELAS_ISIAN}
         />
       </label>
-      <label className="block text-xs font-semibold text-slate-700">
-        Password
-        <input
-          name="password"
-          type="password"
-          required
-          autoComplete={mode === "daftar" ? "new-password" : "current-password"}
-          maxLength={72}
-          className={kelas}
-        />
-      </label>
+      <IsianPassword label="Password" name="password" required autoComplete={mode === "daftar" ? "new-password" : "current-password"} />
     </div>
   );
 }
