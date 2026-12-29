@@ -34,11 +34,12 @@ Susun ringkasan eksekutif singkat (maksimal 2 paragraf padat, bahasa formal-rama
 - Belum Dibayar Pelanggan: ${rupiah(d.piutang)}
 - Pekerjaan Servis Selesai/Dibayar: ${d.pekerjaanSelesai} pekerjaan (${d.jumlahTransaksi} transaksi tercatat)
 
-Tekankan stabilitas perputaran usaha servis elektronik, keteraturan pencatatan transaksi digital, dan kelayakan arus kas untuk tambahan modal spare part/alat kerja. Pakai istilah persis seperti di atas.`;
+Tekankan stabilitas perputaran usaha servis elektronik, keteraturan pencatatan transaksi digital, dan kelayakan arus kas untuk tambahan modal spare part/alat kerja. Pakai istilah persis seperti di atas. Tulis teks biasa tanpa Markdown.`;
 
   try {
     const narasi = await teksGemini({ contents: [{ role: "user", parts: [{ text: prompt }] }], batasAkhir: Date.now() + 25_000 });
-    return NextResponse.json({ narasi });
+    // Ringkasan ditampilkan, disalin, dan dicetak sebagai teks biasa; model kadang tetap menebalkan.
+    return NextResponse.json({ narasi: narasi.replaceAll("**", "") });
   } catch (e) {
     if (e instanceof AgenError) {
       if (e.message === PESAN_KUNCI_SALAH) {
