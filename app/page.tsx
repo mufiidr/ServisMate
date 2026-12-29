@@ -5,7 +5,6 @@ import { AngkaBergulir } from "@/components/angka-bergulir";
 import { GrafikStatus } from "@/components/grafik-status";
 import { Ikon, type NamaIkon } from "@/components/ikon";
 import { KartuPertanyaan } from "@/components/kartu-pertanyaan";
-import { PasangPwa } from "@/components/pasang-pwa";
 import { TombolIsiContoh } from "@/components/tombol-contoh";
 import { TombolMata } from "@/components/tombol-mata";
 import { pemakaianStok, pertanyaanMenunggu, ringkasanMingguanTerakhir, semuaPekerjaan, statusAkun, transaksiRingkas, type RingkasanMingguan } from "@/lib/data";
@@ -58,6 +57,7 @@ async function IsiBeranda() {
   const opsiPekerjaan = belumLunas.map((j) => ({ id: j.id, nama: namaPekerjaan(j) }));
   const baris = (daftar: Tindakan[]) => daftar.map((t) => <BarisTindakan key={t.pesan} t={t} wa={waPengingat(t)} />);
   const adaKiri = jobs.length === 0 || pertanyaan.length > 0 || tindakan.length > 0;
+  const adaKanan = mingguan !== null || Object.values(jumlah).some(Boolean);
 
   return (
     <>
@@ -74,7 +74,7 @@ async function IsiBeranda() {
         keluar={kas.pengeluaranUsaha}
       />
 
-      <div className={`space-y-5 ${adaKiri ? "lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0" : ""}`}>
+      <div className={`space-y-5 ${adaKiri && adaKanan ? "lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0" : ""}`}>
         {adaKiri && (
           <div className="space-y-5 lg:col-span-7">
             {pertanyaan.length > 0 && (
@@ -125,11 +125,12 @@ async function IsiBeranda() {
           </div>
         )}
 
-        <div className="space-y-5 lg:col-span-5">
-          <GrafikStatus jumlah={jumlah} />
-          <KartuRingkasanMingguan ringkasan={mingguan} />
-          <PasangPwa ringkas />
-        </div>
+        {adaKanan && (
+          <div className="space-y-5 lg:col-span-5">
+            <GrafikStatus jumlah={jumlah} />
+            <KartuRingkasanMingguan ringkasan={mingguan} />
+          </div>
+        )}
       </div>
     </>
   );

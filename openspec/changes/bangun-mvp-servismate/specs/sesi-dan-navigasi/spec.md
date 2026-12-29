@@ -32,8 +32,8 @@ Sistem SHALL menyediakan Web App Manifest dengan nama "ServisMate", warna tema `
 - **THEN** pengguna melihat halaman "Kamu sedang offline", bukan halaman error browser
 
 #### Scenario: Panduan pasang
-- **WHEN** pengguna menekan "Panduan" pada kartu "Pasang ServisMate" di Beranda atau Pengaturan
-- **THEN** langkah pasang untuk Android, iPhone/iPad, laptop, dan Mac tampil di kartu itu, dan tombolnya berubah menjadi "Tutup"
+- **WHEN** pengguna menekan "Panduan" pada kartu "Pasang ServisMate" di Pengaturan
+- **THEN** halaman "Panduan Pasang ServisMate" terbuka berisi langkah untuk Android, iPhone/iPad, laptop, dan Mac, dengan tautan kembali ke Pengaturan
 
 #### Scenario: Pasang langsung
 - **WHEN** browser menawarkan pemasangan
