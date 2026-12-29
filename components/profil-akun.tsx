@@ -3,12 +3,11 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
 import { simpanProfil, ubahKeamanan, type HasilProfil } from "@/app/akun/aksi-profil";
+import { IsianPassword, KELAS_ISIAN } from "@/components/isian-password";
 import { Pesan, TombolKeluar } from "@/components/panel-akun";
 import type { Profil } from "@/lib/data";
 import { potongGambar } from "@/lib/foto";
 import { kirimForm } from "@/lib/kirim-form";
-
-const KELAS_ISIAN = "mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-800";
 
 function Isian(
   props: { label: string; name: string; defaultValue?: string | null; bantuan?: string } & Omit<
@@ -244,16 +243,14 @@ function KartuKeamanan({ username }: { username: string }) {
           autoCapitalize="none"
           spellCheck={false}
         />
-        <Isian
+        <IsianPassword
           label="Password sekarang"
           name="password_lama"
-          type="password"
-          maxLength={72}
           autoComplete="current-password"
           bantuan="Kosongkan ketiga isian password bila tidak ingin menggantinya."
         />
-        <Isian label="Password baru" name="password_baru" type="password" maxLength={72} autoComplete="new-password" bantuan="Minimal 8 karakter." />
-        <Isian label="Konfirmasi password" name="password_konfirmasi" type="password" maxLength={72} autoComplete="new-password" bantuan="Ketik ulang password baru." />
+        <IsianPassword label="Password baru" name="password_baru" autoComplete="new-password" bantuan="Minimal 8 karakter." />
+        <IsianPassword label="Konfirmasi password" name="password_konfirmasi" autoComplete="new-password" bantuan="Ketik ulang password baru." />
         {!hasil?.ok && <Pesan hasil={hasil} />}
         <div className="flex gap-2">
           <button type="submit" disabled={sibuk} className="tombol-utama min-h-11 flex-1 px-4 text-sm disabled:opacity-60">

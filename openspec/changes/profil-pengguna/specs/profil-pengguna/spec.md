@@ -120,6 +120,13 @@ Isian "Password baru" (8–72 karakter) SHALL bersifat opsional; kosong berarti 
 - **WHEN** pengguna mengisi password sekarang yang benar serta password baru dan konfirmasi "rahasia456", lalu menekan "Simpan" di kartu "Keamanan"
 - **THEN** pesan "Username dan password tersimpan." tampil, dan login berikutnya hanya berhasil dengan "rahasia456"
 
+### Requirement: Lihat password
+Setiap isian password pada form masuk, daftar, dan "Keamanan" SHALL punya tombol ikon mata untuk menampilkan atau menyembunyikan isinya. Password MUST tersembunyi saat form dibuka, dan tiap isian diatur sendiri-sendiri.
+
+#### Scenario: Menampilkan password
+- **WHEN** pengguna menekan ikon mata pada isian password, lalu menekannya sekali lagi
+- **THEN** isinya terbaca setelah tekanan pertama dan tersembunyi lagi setelah tekanan kedua, tanpa mengubah isian atau mengirim form
+
 ### Requirement: Foto profil
 Sistem SHALL membiarkan pengguna memilih foto dari galeri atau kamera, mengatur potongannya, lalu menyimpannya saat "Simpan profil" ditekan, di bucket privat `avatar` pada folder milik pengguna, menggantikan foto lama. Foto hanya MUST bisa dibaca oleh pemiliknya. Pengguna bisa menekan "Hapus foto" untuk kembali ke inisial; penghapusan juga baru terjadi saat "Simpan profil" ditekan.
 

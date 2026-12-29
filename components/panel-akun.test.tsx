@@ -14,6 +14,7 @@ describe("PanelAkun", () => {
     expect(isian(h, "Username")).toContain('name="username"');
     expect(isian(h, "Password")).toContain('type="password"');
     expect(isian(h, "Password")).toContain('autoComplete="new-password"');
+    expect(h).toContain('type="button" aria-label="Tampilkan password"');
     expect(h).not.toMatch(/type="email"|>Email</);
     expect(h).toContain("Buat akun");
     expect(h).toContain("Sudah punya akun? Masuk");

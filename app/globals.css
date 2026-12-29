@@ -27,6 +27,11 @@ body {
   color: #0f172a;
 }
 
+/* Edge punya tombol mata sendiri; tanpa ini matanya jadi dua. */
+input::-ms-reveal {
+  display: none;
+}
+
 /* Layar masuk tanpa header, menu, dan chatbot; display:none juga mengeluarkannya dari urutan fokus.
    :not() karena setelah pindah halaman Next menyimpan layar ini di DOM dengan style display:none. */
 body:has([data-layar-masuk]:not([style*="none"])) [data-kerangka] {
