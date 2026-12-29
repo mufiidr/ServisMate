@@ -27,7 +27,7 @@ Teks yang dilihat pengguna SHALL memakai istilah baku di scenario berikut, dan i
 
 #### Scenario: Istilah lain
 - **WHEN** pengguna membuka Beranda, Pengaturan, atau form edit transaksi
-- **THEN** layar memakai "Status Pekerjaan", "Pasang di HP", "Stok Spare Part", dan "Sudah Dicek", bukan "Progres Pekerjaan", "Pasang di HP (PWA)", "Stok Spare Part Sisa", dan "Sudah Benar"
+- **THEN** layar memakai "Status Pekerjaan", "Pasang ServisMate", "Stok Spare Part", dan "Sudah Dicek", bukan "Progres Pekerjaan", "Pasang di HP (PWA)", "Stok Spare Part Sisa", dan "Sudah Benar"
 
 ### Requirement: Sapaan seragam
 Teks di dalam aplikasi, termasuk jawaban chatbot, SHALL menyapa pengguna dengan "kamu". Pesan WhatsApp untuk pelanggan MUST tetap memakai "Anda".

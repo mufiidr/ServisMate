@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import "@/components/prompt-pasang"; // menangkap tawaran pasang di halaman mana pun
 
 export function DaftarkanSW() {
   useEffect(() => {

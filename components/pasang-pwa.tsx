@@ -1,132 +1,58 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { Ikon } from "@/components/ikon";
+import { pasangAplikasi, useBisaPasang, useTerpasang } from "@/components/prompt-pasang";
 
-type PromptInstalasiEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
+const PANDUAN = [
+  { perangkat: "HP atau tablet Android", langkah: "Buka di Chrome, ketuk menu ⋮ di kanan atas, lalu pilih “Tambahkan ke layar utama” atau “Instal aplikasi”." },
+  { perangkat: "iPhone atau iPad", langkah: "Buka di Safari, ketuk ikon Bagikan, lalu pilih “Tambah ke Layar Utama”." },
+  { perangkat: "Laptop atau komputer", langkah: "Buka di Chrome atau Edge, lalu klik ikon instal di ujung kanan kolom alamat." },
+  { perangkat: "Mac dengan Safari", langkah: "Buka menu File, lalu pilih “Tambahkan ke Dock”." },
+];
 
-function langgananStandalone(callback: () => void) {
-  if (typeof window === "undefined") return () => {};
-  const mq = window.matchMedia("(display-mode: standalone)");
-  mq.addEventListener("change", callback);
-  return () => mq.removeEventListener("change", callback);
-}
-
-function cekStandalone(): boolean {
-  if (typeof window === "undefined") return false;
-  const nav = navigator as Navigator & { standalone?: boolean };
-  return window.matchMedia("(display-mode: standalone)").matches || Boolean(nav.standalone);
-}
-
-function cekIos(): boolean {
-  if (typeof navigator === "undefined") return false;
-  return /iphone|ipad|ipod/i.test(navigator.userAgent);
-}
-
+/** `ringkas` (Beranda): kartu hilang setelah aplikasi terpasang. */
 export function PasangPwa({ ringkas = false }: { ringkas?: boolean }) {
-  const [promptEvent, setPromptEvent] = useState<PromptInstalasiEvent | null>(null);
-  const [terpasangBaru, setTerpasangBaru] = useState(false);
-  const [bukaPanduan, setBukaPanduan] = useState(false);
+  const [buka, setBuka] = useState(false);
+  const terpasang = useTerpasang();
+  const bisaPasang = useBisaPasang();
 
-  const sudahStandalone = useSyncExternalStore(langgananStandalone, cekStandalone, () => false);
-  const isIos = useSyncExternalStore(() => () => {}, cekIos, () => false);
-
-  useEffect(() => {
-    const onBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      setPromptEvent(e as PromptInstalasiEvent);
-    };
-    const onInstalled = () => {
-      setPromptEvent(null);
-      setTerpasangBaru(true);
-    };
-    window.addEventListener("beforeinstallprompt", onBeforeInstall);
-    window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
-  }, []);
-
-  async function pasangSekarang() {
-    if (!promptEvent) {
-      setBukaPanduan((v) => !v);
-      return;
-    }
-    await promptEvent.prompt();
-    const pilihan = await promptEvent.userChoice;
-    if (pilihan.outcome === "accepted") {
-      setPromptEvent(null);
-      setTerpasangBaru(true);
-    }
-  }
-
-  if (ringkas && (sudahStandalone || terpasangBaru)) return null;
-
-  if (ringkas) {
-    return (
-      <div className="kartu flex items-center justify-between gap-3 py-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand">
-            <Ikon nama="hp" className="h-5 w-5" />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-brand">Pasang ServisMate di HP</p>
-            <p className="truncate text-xs text-slate-500">Tanpa Play Store, tampil layar penuh</p>
-          </div>
-        </div>
-        <button type="button" onClick={() => void pasangSekarang()} className="tombol-garis min-h-11 shrink-0 px-3 text-xs">
-          {promptEvent ? "Pasang" : "Panduan"}
-        </button>
-      </div>
-    );
-  }
+  if (ringkas && terpasang) return null;
 
   return (
-    <section className="kartu space-y-3" aria-label="Pasang aplikasi di HP">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-2.5">
-          <span className="pola-gelap grid h-9 w-9 shrink-0 place-items-center rounded-xl text-kuning">
-            <Ikon nama="hp" className="h-5 w-5" />
+    <section className="kartu space-y-3" aria-label="Pasang ServisMate">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 basis-44 items-center gap-2.5">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand">
+            <Ikon nama="unduh" className="h-5 w-5" />
           </span>
-          <div>
-            <h2 className="font-display text-sm font-bold text-brand">Pasang di HP</h2>
-            <p className="text-xs text-slate-500">
-              {sudahStandalone || terpasangBaru
-                ? "Aplikasi sudah berjalan dalam mode layar penuh."
-                : "Pasang langsung dari browser tanpa lewat Play Store atau App Store."}
+          <div className="min-w-0">
+            <h2 className="font-display text-sm font-bold text-brand">Pasang ServisMate</h2>
+            <p className="text-xs text-slate-600">
+              {terpasang ? "Sudah terpasang di perangkat ini." : "Di HP, tablet, atau laptop, langsung dari browser."}
             </p>
           </div>
         </div>
-        {!sudahStandalone && !terpasangBaru && (
-          <button type="button" onClick={() => void pasangSekarang()} className="tombol-aksen min-h-11 shrink-0 px-3 text-xs">
-            {promptEvent ? "Pasang di HP" : bukaPanduan ? "Tutup" : "Cara Pasang"}
-          </button>
-        )}
-      </div>
-
-      {(bukaPanduan || (!promptEvent && !sudahStandalone && !terpasangBaru)) && (
-        <div className="space-y-2 rounded-xl bg-latar p-3 text-xs text-slate-700 ring-1 ring-brand/10">
-          {isIos ? (
-            <p>
-              <strong>iPhone / iPad (Safari):</strong> Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari, lalu pilih{" "}
-              <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>.
-            </p>
-          ) : (
-            <>
-              <p>
-                <strong>Android (Chrome):</strong> Ketuk menu <strong>⋮</strong> di kanan atas, lalu pilih{" "}
-                <strong>Tambahkan ke layar utama</strong> atau <strong>Instal aplikasi</strong>.
-              </p>
-              <p className="text-slate-500">
-                <strong>iOS (Safari):</strong> Ketuk ikon Bagikan (Share) lalu pilih <strong>Add to Home Screen</strong>.
-              </p>
-            </>
+        <div className="flex shrink-0 gap-2">
+          {bisaPasang && (
+            <button type="button" onClick={() => void pasangAplikasi()} className="tombol-aksen min-h-11 px-3 text-xs">
+              Pasang
+            </button>
           )}
+          <button type="button" onClick={() => setBuka(!buka)} aria-expanded={buka} className="tombol-garis min-h-11 px-3 text-xs">
+            {buka ? "Tutup" : "Panduan"}
+          </button>
         </div>
+      </div>
+      {buka && (
+        <dl className="space-y-2 rounded-xl bg-latar p-3 text-xs text-slate-700 ring-1 ring-brand/10">
+          {PANDUAN.map((p) => (
+            <div key={p.perangkat}>
+              <dt className="font-bold">{p.perangkat}</dt>
+              <dd>{p.langkah}</dd>
+            </div>
+          ))}
+        </dl>
       )}
     </section>
   );
