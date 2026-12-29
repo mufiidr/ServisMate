@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Memberi setiap perangkat ruang data pribadi tanpa login, navigasi yang sama di semua halaman, dan aplikasi yang bisa dipasang di HP sebagai PWA.
+Memberi setiap perangkat ruang data pribadi tanpa login, navigasi yang sama di semua halaman, dan aplikasi yang bisa dipasang di HP, tablet, dan laptop sebagai PWA.
 
 ## ADDED Requirements
 
@@ -30,3 +30,11 @@ Sistem SHALL menyediakan Web App Manifest dengan nama "ServisMate", warna tema `
 #### Scenario: Offline
 - **WHEN** aplikasi yang pernah dibuka diakses lagi tanpa jaringan
 - **THEN** pengguna melihat halaman "Kamu sedang offline", bukan halaman error browser
+
+#### Scenario: Panduan pasang
+- **WHEN** pengguna menekan "Panduan" pada kartu "Pasang ServisMate" di Beranda atau Pengaturan
+- **THEN** langkah pasang untuk Android, iPhone/iPad, laptop, dan Mac tampil di kartu itu, dan tombolnya berubah menjadi "Tutup"
+
+#### Scenario: Pasang langsung
+- **WHEN** browser menawarkan pemasangan
+- **THEN** kartu juga menampilkan tombol "Pasang" yang membuka dialog pasang milik browser
