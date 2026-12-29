@@ -22,7 +22,7 @@ describe("ProfilAkun", () => {
     expect(forms[0]).toContain(">Simpan profil</button>");
     expect(forms[0]).toContain(`name="email"`);
     expect(h).toContain(">Ubah Username dan Password</button>");
-    for (const n of ["username", "password_baru", "password_lama"]) expect(h).not.toContain(`name="${n}"`);
+    for (const n of ["username", "password_lama", "password_baru", "password_konfirmasi"]) expect(h).not.toContain(`name="${n}"`);
     expect(h.split("</form>").at(-1)).toContain(">Keluar</button>");
   });
 

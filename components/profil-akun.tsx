@@ -245,14 +245,15 @@ function KartuKeamanan({ username }: { username: string }) {
           spellCheck={false}
         />
         <Isian
-          label="Password baru"
-          name="password_baru"
+          label="Password sekarang"
+          name="password_lama"
           type="password"
           maxLength={72}
-          autoComplete="new-password"
-          bantuan="Kosongkan bila tidak ingin mengganti password."
+          autoComplete="current-password"
+          bantuan="Kosongkan ketiga isian password bila tidak ingin menggantinya."
         />
-        <Isian label="Password lama" name="password_lama" type="password" maxLength={72} autoComplete="current-password" bantuan="Wajib diisi hanya bila mengganti password." />
+        <Isian label="Password baru" name="password_baru" type="password" maxLength={72} autoComplete="new-password" bantuan="Minimal 8 karakter." />
+        <Isian label="Konfirmasi password" name="password_konfirmasi" type="password" maxLength={72} autoComplete="new-password" bantuan="Ketik ulang password baru." />
         {!hasil?.ok && <Pesan hasil={hasil} />}
         <div className="flex gap-2">
           <button type="submit" disabled={sibuk} className="tombol-utama min-h-11 flex-1 px-4 text-sm disabled:opacity-60">

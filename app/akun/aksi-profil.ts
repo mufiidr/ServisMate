@@ -60,9 +60,10 @@ function bacaKeamanan(fd: FormData): { galat: string } | FormKeamanan {
   if (teks(fd, "password_baru")) {
     const p = SkemaPasswordBaru.safeParse(teks(fd, "password_baru"));
     if (!p.success) return { galat: p.error.issues[0].message };
-    if (!teks(fd, "password_lama")) return { galat: "Password lama salah." };
+    if (!teks(fd, "password_lama")) return { galat: "Password sekarang salah." };
     password = { baru: p.data, lama: teks(fd, "password_lama") };
   }
+  if (teks(fd, "password_konfirmasi") !== teks(fd, "password_baru")) return { galat: "Konfirmasi password tidak sama dengan password baru." };
   return { username: username.data, password };
 }
 
@@ -149,7 +150,7 @@ export async function ubahKeamanan(_prev: HasilProfil, fd: FormData): Promise<Ha
     if (form.password) {
       // Verifikasi password lama sebelum menulis apa pun; sesi tetap milik pengguna yang sama.
       const cek = await sesi.supabase.auth.signInWithPassword({ email: sesi.email, password: form.password.lama });
-      if (cek.error) return cek.error.code === "invalid_credentials" ? { pesan: "Password lama salah." } : GAGAL;
+      if (cek.error) return cek.error.code === "invalid_credentials" ? { pesan: "Password sekarang salah." } : GAGAL;
     }
     const gagalUsername = await simpanUsername(sesi, form.username);
     if (gagalUsername) return selesai(gagalUsername);
