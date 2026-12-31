@@ -44,6 +44,7 @@ Kode KF mengacu ke proposal teknis V4 §2.1. Prioritas mengikuti proposal §7.
 | 24 | `halaman-masuk` | — (akun) | Nilai plus | 6 | frontend-developer, backend-architect, ui-ux-designer | 🟦 |
 | 25 | `lengkapi-laporan-dan-pesan-gangguan` | KF-13, KF-14 (halaman offline), KF-17, KF-21 | Nilai plus | 6 | frontend-developer, backend-architect | 🟦 |
 | 26 | `perluas-catat-offline` | KF-14, KF-01, KF-05, KF-06, KF-18, KF-20 (saat offline) | Nilai plus | 6 | frontend-developer, backend-architect | 🟦 |
+| 27 | `perbaiki-baca-total-dan-diskon` | KF-04 | Wajib | 6 | ai-agent-engineer, qa-reality-checker | 🟦 |
 
 Change #1–#11 sedang dikerjakan bersama sebagai satu change: angun-mvp-servismate.
 

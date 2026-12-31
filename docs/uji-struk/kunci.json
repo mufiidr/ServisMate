@@ -1,0 +1,1067 @@
+[
+ {
+  "no": "01",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "toko": "Sinar Komponen",
+  "tanggal": "2026-11-20",
+  "total": 543000,
+  "barang": [
+   {
+    "nama": "Relay 12V",
+    "qty": 1,
+    "harga": 12500
+   },
+   {
+    "nama": "Mainboard TV 32in",
+    "qty": 1,
+    "harga": 475000
+   },
+   {
+    "nama": "Transistor D2499",
+    "qty": 3,
+    "harga": 18500
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "02",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "toko": "Mitra Servis Part",
+  "tanggal": "2026-09-04",
+  "total": 192500,
+  "barang": [
+   {
+    "nama": "Remote TV LG",
+    "qty": 1,
+    "harga": 35000
+   },
+   {
+    "nama": "Pasta Thermal",
+    "qty": 3,
+    "harga": 16000
+   },
+   {
+    "nama": "Fuse 5A",
+    "qty": 1,
+    "harga": 2000
+   },
+   {
+    "nama": "Kapasitor AC 35uF",
+    "qty": 1,
+    "harga": 42500
+   },
+   {
+    "nama": "IC Power STR-W6252",
+    "qty": 1,
+    "harga": 65000
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "03",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "toko": "Sinar Komponen",
+  "tanggal": "2026-09-12",
+  "total": 175500,
+  "barang": [
+   {
+    "nama": "IC Power STR-W6252",
+    "qty": 1,
+    "harga": 65000
+   },
+   {
+    "nama": "Pasta Thermal",
+    "qty": 2,
+    "harga": 16000
+   },
+   {
+    "nama": "Resistor 10K 1/4W",
+    "qty": 1,
+    "harga": 500
+   },
+   {
+    "nama": "Freon R134a",
+    "qty": 1,
+    "harga": 78000
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "04",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "toko": "Mitra Servis Part",
+  "tanggal": "2026-11-23",
+  "total": 710500,
+  "barang": [
+   {
+    "nama": "Timah Solder 0.8mm",
+    "qty": 2,
+    "harga": 20000
+   },
+   {
+    "nama": "Resistor 10K 1/4W",
+    "qty": 1,
+    "harga": 500
+   },
+   {
+    "nama": "Mainboard TV 32in",
+    "qty": 1,
+    "harga": 475000
+   },
+   {
+    "nama": "Flexible Charger",
+    "qty": 5,
+    "harga": 27500
+   },
+   {
+    "nama": "Relay 12V",
+    "qty": 5,
+    "harga": 12500
+   }
+  ],
+  "diskon": 5000,
+  "ongkir": 0
+ },
+ {
+  "no": "05",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "toko": "Toko Contoh Elektronik",
+  "tanggal": "2026-11-19",
+  "total": 142750,
+  "barang": [
+   {
+    "nama": "Dioda IN4007",
+    "qty": 1,
+    "harga": 750
+   },
+   {
+    "nama": "Fuse 5A",
+    "qty": 2,
+    "harga": 2000
+   },
+   {
+    "nama": "Backlight TV 32in",
+    "qty": 1,
+    "harga": 138000
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "06",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "toko": "Dunia Kapasitor",
+  "tanggal": "2026-11-17",
+  "total": 153000,
+  "barang": [
+   {
+    "nama": "Backlight TV 32in",
+    "qty": 1,
+    "harga": 138000
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 15000
+ },
+ {
+  "no": "07",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "toko": "Dunia Kapasitor",
+  "tanggal": "2026-07-26",
+  "total": 280500,
+  "barang": [
+   {
+    "nama": "Relay 12V",
+    "qty": 3,
+    "harga": 12500
+   },
+   {
+    "nama": "Thermostat Kulkas",
+    "qty": 1,
+    "harga": 57000
+   },
+   {
+    "nama": "Backlight TV 32in",
+    "qty": 1,
+    "harga": 138000
+   },
+   {
+    "nama": "Pasta Thermal",
+    "qty": 3,
+    "harga": 16000
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "08",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "toko": "Prima Sparepart HP",
+  "tanggal": "2026-12-17",
+  "total": 202500,
+  "barang": [
+   {
+    "nama": "LCD Redmi Note 10",
+    "qty": 1,
+    "harga": 185000
+   },
+   {
+    "nama": "Kapasitor 1000uF 25V",
+    "qty": 5,
+    "harga": 3500
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "09",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "toko": "Sinar Komponen",
+  "tanggal": "2026-12-21",
+  "total": 544500,
+  "barang": [
+   {
+    "nama": "Backlight TV 32in",
+    "qty": 1,
+    "harga": 138000
+   },
+   {
+    "nama": "Pasta Thermal",
+    "qty": 10,
+    "harga": 16000
+   },
+   {
+    "nama": "LCD Redmi Note 10",
+    "qty": 1,
+    "harga": 185000
+   },
+   {
+    "nama": "Kipas 12V DC",
+    "qty": 1,
+    "harga": 24000
+   },
+   {
+    "nama": "Kapasitor AC 35uF",
+    "qty": 1,
+    "harga": 42500
+   }
+  ],
+  "diskon": 5000,
+  "ongkir": 0
+ },
+ {
+  "no": "10",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "toko": "Dunia Kapasitor",
+  "tanggal": "2026-09-07",
+  "total": 244000,
+  "barang": [
+   {
+    "nama": "Thermostat Kulkas",
+    "qty": 1,
+    "harga": 57000
+   },
+   {
+    "nama": "Remote TV LG",
+    "qty": 1,
+    "harga": 35000
+   },
+   {
+    "nama": "Kabel AWG 18 (m)",
+    "qty": 10,
+    "harga": 6500
+   },
+   {
+    "nama": "Flexible Charger",
+    "qty": 2,
+    "harga": 27500
+   },
+   {
+    "nama": "Pasta Thermal",
+    "qty": 2,
+    "harga": 16000
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "11",
+  "kelompok": "cetak sulit",
+  "kondisi": "pudar",
+  "toko": "Pusat IC Nusantara",
+  "tanggal": "2026-11-21",
+  "total": 3500,
+  "barang": [
+   {
+    "nama": "Kapasitor 1000uF 25V",
+    "qty": 1,
+    "harga": 3500
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "12",
+  "kelompok": "cetak sulit",
+  "kondisi": "pudar berat",
+  "toko": "Dunia Kapasitor",
+  "tanggal": "2026-10-25",
+  "total": 644250,
+  "barang": [
+   {
+    "nama": "Pasta Thermal",
+    "qty": 2,
+    "harga": 16000
+   },
+   {
+    "nama": "Dioda IN4007",
+    "qty": 3,
+    "harga": 750
+   },
+   {
+    "nama": "Freon R134a",
+    "qty": 1,
+    "harga": 78000
+   },
+   {
+    "nama": "Thermostat Kulkas",
+    "qty": 1,
+    "harga": 57000
+   },
+   {
+    "nama": "Mainboard TV 32in",
+    "qty": 1,
+    "harga": 475000
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "13",
+  "kelompok": "cetak sulit",
+  "kondisi": "buram",
+  "toko": "Mitra Servis Part",
+  "tanggal": "2026-10-09",
+  "total": 222500,
+  "barang": [
+   {
+    "nama": "Kapasitor 1000uF 25V",
+    "qty": 2,
+    "harga": 3500
+   },
+   {
+    "nama": "Flexible Charger",
+    "qty": 5,
+    "harga": 27500
+   },
+   {
+    "nama": "Resistor 10K 1/4W",
+    "qty": 5,
+    "harga": 500
+   },
+   {
+    "nama": "Fuse 5A",
+    "qty": 10,
+    "harga": 2000
+   },
+   {
+    "nama": "Transistor D2499",
+    "qty": 3,
+    "harga": 18500
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "14",
+  "kelompok": "cetak sulit",
+  "kondisi": "buram berat",
+  "toko": "Maju Sparepart",
+  "tanggal": "2026-12-07",
+  "total": 563000,
+  "barang": [
+   {
+    "nama": "Pasta Thermal",
+    "qty": 1,
+    "harga": 16000
+   },
+   {
+    "nama": "Timah Solder 0.8mm",
+    "qty": 1,
+    "harga": 20000
+   },
+   {
+    "nama": "Thermostat Kulkas",
+    "qty": 1,
+    "harga": 57000
+   },
+   {
+    "nama": "Mainboard TV 32in",
+    "qty": 1,
+    "harga": 475000
+   }
+  ],
+  "diskon": 5000,
+  "ongkir": 0
+ },
+ {
+  "no": "15",
+  "kelompok": "cetak sulit",
+  "kondisi": "miring",
+  "toko": "Maju Sparepart",
+  "tanggal": "2026-07-27",
+  "total": 606000,
+  "barang": [
+   {
+    "nama": "IC Power STR-W6252",
+    "qty": 1,
+    "harga": 65000
+   },
+   {
+    "nama": "Timah Solder 0.8mm",
+    "qty": 3,
+    "harga": 20000
+   },
+   {
+    "nama": "Mainboard TV 32in",
+    "qty": 1,
+    "harga": 475000
+   },
+   {
+    "nama": "Fuse 5A",
+    "qty": 3,
+    "harga": 2000
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "16",
+  "kelompok": "cetak sulit",
+  "kondisi": "perspektif",
+  "toko": "Prima Sparepart HP",
+  "tanggal": "2026-11-02",
+  "total": 113000,
+  "barang": [
+   {
+    "nama": "Kapasitor AC 35uF",
+    "qty": 1,
+    "harga": 42500
+   },
+   {
+    "nama": "Transistor D2499",
+    "qty": 3,
+    "harga": 18500
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 15000
+ },
+ {
+  "no": "17",
+  "kelompok": "cetak sulit",
+  "kondisi": "gelap",
+  "toko": "Pusat IC Nusantara",
+  "tanggal": "2026-11-19",
+  "total": 252500,
+  "barang": [
+   {
+    "nama": "LCD Redmi Note 10",
+    "qty": 1,
+    "harga": 185000
+   },
+   {
+    "nama": "IC Power STR-W6252",
+    "qty": 1,
+    "harga": 65000
+   },
+   {
+    "nama": "Resistor 10K 1/4W",
+    "qty": 5,
+    "harga": 500
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "18",
+  "kelompok": "cetak sulit",
+  "kondisi": "bayangan",
+  "toko": "Dunia Kapasitor",
+  "tanggal": "2026-11-16",
+  "total": 77500,
+  "barang": [
+   {
+    "nama": "Remote TV LG",
+    "qty": 1,
+    "harga": 35000
+   },
+   {
+    "nama": "Kapasitor AC 35uF",
+    "qty": 1,
+    "harga": 42500
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "19",
+  "kelompok": "cetak sulit",
+  "kondisi": "kusut",
+  "toko": "Maju Sparepart",
+  "tanggal": "2026-09-19",
+  "total": 715500,
+  "barang": [
+   {
+    "nama": "Relay 12V",
+    "qty": 1,
+    "harga": 12500
+   },
+   {
+    "nama": "Flexible Charger",
+    "qty": 10,
+    "harga": 27500
+   },
+   {
+    "nama": "Timah Solder 0.8mm",
+    "qty": 10,
+    "harga": 20000
+   },
+   {
+    "nama": "Backlight TV 32in",
+    "qty": 1,
+    "harga": 138000
+   },
+   {
+    "nama": "Baterai Samsung A12",
+    "qty": 1,
+    "harga": 95000
+   }
+  ],
+  "diskon": 5000,
+  "ongkir": 0
+ },
+ {
+  "no": "20",
+  "kelompok": "cetak sulit",
+  "kondisi": "buram dan gelap",
+  "toko": "Mitra Servis Part",
+  "tanggal": "2026-07-01",
+  "total": 103000,
+  "barang": [
+   {
+    "nama": "Relay 12V",
+    "qty": 2,
+    "harga": 12500
+   },
+   {
+    "nama": "Freon R134a",
+    "qty": 1,
+    "harga": 78000
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "21",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Segoe Print",
+  "toko": "Mitra Servis Part",
+  "tanggal": "2026-12-12",
+  "total": 35000,
+  "barang": [
+   {
+    "nama": "Kapasitor 1000uF 25V",
+    "qty": 10,
+    "harga": 3500
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "22",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Ink Free + buram",
+  "toko": "Cahaya Elektronika",
+  "tanggal": "2026-10-17",
+  "total": 65000,
+  "barang": [
+   {
+    "nama": "IC Power STR-W6252",
+    "qty": 1,
+    "harga": 65000
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "23",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Segoe Script + miring",
+  "toko": "Cahaya Elektronika",
+  "tanggal": "2026-08-20",
+  "total": 60500,
+  "barang": [
+   {
+    "nama": "Fuse 5A",
+    "qty": 2,
+    "harga": 2000
+   },
+   {
+    "nama": "Resistor 10K 1/4W",
+    "qty": 2,
+    "harga": 500
+   },
+   {
+    "nama": "Transistor D2499",
+    "qty": 3,
+    "harga": 18500
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "24",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Segoe Print",
+  "toko": "Maju Sparepart",
+  "tanggal": "2026-07-23",
+  "total": 259000,
+  "barang": [
+   {
+    "nama": "Relay 12V",
+    "qty": 3,
+    "harga": 12500
+   },
+   {
+    "nama": "Freon R134a",
+    "qty": 1,
+    "harga": 78000
+   },
+   {
+    "nama": "Backlight TV 32in",
+    "qty": 1,
+    "harga": 138000
+   },
+   {
+    "nama": "Resistor 10K 1/4W",
+    "qty": 1,
+    "harga": 500
+   },
+   {
+    "nama": "Fuse 5A",
+    "qty": 5,
+    "harga": 2000
+   }
+  ],
+  "diskon": 5000,
+  "ongkir": 0
+ },
+ {
+  "no": "25",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Ink Free + gelap",
+  "toko": "Toko Contoh Elektronik",
+  "tanggal": "2026-07-18",
+  "total": 112500,
+  "barang": [
+   {
+    "nama": "Baterai Samsung A12",
+    "qty": 1,
+    "harga": 95000
+   },
+   {
+    "nama": "Kapasitor 1000uF 25V",
+    "qty": 5,
+    "harga": 3500
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "26",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Segoe Script",
+  "toko": "Dunia Kapasitor",
+  "tanggal": "2026-11-21",
+  "total": 96000,
+  "barang": [
+   {
+    "nama": "Pasta Thermal",
+    "qty": 1,
+    "harga": 16000
+   },
+   {
+    "nama": "IC Power STR-W6252",
+    "qty": 1,
+    "harga": 65000
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 15000
+ },
+ {
+  "no": "27",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Segoe Print + miring",
+  "toko": "Berkah Teknik",
+  "tanggal": "2026-07-14",
+  "total": 404500,
+  "barang": [
+   {
+    "nama": "LCD Redmi Note 10",
+    "qty": 1,
+    "harga": 185000
+   },
+   {
+    "nama": "Baterai Samsung A12",
+    "qty": 1,
+    "harga": 95000
+   },
+   {
+    "nama": "Kipas 12V DC",
+    "qty": 2,
+    "harga": 24000
+   },
+   {
+    "nama": "Kabel AWG 18 (m)",
+    "qty": 3,
+    "harga": 6500
+   },
+   {
+    "nama": "Thermostat Kulkas",
+    "qty": 1,
+    "harga": 57000
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "28",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Ink Free + buram",
+  "toko": "Mitra Servis Part",
+  "tanggal": "2026-10-15",
+  "total": 570750,
+  "barang": [
+   {
+    "nama": "Baterai Samsung A12",
+    "qty": 1,
+    "harga": 95000
+   },
+   {
+    "nama": "Dioda IN4007",
+    "qty": 1,
+    "harga": 750
+   },
+   {
+    "nama": "Mainboard TV 32in",
+    "qty": 1,
+    "harga": 475000
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "29",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Segoe Script",
+  "toko": "Mitra Servis Part",
+  "tanggal": "2026-07-15",
+  "total": 97000,
+  "barang": [
+   {
+    "nama": "Fuse 5A",
+    "qty": 3,
+    "harga": 2000
+   },
+   {
+    "nama": "Baterai Samsung A12",
+    "qty": 1,
+    "harga": 95000
+   },
+   {
+    "nama": "Resistor 10K 1/4W",
+    "qty": 2,
+    "harga": 500
+   }
+  ],
+  "diskon": 5000,
+  "ongkir": 0
+ },
+ {
+  "no": "30",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Segoe Print + pudar",
+  "toko": "Sinar Komponen",
+  "tanggal": "2026-10-03",
+  "total": 107500,
+  "barang": [
+   {
+    "nama": "Kapasitor AC 35uF",
+    "qty": 1,
+    "harga": 42500
+   },
+   {
+    "nama": "IC Power STR-W6252",
+    "qty": 1,
+    "harga": 65000
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "31",
+  "kelompok": "struk baru",
+  "kondisi": "diskon dan tunai",
+  "toko": "Toko Uji Komponen",
+  "tanggal": "2026-10-05",
+  "total": 21600,
+  "barang": [
+   {
+    "nama": "Kapasitor 470uF",
+    "qty": 4,
+    "harga": 3000
+   },
+   {
+    "nama": "IC Regulator 7805",
+    "qty": 2,
+    "harga": 6000
+   }
+  ],
+  "diskon": 2400,
+  "ongkir": 0
+ },
+ {
+  "no": "32",
+  "kelompok": "struk baru",
+  "kondisi": "diskon, ongkir, transfer",
+  "toko": "Sumber Part Contoh",
+  "tanggal": "2026-11-11",
+  "total": 195000,
+  "barang": [
+   {
+    "nama": "LCD Oppo A15",
+    "qty": 1,
+    "harga": 165000
+   },
+   {
+    "nama": "Lem LCD B7000",
+    "qty": 2,
+    "harga": 14000
+   }
+  ],
+  "diskon": 10000,
+  "ongkir": 12000
+ },
+ {
+  "no": "33",
+  "kelompok": "struk baru",
+  "kondisi": "potongan member",
+  "toko": "Gudang IC Contoh",
+  "tanggal": "2026-12-20",
+  "total": 735000,
+  "barang": [
+   {
+    "nama": "Kompresor AC 1/2PK",
+    "qty": 1,
+    "harga": 625000
+   },
+   {
+    "nama": "Pipa Tembaga (m)",
+    "qty": 3,
+    "harga": 45000
+   }
+  ],
+  "diskon": 25000,
+  "ongkir": 0
+ },
+ {
+  "no": "34",
+  "kelompok": "struk baru",
+  "kondisi": "PPN ditambahkan",
+  "toko": "Elektro Uji Mandiri",
+  "tanggal": "2026-12-08",
+  "total": 444000,
+  "barang": [
+   {
+    "nama": "Modul Inverter AC",
+    "qty": 1,
+    "harga": 350000
+   },
+   {
+    "nama": "Sensor Suhu",
+    "qty": 2,
+    "harga": 25000
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 44000
+ },
+ {
+  "no": "35",
+  "kelompok": "struk baru",
+  "kondisi": "PPN sudah termasuk",
+  "toko": "Mitra Uji Teknik",
+  "tanggal": "2026-09-17",
+  "total": 99900,
+  "barang": [
+   {
+    "nama": "Kabel NYM (m)",
+    "qty": 5,
+    "harga": 11100
+   },
+   {
+    "nama": "Stop Kontak",
+    "qty": 2,
+    "harga": 22200
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "36",
+  "kelompok": "struk baru",
+  "kondisi": "diskon sudah di harga barang",
+  "toko": "Pasar Part Contoh",
+  "tanggal": "2026-12-02",
+  "total": 57000,
+  "barang": [
+   {
+    "nama": "Speaker HP",
+    "qty": 2,
+    "harga": 18000
+   },
+   {
+    "nama": "Mic HP",
+    "qty": 3,
+    "harga": 7000
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "37",
+  "kelompok": "struk baru",
+  "kondisi": "voucher dan biaya layanan",
+  "toko": "Lapak Uji Sparepart",
+  "tanggal": "2026-10-25",
+  "total": 124000,
+  "barang": [
+   {
+    "nama": "Baterai Vivo Y12",
+    "qty": 1,
+    "harga": 88000
+   },
+   {
+    "nama": "Obeng Set Mini",
+    "qty": 1,
+    "harga": 32000
+   }
+  ],
+  "diskon": 15000,
+  "ongkir": 19000
+ },
+ {
+  "no": "38",
+  "kelompok": "struk baru",
+  "kondisi": "tulisan tangan, bayar dan kembali",
+  "toko": "Toko Contoh Jaya",
+  "tanggal": "2026-11-14",
+  "total": 84000,
+  "barang": [
+   {
+    "nama": "Dinamo Kipas",
+    "qty": 1,
+    "harga": 68000
+   },
+   {
+    "nama": "Kapasitor 2uF",
+    "qty": 2,
+    "harga": 8000
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "39",
+  "kelompok": "struk baru",
+  "kondisi": "perspektif, ongkir, tunai",
+  "toko": "Agen Uji Elektronik",
+  "tanggal": "2026-10-09",
+  "total": 90000,
+  "barang": [
+   {
+    "nama": "Filter Kulkas",
+    "qty": 1,
+    "harga": 54000
+   },
+   {
+    "nama": "Lampu Kulkas",
+    "qty": 2,
+    "harga": 13500
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 9000
+ },
+ {
+  "no": "40",
+  "kelompok": "struk baru",
+  "kondisi": "tulisan tangan, diskon, buram",
+  "toko": "Bengkel Part Uji",
+  "tanggal": "2026-11-30",
+  "total": 230000,
+  "barang": [
+   {
+    "nama": "PCB Mesin Cuci",
+    "qty": 1,
+    "harga": 210000
+   },
+   {
+    "nama": "Seal Karet",
+    "qty": 2,
+    "harga": 17000
+   }
+  ],
+  "diskon": 14000,
+  "ongkir": 0
+ }
+]

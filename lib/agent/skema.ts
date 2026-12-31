@@ -19,7 +19,9 @@ export const HasilBacaStruk = z.object({
       is_uncertain: z.boolean().describe("true jika angka/nama item buram atau ditebak"),
     }),
   ),
-  total_amount: rupiahBulat,
+  diskon: rupiahBulat.default(0).describe("Jumlah potongan harga yang tertulis dan belum dikurangkan dari subtotal item, ditulis positif; 0 jika tidak ada"),
+  biaya_lain: rupiahBulat.default(0).describe("Jumlah biaya di luar barang yang menambah total: ongkir, pajak, layanan; 0 jika tidak ada"),
+  total_amount: rupiahBulat.describe("Jumlah yang harus dibayar, bukan subtotal, uang tunai, atau kembalian"),
   confidence: z.number().min(0).max(1),
 });
 export type HasilBacaStruk = z.infer<typeof HasilBacaStruk>;

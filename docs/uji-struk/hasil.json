@@ -1,0 +1,1508 @@
+[
+ {
+  "no": "01",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "kunciTotal": 543000,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 12500,
+     "item_name": "Relay 12V",
+     "unit_price": 12500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 475000,
+     "item_name": "Mainboard TV 32in",
+     "unit_price": 475000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 3,
+     "subtotal": 55500,
+     "item_name": "Transistor D2499",
+     "unit_price": 18500,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 0.99,
+   "total_amount": 543000,
+   "merchant_name": "SINAR KOMPONEN",
+   "transaction_date": "2026-11-20"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 36827
+ },
+ {
+  "no": "02",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "kunciTotal": 192500,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 35000,
+     "item_name": "Remote TV LG",
+     "unit_price": 35000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Bahan Habis Pakai",
+     "quantity": 3,
+     "subtotal": 48000,
+     "item_name": "Pasta Thermal",
+     "unit_price": 16000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 2000,
+     "item_name": "Fuse 5A",
+     "unit_price": 2000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 42500,
+     "item_name": "Kapasitor AC 35uF",
+     "unit_price": 42500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 65000,
+     "item_name": "IC Power STR-W6252",
+     "unit_price": 65000,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 192500,
+   "merchant_name": "MITRA SERVIS PART",
+   "transaction_date": "2026-09-04"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 29343
+ },
+ {
+  "no": "03",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "kunciTotal": 175500,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 65000,
+     "item_name": "IC Power STR-W6252",
+     "unit_price": 65000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Bahan Habis Pakai",
+     "quantity": 2,
+     "subtotal": 32000,
+     "item_name": "Pasta Thermal",
+     "unit_price": 16000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 500,
+     "item_name": "Resistor 10K 1/4W",
+     "unit_price": 500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 78000,
+     "item_name": "Freon R134a",
+     "unit_price": 78000,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 175500,
+   "merchant_name": "SINAR KOMPONEN",
+   "transaction_date": "2026-09-12"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 12223
+ },
+ {
+  "no": "04",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "kunciTotal": 710500,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Bahan Habis Pakai",
+     "quantity": 2,
+     "subtotal": 40000,
+     "item_name": "Timah Solder 0.8mm",
+     "unit_price": 20000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 500,
+     "item_name": "Resistor 10K 1/4W",
+     "unit_price": 500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 475000,
+     "item_name": "Mainboard TV 32in",
+     "unit_price": 475000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 5,
+     "subtotal": 137500,
+     "item_name": "Flexible Charger",
+     "unit_price": 27500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 5,
+     "subtotal": 62500,
+     "item_name": "Relay 12V",
+     "unit_price": 12500,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 710500,
+   "merchant_name": "MITRA SERVIS PART",
+   "transaction_date": "2026-11-23"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": true,
+  "status": "bertanya",
+  "ms": 17418
+ },
+ {
+  "no": "05",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "kunciTotal": 142750,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 750,
+     "item_name": "Dioda IN4007",
+     "unit_price": 750,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 2,
+     "subtotal": 4000,
+     "item_name": "Fuse 5A",
+     "unit_price": 2000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 138000,
+     "item_name": "Backlight TV 32in",
+     "unit_price": 138000,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 142750,
+   "merchant_name": "TOKO CONTOH ELEKTRONIK",
+   "transaction_date": "2026-11-19"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 31253
+ },
+ {
+  "no": "06",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "kunciTotal": 153000,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 138000,
+     "item_name": "Backlight TV 32in",
+     "unit_price": 138000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Transport ke Lokasi",
+     "quantity": 1,
+     "subtotal": 15000,
+     "item_name": "ONGKIR",
+     "unit_price": 15000,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 153000,
+   "merchant_name": "DUNIA KAPASITOR",
+   "transaction_date": "2026-11-17"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 38451
+ },
+ {
+  "no": "07",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "kunciTotal": 280500,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 3,
+     "subtotal": 37500,
+     "item_name": "Relay 12V",
+     "unit_price": 12500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 57000,
+     "item_name": "Thermostat Kulkas",
+     "unit_price": 57000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 138000,
+     "item_name": "Backlight TV 32in",
+     "unit_price": 138000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Bahan Habis Pakai",
+     "quantity": 3,
+     "subtotal": 48000,
+     "item_name": "Pasta Thermal",
+     "unit_price": 16000,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 280500,
+   "merchant_name": "DUNIA KAPASITOR",
+   "transaction_date": "2026-07-26"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 21397
+ },
+ {
+  "no": "08",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "kunciTotal": 202500,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 185000,
+     "item_name": "LCD Redmi Note 10",
+     "unit_price": 185000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 5,
+     "subtotal": 17500,
+     "item_name": "Kapasitor 1000uF 25V",
+     "unit_price": 3500,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 202500,
+   "merchant_name": "PRIMA SPAREPART HP",
+   "transaction_date": "2026-12-17"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 42141
+ },
+ {
+  "no": "09",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "kunciTotal": 544500,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 138000,
+     "item_name": "Backlight TV 32in",
+     "unit_price": 138000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Bahan Habis Pakai",
+     "quantity": 10,
+     "subtotal": 160000,
+     "item_name": "Pasta Thermal",
+     "unit_price": 16000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 185000,
+     "item_name": "LCD Redmi Note 10",
+     "unit_price": 185000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 24000,
+     "item_name": "Kipas 12V DC",
+     "unit_price": 24000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 42500,
+     "item_name": "Kapasitor AC 35uF",
+     "unit_price": 42500,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 544500,
+   "merchant_name": "SINAR KOMPONEN",
+   "transaction_date": "2026-12-21"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": true,
+  "status": "bertanya",
+  "ms": 17668
+ },
+ {
+  "no": "10",
+  "kelompok": "cetak jelas",
+  "kondisi": "jelas",
+  "kunciTotal": 244000,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 57000,
+     "item_name": "Thermostat Kulkas",
+     "unit_price": 57000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 35000,
+     "item_name": "Remote TV LG",
+     "unit_price": 35000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Bahan Habis Pakai",
+     "quantity": 10,
+     "subtotal": 65000,
+     "item_name": "Kabel AWG 18 (m)",
+     "unit_price": 6500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 2,
+     "subtotal": 55000,
+     "item_name": "Flexible Charger",
+     "unit_price": 27500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Bahan Habis Pakai",
+     "quantity": 2,
+     "subtotal": 32000,
+     "item_name": "Pasta Thermal",
+     "unit_price": 16000,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 244000,
+   "merchant_name": "DUNIA KAPASITOR",
+   "transaction_date": "2026-09-07"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 29403
+ },
+ {
+  "no": "11",
+  "kelompok": "cetak sulit",
+  "kondisi": "pudar",
+  "kunciTotal": 3500,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 3500,
+     "item_name": "Kapasitor 1000uF 25V",
+     "unit_price": 3500,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 3500,
+   "merchant_name": "PUSAT IC NUSANTARA",
+   "transaction_date": "2026-11-21"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 11786
+ },
+ {
+  "no": "12",
+  "kelompok": "cetak sulit",
+  "kondisi": "pudar berat",
+  "kunciTotal": 644250,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Bahan Habis Pakai",
+     "quantity": 2,
+     "subtotal": 32000,
+     "item_name": "Pasta Thermal",
+     "unit_price": 16000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 3,
+     "subtotal": 2250,
+     "item_name": "Dioda IN4007",
+     "unit_price": 750,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 78000,
+     "item_name": "Freon R134a",
+     "unit_price": 78000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 57000,
+     "item_name": "Thermostat Kulkas",
+     "unit_price": 57000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 475000,
+     "item_name": "Mainboard TV 32in",
+     "unit_price": 475000,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 644250,
+   "merchant_name": "DUNIA KAPASITOR",
+   "transaction_date": "2026-10-25"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 25612
+ },
+ {
+  "no": "13",
+  "kelompok": "cetak sulit",
+  "kondisi": "buram",
+  "kunciTotal": 222500,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 2,
+     "subtotal": 7000,
+     "item_name": "Kapasitor 1000uF 25V",
+     "unit_price": 3500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 5,
+     "subtotal": 137500,
+     "item_name": "Flexible Charger",
+     "unit_price": 27500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 5,
+     "subtotal": 2500,
+     "item_name": "Resistor 10K 1/4W",
+     "unit_price": 500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 10,
+     "subtotal": 20000,
+     "item_name": "Fuse 5A",
+     "unit_price": 2000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 3,
+     "subtotal": 55500,
+     "item_name": "Transistor D2499",
+     "unit_price": 18500,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 222500,
+   "merchant_name": "MITRA SERVIS PART",
+   "transaction_date": "2026-10-09"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 21907
+ },
+ {
+  "no": "14",
+  "kelompok": "cetak sulit",
+  "kondisi": "buram berat",
+  "kunciTotal": 563000,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Bahan Habis Pakai",
+     "quantity": 1,
+     "subtotal": 16000,
+     "item_name": "Pasta Thermal",
+     "unit_price": 16000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Bahan Habis Pakai",
+     "quantity": 1,
+     "subtotal": 20000,
+     "item_name": "Timah Solder 0.8mm",
+     "unit_price": 20000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 57000,
+     "item_name": "Thermostat Kulkas",
+     "unit_price": 57000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 475000,
+     "item_name": "Mainboard TV 32in",
+     "unit_price": 475000,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 563000,
+   "merchant_name": "MAJU SPAREPART",
+   "transaction_date": "2026-12-07"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": true,
+  "status": "bertanya",
+  "ms": 30543
+ },
+ {
+  "no": "15",
+  "kelompok": "cetak sulit",
+  "kondisi": "miring",
+  "kunciTotal": 606000,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 65000,
+     "item_name": "IC Power STR-W6252",
+     "unit_price": 65000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Bahan Habis Pakai",
+     "quantity": 3,
+     "subtotal": 60000,
+     "item_name": "Timah Solder 0.8mm",
+     "unit_price": 20000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 475000,
+     "item_name": "Mainboard TV 32in",
+     "unit_price": 475000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 3,
+     "subtotal": 6000,
+     "item_name": "Fuse 5A",
+     "unit_price": 2000,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 606000,
+   "merchant_name": "MAJU SPAREPART",
+   "transaction_date": "2026-07-27"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 23305
+ },
+ {
+  "no": "16",
+  "kelompok": "cetak sulit",
+  "kondisi": "perspektif",
+  "kunciTotal": 113000,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 42500,
+     "item_name": "Kapasitor AC 35uF",
+     "unit_price": 42500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 3,
+     "subtotal": 55500,
+     "item_name": "Transistor D2499",
+     "unit_price": 18500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Transport ke Lokasi",
+     "quantity": 1,
+     "subtotal": 15000,
+     "item_name": "ONGKIR",
+     "unit_price": 15000,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 150000,
+   "merchant_name": "PRIMA SPAREPART HP",
+   "transaction_date": "2026-11-02"
+  },
+  "total": false,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": true,
+  "status": "bertanya",
+  "ms": 14115
+ },
+ {
+  "no": "17",
+  "kelompok": "cetak sulit",
+  "kondisi": "gelap",
+  "kunciTotal": 252500,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 185000,
+     "item_name": "LCD Redmi Note 10",
+     "unit_price": 185000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 65000,
+     "item_name": "IC Power STR-W6252",
+     "unit_price": 65000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 5,
+     "subtotal": 2500,
+     "item_name": "Resistor 10K 1/4W",
+     "unit_price": 500,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 252500,
+   "merchant_name": "PUSAT IC NUSANTARA",
+   "transaction_date": "2026-11-19"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 26001
+ },
+ {
+  "no": "18",
+  "kelompok": "cetak sulit",
+  "kondisi": "bayangan",
+  "kunciTotal": 77500,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 35000,
+     "item_name": "Remote TV LG",
+     "unit_price": 35000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 42500,
+     "item_name": "Kapasitor AC 35uF",
+     "unit_price": 42500,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 0.98,
+   "total_amount": 77500,
+   "merchant_name": "DUNIA KAPASITOR",
+   "transaction_date": "2026-11-16"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 44547
+ },
+ {
+  "no": "19",
+  "kelompok": "cetak sulit",
+  "kondisi": "kusut",
+  "kunciTotal": 715500,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 12500,
+     "item_name": "Relay 12V",
+     "unit_price": 12500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 10,
+     "subtotal": 275000,
+     "item_name": "Flexible Charger",
+     "unit_price": 27500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Bahan Habis Pakai",
+     "quantity": 10,
+     "subtotal": 200000,
+     "item_name": "Timah Solder 0.8mm",
+     "unit_price": 20000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 138000,
+     "item_name": "Backlight TV 32in",
+     "unit_price": 138000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 95000,
+     "item_name": "Baterai Samsung A12",
+     "unit_price": 95000,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 715500,
+   "merchant_name": "MAJU SPAREPART",
+   "transaction_date": "2026-09-19"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": true,
+  "status": "bertanya",
+  "ms": 16125
+ },
+ {
+  "no": "20",
+  "kelompok": "cetak sulit",
+  "kondisi": "buram dan gelap",
+  "kunciTotal": 103000,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 2,
+     "subtotal": 25000,
+     "item_name": "Relay 12V",
+     "unit_price": 12500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Bahan Habis Pakai",
+     "quantity": 1,
+     "subtotal": 78000,
+     "item_name": "Freon R134a",
+     "unit_price": 78000,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 0.99,
+   "total_amount": 103000,
+   "merchant_name": "MITRA SERVIS PART",
+   "transaction_date": "2026-07-01"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 15746
+ },
+ {
+  "no": "21",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Segoe Print",
+  "kunciTotal": 35000,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 10,
+     "subtotal": 35000,
+     "item_name": "Kapasitor 1000uF 25V",
+     "unit_price": 3500,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 35000,
+   "merchant_name": "Mitra Servis Part",
+   "transaction_date": "2026-12-12"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 11676
+ },
+ {
+  "no": "22",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Ink Free + buram",
+  "kunciTotal": 65000,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 65000,
+     "item_name": "IC Power STR-W6252",
+     "unit_price": 65000,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 65000,
+   "merchant_name": "Cahaya Elektronika",
+   "transaction_date": "2026-10-17"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 18907
+ },
+ {
+  "no": "23",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Segoe Script + miring",
+  "kunciTotal": 60500,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 2,
+     "subtotal": 4000,
+     "item_name": "Fuse 5A",
+     "unit_price": 2000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 2,
+     "subtotal": 1000,
+     "item_name": "Resistor 10K 1/4W",
+     "unit_price": 500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 3,
+     "subtotal": 55500,
+     "item_name": "Transistor D2499",
+     "unit_price": 18500,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 60500,
+   "merchant_name": "Cahaya Elektronika",
+   "transaction_date": "2026-08-20"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 28247
+ },
+ {
+  "no": "24",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Segoe Print",
+  "kunciTotal": 259000,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 3,
+     "subtotal": 37500,
+     "item_name": "Relay 12V",
+     "unit_price": 12500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Bahan Habis Pakai",
+     "quantity": 1,
+     "subtotal": 78000,
+     "item_name": "Freon R134a",
+     "unit_price": 78000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 138000,
+     "item_name": "Backlight TV 32in",
+     "unit_price": 138000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 500,
+     "item_name": "Resistor 10K 1/4W",
+     "unit_price": 500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 5,
+     "subtotal": 10000,
+     "item_name": "Fuse 5A",
+     "unit_price": 2000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Operasional",
+     "quantity": 1,
+     "subtotal": 5000,
+     "item_name": "Diskon",
+     "unit_price": 0,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 259000,
+   "merchant_name": "Maju Sparepart",
+   "transaction_date": "2026-07-23"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": true,
+  "status": "bertanya",
+  "ms": 20775
+ },
+ {
+  "no": "25",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Ink Free + gelap",
+  "kunciTotal": 112500,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 95000,
+     "item_name": "Baterai Samsung A12",
+     "unit_price": 95000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 5,
+     "subtotal": 17500,
+     "item_name": "Kapasitor 1000uF 25V",
+     "unit_price": 3500,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 112500,
+   "merchant_name": "Toko Contoh Elektronik",
+   "transaction_date": "2026-07-18"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 17988
+ },
+ {
+  "no": "26",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Segoe Script",
+  "kunciTotal": 96000,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Bahan Habis Pakai",
+     "quantity": 1,
+     "subtotal": 16000,
+     "item_name": "Pasta Thermal",
+     "unit_price": 16000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 65000,
+     "item_name": "IC Power STR-W6252",
+     "unit_price": 65000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Transport ke Lokasi",
+     "quantity": 1,
+     "subtotal": 15000,
+     "item_name": "Ongkir",
+     "unit_price": 15000,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 96000,
+   "merchant_name": "Dunia Kapasitor",
+   "transaction_date": "2026-11-21"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 44376
+ },
+ {
+  "no": "27",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Segoe Print + miring",
+  "kunciTotal": 404500,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 185000,
+     "item_name": "LCD Redmi Note 10",
+     "unit_price": 185000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 95000,
+     "item_name": "Baterai Samsung A12",
+     "unit_price": 95000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 2,
+     "subtotal": 48000,
+     "item_name": "Kipas 12V DC",
+     "unit_price": 24000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Bahan Habis Pakai",
+     "quantity": 3,
+     "subtotal": 19500,
+     "item_name": "Kabel AWG 18 (m)",
+     "unit_price": 6500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 57000,
+     "item_name": "Thermostat Kulkas",
+     "unit_price": 57000,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 404500,
+   "merchant_name": "Berkah Teknik",
+   "transaction_date": "2026-07-14"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 29362
+ },
+ {
+  "no": "28",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Ink Free + buram",
+  "kunciTotal": 570750,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 95000,
+     "item_name": "Baterai Samsung A12",
+     "unit_price": 95000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 750,
+     "item_name": "Dioda IN4007",
+     "unit_price": 750,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 475000,
+     "item_name": "Mainboard TV 32in",
+     "unit_price": 475000,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 570750,
+   "merchant_name": "Mitra Servis Part",
+   "transaction_date": "2026-10-15"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 19800
+ },
+ {
+  "no": "29",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Segoe Script",
+  "kunciTotal": 97000,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 3,
+     "subtotal": 6000,
+     "item_name": "Fuse 5A",
+     "unit_price": 2000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 95000,
+     "item_name": "Baterai Samsung A12",
+     "unit_price": 95000,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 2,
+     "subtotal": 1000,
+     "item_name": "Resistor 10K 1/4W",
+     "unit_price": 500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Operasional",
+     "quantity": 1,
+     "subtotal": 0,
+     "item_name": "Diskon",
+     "unit_price": 0,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 97000,
+   "merchant_name": "Mitra Servis Part",
+   "transaction_date": "2026-07-15"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": true,
+  "status": "bertanya",
+  "ms": 22594
+ },
+ {
+  "no": "30",
+  "kelompok": "tulisan tangan",
+  "kondisi": "font Segoe Print + pudar",
+  "kunciTotal": 107500,
+  "bacaan": {
+   "items": [
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 42500,
+     "item_name": "Kapasitor AC 35uF",
+     "unit_price": 42500,
+     "is_uncertain": false
+    },
+    {
+     "category": "Sparepart",
+     "quantity": 1,
+     "subtotal": 65000,
+     "item_name": "IC Power STR-W6252",
+     "unit_price": 65000,
+     "is_uncertain": false
+    }
+   ],
+   "terbaca": true,
+   "confidence": 1,
+   "total_amount": 107500,
+   "merchant_name": "Sinar Komponen",
+   "transaction_date": "2026-10-03"
+  },
+  "total": true,
+  "tanggal": true,
+  "toko": true,
+  "barang": true,
+  "ditolak": false,
+  "ditandai": false,
+  "status": "bertanya",
+  "ms": 15925
+ }
+]

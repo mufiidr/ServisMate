@@ -122,6 +122,15 @@ describe("validasi total", () => {
     expect(totalCocok([{ subtotal: 65000 }, { subtotal: 20000 }], 90000)).toBe(false);
     expect(totalCocok([{ subtotal: 65000 }, { subtotal: 20000 }], 85000)).toBe(true);
   });
+  it("potongan dan biaya tambahan ikut dihitung", () => {
+    const item = [{ subtotal: 65000 }, { subtotal: 20000 }];
+    expect(totalCocok(item, 80000, 5000)).toBe(true);
+    expect(totalCocok(item, 100000, 0, 15000)).toBe(true);
+    expect(totalCocok(item, 95000, 5000, 15000)).toBe(true);
+    expect(totalCocok(item, 90000, 5000)).toBe(false); // potongan tidak menjelaskan selisih
+    expect(totalCocok(item, 80001, 5000)).toBe(true);
+    expect(totalCocok(item, 80002, 5000)).toBe(false);
+  });
 });
 
 describe("aturan otonomi", () => {

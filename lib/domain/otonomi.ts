@@ -29,8 +29,8 @@ export function putuskan(f: FaktaOtonomi): Keputusan {
   return "yakin";
 }
 
-/** Subtotal item dijumlah lalu dibandingkan dengan total struk. Toleransi Rp1 untuk pembulatan. */
-export function totalCocok(items: { subtotal: number }[], total: number): boolean {
+/** Subtotal item − potongan + biaya tambahan dibandingkan dengan total struk. Toleransi Rp1 untuk pembulatan. */
+export function totalCocok(items: { subtotal: number }[], total: number, diskon = 0, biayaLain = 0): boolean {
   if (items.length === 0) return true;
-  return Math.abs(items.reduce((n, i) => n + i.subtotal, 0) - total) <= 1;
+  return Math.abs(items.reduce((n, i) => n + i.subtotal, 0) - diskon + biayaLain - total) <= 1;
 }

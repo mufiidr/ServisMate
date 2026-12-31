@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { jalankanAgen, type JobAktif, type Llm, type PanggilanTool, type Repo, type TransaksiBaru } from "./agen";
 import { AgenError } from "./error";
+import { HasilBacaStruk } from "./skema";
 
 const JOB_TV = { id: "tv", pelanggan: "Bu Rina", perangkat: "TV", kerusakan: "mati total, bagian power" };
 const JOB_KULKAS = { id: "kulkas", pelanggan: "Pak Budi", perangkat: "Kulkas", kerusakan: "tidak dingin" };
@@ -117,6 +118,48 @@ describe("agen pencatat", () => {
     const { repo, tersimpan } = repoTiruan({ aturan: "Sparepart" });
     await jalankanAgen({ jenis: "foto", path: "u/1.jpg" }, repo, llmTiruan(alurFoto(simpan(["tv"])), { ...STRUK, total_amount: 90000 }));
     expect(tersimpan[0]).toMatchObject({ status: "perlu_dicek", menunggu_konfirmasi: true });
+  });
+
+  it("struk berdiskon yang cocok dari toko dikenal → tersimpan otomatis dengan rincian potongan", async () => {
+    const { repo, tersimpan } = repoTiruan({ aturan: "Sparepart" });
+    const hasil = await jalankanAgen({ jenis: "foto", path: "u/1.jpg" }, repo, llmTiruan(alurFoto(simpan(["tv"])), { ...STRUK, diskon: 5000, total_amount: 80000 }));
+    expect(hasil.keputusan).toBe("yakin");
+    expect(tersimpan[0]).toMatchObject({ total: 80000, status: "ok", menunggu_konfirmasi: false });
+    expect(tersimpan[0].langkah[0].aksi).toBe("Membaca struk (2 barang, potongan Rp5.000, total Rp80.000)");
+  });
+
+  const STRUK_ONGKIR = {
+    ...STRUK,
+    items: [{ ...STRUK.items[0], unit_price: 42500, subtotal: 42500 }, { ...STRUK.items[1], quantity: 3, unit_price: 18500, subtotal: 55500 }],
+    biaya_lain: 15000,
+    total_amount: 113000,
+  };
+
+  it("ongkir ikut dihitung tanpa menjadi barang", async () => {
+    const { repo, tersimpan } = repoTiruan({ aturan: "Sparepart" });
+    await jalankanAgen({ jenis: "foto", path: "u/1.jpg" }, repo, llmTiruan(alurFoto(simpan(["tv"])), STRUK_ONGKIR));
+    expect(tersimpan[0]).toMatchObject({ total: 113000, status: "ok" });
+    expect(tersimpan[0].items).toHaveLength(2);
+    expect(tersimpan[0].langkah[0].aksi).toBe("Membaca struk (2 barang, biaya tambahan Rp15.000, total Rp113.000)");
+  });
+
+  it("uang tunai terbaca sebagai total → tetap bertanya dan Perlu Dicek", async () => {
+    const { repo, tersimpan } = repoTiruan({ aturan: "Sparepart" });
+    const hasil = await jalankanAgen({ jenis: "foto", path: "u/1.jpg" }, repo, llmTiruan(alurFoto(simpan(["tv"])), { ...STRUK_ONGKIR, total_amount: 150000 }));
+    expect(hasil.keputusan).toBe("ragu");
+    expect(tersimpan[0]).toMatchObject({ status: "perlu_dicek", menunggu_konfirmasi: true });
+  });
+
+  it("struk berdiskon ≥ Rp1.000.000 tetap wajib dikonfirmasi", async () => {
+    const { repo } = repoTiruan({ aturan: "Sparepart" });
+    const mahal = { ...STRUK, items: [{ ...STRUK.items[0], unit_price: 1_050_000, subtotal: 1_050_000 }], diskon: 50000, total_amount: 1_000_000 };
+    const hasil = await jalankanAgen({ jenis: "foto", path: "u/1.jpg" }, repo, llmTiruan(alurFoto(simpan(["tv"])), mahal));
+    expect(hasil.keputusan).toBe("berisiko");
+  });
+
+  it("hasil bacaan tanpa potongan tetap sah, potongan negatif ditolak", () => {
+    expect(HasilBacaStruk.parse(STRUK)).toMatchObject({ diskon: 0, biaya_lain: 0 });
+    expect(HasilBacaStruk.safeParse({ ...STRUK, diskon: -5000 }).success).toBe(false);
   });
 
   it("foto tidak terbaca → FOTO_TIDAK_TERBACA", async () => {
