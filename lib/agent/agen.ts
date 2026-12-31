@@ -163,8 +163,15 @@ async function bacaStruk(ctx: Konteks, repo: Repo, llm: Llm) {
   const parsed = HasilBacaStruk.safeParse(await llm.bacaStruk(foto, toJson(HasilBacaStruk)));
   if (!parsed.success || !parsed.data.terbaca || parsed.data.total_amount <= 0) throw new AgenError("FOTO_TIDAK_TERBACA");
   const receiptId = await repo.simpanReceipt(ctx.input.path, parsed.data);
-  ctx.struk = { ...parsed.data, receiptId, cocok: totalCocok(parsed.data.items, parsed.data.total_amount) };
-  ctx.langkah.push({ aksi: `Membaca struk (${parsed.data.items.length} barang, total ${rupiah(parsed.data.total_amount)})`, selesai: true });
+  const { items, total_amount, diskon, biaya_lain } = parsed.data;
+  ctx.struk = { ...parsed.data, receiptId, cocok: totalCocok(items, total_amount, diskon, biaya_lain) };
+  const rincian = [
+    `${items.length} barang`,
+    diskon > 0 && `potongan ${rupiah(diskon)}`,
+    biaya_lain > 0 && `biaya tambahan ${rupiah(biaya_lain)}`,
+    `total ${rupiah(total_amount)}`,
+  ].filter(Boolean).join(", ");
+  ctx.langkah.push({ aksi: `Membaca struk (${rincian})`, selesai: true });
   return ringkasStruk(ctx.struk);
 }
 
