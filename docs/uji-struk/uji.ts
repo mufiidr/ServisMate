@@ -1,8 +1,10 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { expect, it } from "vitest";
-import { HasilBacaStruk } from "@/lib/agent/skema";
+import { expect, it, vi } from "vitest";
+import { HasilBacaStruk, toJson } from "@/lib/agent/skema";
 import { bukaOnline } from "./online";
 import { BATAS_CONFIDENCE, totalCocok } from "@/lib/domain/otonomi";
+
+vi.mock("server-only", () => ({}));
 
 type Kunci = { no: string; kelompok: string; kondisi: string; toko: string; tanggal: string; total: number; barang: { nama: string; qty: number; harga: number }[]; diskon: number; ongkir: number };
 type Baris = { no: string; kelompok: string; kondisi: string; total: boolean; tanggal: boolean; toko: boolean; barang: boolean; rincian: boolean; ditandai: boolean; ditolak: boolean; status: string; ms: number; kunciTotal: number; bacaan: unknown };
@@ -28,12 +30,22 @@ function nilai(k: Kunci, mentah: unknown): Omit<Baris, "ms" | "status"> {
   };
 }
 
+/** UJI_LOKAL=1: pembaca struk dari kode di komputer ini, dengan GEMINI_API_KEY di .env.local dan tanpa database. */
+async function bukaLokal() {
+  if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+  const llm = (await import("@/lib/agent/gemini")).buatGemini();
+  return async (_no: string, foto: Buffer) => ({
+    mentah: await llm.bacaStruk({ base64: foto.toString("base64"), mime: "image/jpeg" }, toJson(HasilBacaStruk)),
+    status: "baca saja",
+  });
+}
+
 it("akurasi baca struk", async () => {
   const kunci: Kunci[] = JSON.parse(readFileSync(`${DIR}/kunci.json`, "utf8"));
   const hasil: Baris[] = FILE && existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) : [];
   const antre = kunci.filter((k) => !hasil.some((h) => h.no === k.no)); // lanjut dari yang belum; bacaan salah tidak diulang
   if (process.env.UJI_MAKS) antre.splice(Number(process.env.UJI_MAKS));
-  const kirim = TIRUAN ? null : await bukaOnline();
+  const kirim = TIRUAN ? null : process.env.UJI_LOKAL === "1" ? await bukaLokal() : await bukaOnline();
   const gagal: string[] = [];
 
   const pekerja = async () => {

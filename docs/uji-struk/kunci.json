@@ -1063,5 +1063,49 @@
   ],
   "diskon": 14000,
   "ongkir": 0
+ },
+ {
+  "no": "41",
+  "kelompok": "struk baru",
+  "kondisi": "hemat sudah di harga barang",
+  "toko": "Depot Uji Servis",
+  "tanggal": "2026-12-03",
+  "total": 139000,
+  "barang": [
+   {
+    "nama": "Charger Laptop",
+    "qty": 1,
+    "harga": 115000
+   },
+   {
+    "nama": "Kabel Data",
+    "qty": 2,
+    "harga": 12000
+   }
+  ],
+  "diskon": 0,
+  "ongkir": 0
+ },
+ {
+  "no": "42",
+  "kelompok": "struk baru",
+  "kondisi": "diskon dan tulisan hemat",
+  "toko": "Kios Uji Komponen",
+  "tanggal": "2026-12-15",
+  "total": 72000,
+  "barang": [
+   {
+    "nama": "Fan Prosesor",
+    "qty": 1,
+    "harga": 62000
+   },
+   {
+    "nama": "Pasta Termal",
+    "qty": 2,
+    "harga": 9000
+   }
+  ],
+  "diskon": 8000,
+  "ongkir": 0
  }
 ]

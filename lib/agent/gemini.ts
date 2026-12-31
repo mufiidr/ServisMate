@@ -7,7 +7,7 @@ const PROMPT_STRUK = `Baca struk belanja ini (toko sparepart elektronik, marketp
 Ambil nama toko, tanggal (YYYY-MM-DD), setiap item (nama, qty, harga satuan, subtotal, kategori), dan total.
 total_amount = jumlah yang harus dibayar (TOTAL / GRAND TOTAL / JUMLAH). Jangan memakai SUBTOTAL, TUNAI, BAYAR, atau KEMBALI sebagai total.
 diskon = jumlah semua potongan (diskon, voucher), ditulis positif. biaya_lain = jumlah ongkir, pajak, dan biaya layanan. Keduanya bukan item.
-Isi diskon atau biaya_lain hanya jika tertulis di struk dan belum termasuk di subtotal item (pajak yang "sudah termasuk" = 0). Jangan mengarangnya atau mengubah angka agar hitungan cocok.
+Isi diskon atau biaya_lain hanya jika tertulis di struk dan belum termasuk di subtotal item. Keterangan seperti "Anda hemat", harga normal, atau pajak "sudah termasuk" hanya informasi, jangan dihitung. Jangan mengarangnya atau mengubah angka agar hitungan cocok.
 Angka dalam rupiah bulat tanpa titik. Tandai is_uncertain=true untuk item yang angka atau namanya buram/ditebak.
 confidence = keyakinanmu terhadap total (0–1). Jika gambar bukan struk atau total tidak terbaca, isi terbaca=false.`;
 
